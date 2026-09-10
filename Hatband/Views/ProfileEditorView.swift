@@ -108,7 +108,7 @@ import UIKit
             if let warning = signalWarning {
                 Text(warning)
                     .font(.footnote)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.warning)
             }
             field("Calendly path or URL", text: $draft.calendly, key: "calendly", lowercase: true)
         }
@@ -285,11 +285,11 @@ import UIKit
         if let problem = problems[key] {
             Text(problem)
                 .font(.footnote)
-                .foregroundStyle(.red)
+                .foregroundStyle(Theme.danger)
         } else if let warning = warnings[key] {
             Text(warning)
                 .font(.footnote)
-                .foregroundStyle(.orange)
+                .foregroundStyle(Theme.warning)
         }
     }
 

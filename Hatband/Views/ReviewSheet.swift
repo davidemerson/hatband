@@ -96,13 +96,13 @@ import SwiftUI
                 }
             case .keyChanged:
                 Label("Different key", systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.danger)
                 Text("This card is signed by a key that is not the one you have for this person. Someone may be pretending to be them, or they may have a new phone. Check with them before trusting it.")
                     .font(.footnote)
                 Toggle("Trust new key", isOn: $acceptNewKey)
             case .rejected(let reason):
                 Label(reason, systemImage: "xmark.octagon")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.danger)
             }
             if ReviewSheet.offersMeetingOnly(review.outcome) {
                 Picker("Newer card", selection: $updateCard) {
@@ -143,7 +143,7 @@ import SwiftUI
                         if case .warning(let warning) = item.verdict {
                             Text(warning)
                                 .font(.caption)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(Theme.warning)
                         }
                     }
                 }

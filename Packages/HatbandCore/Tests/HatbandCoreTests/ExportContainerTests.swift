@@ -23,6 +23,19 @@ private let plaintext = Array("Henry Flower".utf8)
 /// One container shared by the tampering tests, so each pays for a single KDF.
 private let sealed = try! ExportContainer.seal(plaintext, passphrase: passphrase, iterations: iterations)
 
+/// What one real KDF pass costs on this machine, measured once.
+///
+/// The tests below prove that a rejection happens *before* the KDF runs, and
+/// they proved it with an absolute millisecond budget — 50 ms in one case,
+/// around a 32 MiB allocation. That is a wall clock on a shared runner, so it
+/// fails under load and fails looking like a correctness bug. A ratio against a
+/// live baseline holds instead: both measurements feel the same machine.
+private let kdfPass: Duration = {
+    ContinuousClock().measure {
+        _ = try? ExportContainer.seal(plaintext, passphrase: passphrase, iterations: iterations)
+    }
+}()
+
 /// Sealed by an independent Python implementation: hashlib PBKDF2, CBOR by
 /// hand, ChaCha20-Poly1305 written from RFC 8439 and checked against its
 /// §2.8.2 vector. Salt 00..0f, nonce 20..2b, 100000 iterations.
@@ -177,7 +190,7 @@ func iterationsOutOfRangeIsRejectedBeforeAnyWork(count: UInt64) throws {
     let elapsed = clock.measure {
         #expect(throws: ExportError.iterationsOutOfRange) { try ExportContainer.open(container, passphrase: passphrase) }
     }
-    #expect(elapsed < .milliseconds(100))
+    #expect(elapsed < kdfPass / 4, "\(elapsed) against a \(kdfPass) KDF pass")
 }
 
 @Test(arguments: [Int.min, -1, 0, 1, 99_999, 10_000_001, Int.max])
@@ -195,7 +208,7 @@ func sealRejectsIterationsOutOfRange(count: Int) {
             try ExportContainer.seal(plaintext, passphrase: passphrase, iterations: iterations)
         }
     }
-    #expect(elapsed < .milliseconds(100), "\(elapsed)")
+    #expect(elapsed < kdfPass / 4, "\(elapsed) against a \(kdfPass) KDF pass")
     #expect(throws: ExportError.iterationsOutOfRange, "the iteration count is checked first") {
         try ExportContainer.seal(plaintext, passphrase: passphrase, iterations: 1)
     }
@@ -238,7 +251,7 @@ func sealRejectsIterationsOutOfRange(count: Int) {
         let elapsed = clock.measure {
             #expect(throws: ExportError.malformed, "\(label)") { try ExportContainer.open(container, passphrase: passphrase) }
         }
-        #expect(elapsed < .milliseconds(50), "\(label) took \(elapsed)")
+        #expect(elapsed < kdfPass / 4, "\(label) took \(elapsed) against a \(kdfPass) KDF pass")
     }
     #expect(ExportContainer.mapInitialBytes == 0xa0...0xb7)
     #expect(sealed.first == 0xa6)
@@ -302,7 +315,7 @@ func sealRejectsIterationsOutOfRange(count: Int) {
             try ExportContainer.open([UInt8](repeating: 0xa6, count: limit + 1), passphrase: passphrase)
         }
     }
-    #expect(elapsed < .milliseconds(100))
+    #expect(elapsed < kdfPass / 4, "\(elapsed) against a \(kdfPass) KDF pass")
     #expect(throws: ExportError.malformed) {
         try ExportContainer.open([UInt8](repeating: 0xa6, count: limit), passphrase: passphrase)
     }

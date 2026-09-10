@@ -127,3 +127,56 @@ func rejectsWrongShapes(key: FieldKey, value: CBOR, error: CardError) {
     let resigned = unsigned.withSignature([UInt8](repeating: 3, count: 64), publicKey: card.publicKey!)
     #expect(resigned == card)
 }
+
+/// The invariant `site/test/review-codec.test.mjs` states for the JavaScript
+/// decoder and Swift had no equivalent of: any map `Card(cbor:)` accepts
+/// re-encodes to exactly the input. It failed for three legal shapes, and
+/// because `signingBytes` is built from the re-encode, a card the site verified
+/// happily verified here as forged — and `Merge.apply` would have stored bytes
+/// other than the ones that arrived, leaving that person unverified for good.
+@Test func everyAcceptedMapReEncodesToItself() throws {
+    let id = CBOR.bytes(personaID)
+    func card(_ extra: [UInt64: CBOR]) -> CBOR {
+        var map: [CBOR: CBOR] = [.unsigned(16): id, .unsigned(17): .unsigned(2438)]
+        for (key, value) in extra { map[.unsigned(key)] = value }
+        return .map(map)
+    }
+    let shapes: [(String, CBOR)] = [
+        ("nothing but the required keys", card([:])),
+        // Bit 3 says the website is http. With no key 5 to move it into, the
+        // encoder used to drop the flag and the whole key with it.
+        ("flag bit 3 with no website", card([0: .unsigned(8)])),
+        ("flag bit 3 with a website", card([0: .unsigned(8), 5: .text("nnix.com")])),
+        // Legal deterministic CBOR: RFC 8949 constrains how a value is encoded,
+        // not whether a key carrying a default may be present.
+        ("flags written as zero", card([0: .unsigned(0)])),
+        ("colour written as zero", card([18: .unsigned(0)])),
+        ("seq written as zero", card([21: .unsigned(0)])),
+        ("all three written as zero", card([0: .unsigned(0), 18: .unsigned(0), 21: .unsigned(0)])),
+        ("defaults beside real values", card([0: .unsigned(0), 18: .unsigned(4), 21: .unsigned(0)])),
+        ("an unknown key as well", card([21: .unsigned(0), 99: .text("later")])),
+    ]
+    for (name, original) in shapes {
+        let decoded = try Card(cbor: original)
+        #expect(decoded.cbor.encoded == original.encoded, "\(name) did not survive the round trip")
+        #expect(try Card(cbor: CBOR.decode(decoded.cbor.encoded)) == decoded, "\(name) is not stable")
+    }
+}
+
+/// The mechanism the invariant protects: `signingBytes` is built by re-encoding,
+/// so if a decode-and-re-encode moves a byte, a signature made over the card as
+/// it was sent no longer matches the card as it was read.
+@Test func signingBytesSurviveADecodeAndReEncode() throws {
+    let id = CBOR.bytes(personaID)
+    for extra in [[UInt64: CBOR](), [21: .unsigned(0)], [18: .unsigned(0)], [0: .unsigned(8)]] {
+        var map: [CBOR: CBOR] = [.unsigned(16): id, .unsigned(17): .unsigned(2438),
+                                 .unsigned(14): .bytes([UInt8](repeating: 2, count: 32))]
+        for (key, value) in extra { map[.unsigned(key)] = value }
+        let original = CBOR.map(map)
+        let card = try Card(cbor: original)
+        // No signature to strip, so signing bytes are the whole map as sent.
+        #expect(card.signingBytes == original.encoded, "signing bytes moved for \(extra.keys.sorted())")
+        let again = try Card(cbor: CBOR.decode(card.cbor.encoded))
+        #expect(again.signingBytes == card.signingBytes, "signing bytes are not stable")
+    }
+}

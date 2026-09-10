@@ -82,7 +82,7 @@ import VisionKit
             if let problem {
                 Text(problem)
                     .font(.footnote)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.danger)
                     .padding(.horizontal)
             }
         }

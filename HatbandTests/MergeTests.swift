@@ -16,6 +16,67 @@ struct MergeTests {
 
     // MARK: - Outcome
 
+    /// The rule the README leads with: an update is accepted only when signed by
+    /// the pinned key. Nothing reached the branch that enforces it — delete the
+    /// `else if` in `Merge.outcome` and the whole suite still passed, while a
+    /// higher-seq unsigned card silently replaced a pinned person's record.
+    @Test func anUnsignedCardCannotUpdateAPinnedPerson() throws {
+        let card = try Vectors.card("typical-signed")
+        let existing = pinnedPerson(card)
+        #expect(existing.publicKey != nil, "the fixture must actually be pinned")
+
+        var stripped = card
+        stripped.publicKey = nil
+        stripped.signature = nil
+        stripped.keyFingerprint = nil
+        stripped.seq = card.seq + 1
+        stripped.company = "Evening Telegraph"
+        #expect(!stripped.isCompact, "a full card, just unsigned")
+
+        #expect(Merge.outcome(existing: existing, incoming: stripped) == .encounterOnly,
+                "an unsigned card took over a pinned person")
+    }
+
+    /// The same rule where only a fingerprint was ever pinned, from a compact
+    /// scan: still no key on the incoming card, so still no update.
+    @Test func anUnsignedCardCannotUpdateAFingerprintPin() throws {
+        let card = try Vectors.card("typical-signed")
+        var pinned = pinnedPerson(card)
+        pinned.publicKey = nil  // a Lock Screen scan pins the short fingerprint only
+        #expect(pinned.keyFingerprint != nil)
+
+        var stripped = card
+        stripped.publicKey = nil
+        stripped.signature = nil
+        stripped.keyFingerprint = nil
+        stripped.seq = card.seq + 3
+        #expect(Merge.outcome(existing: pinned, incoming: stripped) == .encounterOnly)
+    }
+
+    /// A person first seen from an unsigned card has nothing pinned, so the next
+    /// card with a key pins it rather than warning. Recorded because it is the
+    /// one place "the first key seen" means "the first key, not the first card".
+    @Test func aKeyPinsSilentlyOverAnUnsignedFirstSighting() throws {
+        let card = try Vectors.card("typical-signed")
+        var unsignedFirst = card
+        unsignedFirst.publicKey = nil
+        unsignedFirst.signature = nil
+        unsignedFirst.keyFingerprint = nil
+        var existing = pinnedPerson(unsignedFirst)
+        existing.publicKey = nil
+        existing.keyFingerprint = nil
+
+        var later = card
+        later.seq = card.seq + 1
+        // Re-signed: changing seq invalidates the vector's signature, and an
+        // unverifiable card is rejected long before the pinning rules are reached.
+        let incoming = try signed(later, index: 1)
+        if case .update = Merge.outcome(existing: existing, incoming: incoming) {} else {
+            Issue.record("a key over an unpinned person should update, not warn")
+        }
+    }
+
+
     @Test func newWhenUnknown() throws {
         #expect(Merge.outcome(existing: nil, incoming: try Vectors.card("typical-signed")) == .new)
         #expect(Merge.outcome(existing: nil, incoming: try Vectors.card("compact-name-only")) == .new)

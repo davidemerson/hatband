@@ -2,16 +2,45 @@ import HatbandCore
 import SwiftUI
 import UIKit
 
-/// The nnix tokens on iOS. Light first, dark second. Greyscale: nothing
-/// in the chrome carries a hue, so interaction is signalled by placement,
-/// weight and symbols rather than by colour.
+/// The nnix tokens on iOS. Light first, dark second. Greyscale: nothing in the
+/// chrome carries a hue, so interaction is signalled by placement, weight and
+/// symbols rather than by colour. `warning` and `danger` are the exception, and
+/// they are not chrome — they are the two things a person has to notice, and
+/// neither is ever the only signal: the words say it too.
 nonisolated enum Theme {
-    static let ground = Color(light: 0xF2F2F2, dark: 0x0D0D0D)
-    static let secondary = Color(light: 0xD9D9D9, dark: 0x262626)
-    static let ink = Color(light: 0x111111, dark: 0xE6E6E6)
-    static let accent = Color(light: 0x4A4A4A, dark: 0xBDBDBD)
-    /// "Subtle mono".
-    static let tertiary = Color(light: 0x6E6E6E, dark: 0x9A9A9A)
+    /// The packed tokens, declared once. `ThemeTests` reads these rather than
+    /// keeping a second copy — it kept one, and the accent stayed dark blue in
+    /// the test for two versions after the chrome went grey, so every contrast
+    /// assertion about it was checking a colour the app had stopped shipping.
+    enum Token {
+        typealias Pair = (light: UInt32, dark: UInt32)
+        static let ground: Pair = (0xF2F2F2, 0x0D0D0D)
+        static let secondary: Pair = (0xD9D9D9, 0x262626)
+        static let ink: Pair = (0x111111, 0xE6E6E6)
+        static let accent: Pair = (0x4A4A4A, 0xBDBDBD)
+        /// "Subtle mono".
+        static let tertiary: Pair = (0x6E6E6E, 0x9A9A9A)
+        /// System `.orange` is 1.96:1 on the light ground and `.red` is 3.17:1,
+        /// so the words in them could not be read — and the worst instance was
+        /// the caption warning about a homograph domain on a stranger's card.
+        /// Darkened for light, near the system colours in dark.
+        static let warning: Pair = (0x8A5200, 0xFFB340)
+        static let danger: Pair = (0xB3261E, 0xFF5449)
+    }
+
+    private static func color(_ token: Token.Pair) -> Color {
+        Color(light: token.light, dark: token.dark)
+    }
+
+    static let ground = color(Token.ground)
+    static let secondary = color(Token.secondary)
+    static let ink = color(Token.ink)
+    static let accent = color(Token.accent)
+    static let tertiary = color(Token.tertiary)
+    /// Something needs attention but nothing is wrong yet.
+    static let warning = color(Token.warning)
+    /// Something is wrong, or is about to be destroyed.
+    static let danger = color(Token.danger)
 
     /// `Palette.color(at:)` in light and dark.
     static func personaColor(_ index: UInt8) -> Color {

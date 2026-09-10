@@ -37,7 +37,7 @@ import SwiftUI
             if let problem {
                 Section {
                     Text(problem)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.danger)
                 }
             }
         }
@@ -177,7 +177,7 @@ import SwiftUI
             } else if meters[form] != nil {
                 Text(form == .lockScreen ? "too big for the Lock Screen" : "cannot build")
                     .font(Theme.mono)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.danger)
             }
         }
     }

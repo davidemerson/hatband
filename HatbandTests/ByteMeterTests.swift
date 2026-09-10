@@ -26,11 +26,11 @@ struct ByteMeterTests {
         let big = try budget("file-with-photo-and-key")     // version 25
         #expect(ByteMeter.versionText(big, form: .fullQR).contains("near the limit"))
         #expect(ByteMeter.spoken(big, form: .fullQR).contains("near the limit"))
-        #expect(ByteMeter.tone(big, form: .fullQR) == .orange)
+        #expect(ByteMeter.tone(big, form: .fullQR) == Theme.warning)
 
         // The same card judged against the Lock Screen is past its limit.
         #expect(ByteMeter.versionText(big, form: .lockScreen) == "too big for the Lock Screen")
-        #expect(ByteMeter.tone(big, form: .lockScreen) == .red)
+        #expect(ByteMeter.tone(big, form: .lockScreen) == Theme.danger)
         #expect(ByteMeter.spoken(big, form: .lockScreen).hasSuffix("Too big for the Lock Screen."))
     }
 

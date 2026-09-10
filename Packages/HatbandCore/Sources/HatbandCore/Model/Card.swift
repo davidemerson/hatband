@@ -177,6 +177,23 @@ extension Card {
         gpgKey = try bytes(.gpgKey)
         let known = Set(FieldKey.allCases.map { CBOR.unsigned($0.rawValue) })
         unknown = map.filter { !known.contains($0.key) }
+
+        // Three keys `cbor` omits when they hold their default, so a map that
+        // spelled one out did not survive a round trip -- and since the
+        // signature covers the re-encoded bytes, a card the site read happily
+        // verified here as forged. Keep only what the encoder would drop: a
+        // value it re-emits is already exact, and stashing that instead would
+        // make an ordinary decoded card differ from the same card built in code.
+        func keepIfDropped(_ key: FieldKey, _ dropped: Bool) {
+            let slot = CBOR.unsigned(key.rawValue)
+            if dropped, let value = map[slot] { unknown[slot] = value }
+        }
+        // Key 0 is written back only if some flag survives: bit 3 moved into
+        // `website.insecure` on the way in and returns only if there is a
+        // website to carry it.
+        keepIfDropped(.flags, flags.rawValue == 0 && website?.insecure != true)
+        keepIfDropped(.color, color == 0)
+        keepIfDropped(.seq, seq == 0)
     }
 
     /// Canonical bytes a signature covers: the map without key 15.

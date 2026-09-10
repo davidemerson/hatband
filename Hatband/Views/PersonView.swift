@@ -154,7 +154,7 @@ import UIKit
                     }
                     Text(trustText)
                         .font(Theme.mono)
-                        .foregroundStyle(trustIsWarning ? .red : Theme.tertiary)
+                        .foregroundStyle(trustIsWarning ? Theme.danger : Theme.tertiary)
                     Text("Card issued " + ReviewSheet.issuedText(card.issuedDay))
                         .font(Theme.mono)
                         .foregroundStyle(Theme.tertiary)

@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]    # not tags: a v* tag re-runs this for a commit main already gated
-    paths: ["site/**", "spec/vectors/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "spec/vectors/**", "infra/**", "scripts/deploy-site.sh", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["site/**", "spec/vectors/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "spec/vectors/**", "infra/**", "scripts/deploy-site.sh", ".github/workflows/site.yml"]
 permissions:
   contents: read
 concurrency:
@@ -24,3 +24,14 @@ jobs:
       - run: node --test site/test/*.test.mjs
       - name: every page is built from the sources
         run: node site/build.mjs && git diff --exit-code -- site/
+
+  # infra/site.yaml carries the response headers, the HSTS preload, the CAA
+  # records and the bucket policy. Nothing checked it at all: a template that
+  # would be refused at deploy could sit on main indefinitely.
+  infra:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: pipx install cfn-lint
+      - run: cfn-lint infra/site.yaml

@@ -162,26 +162,31 @@ import UIKit
     @Test func forgetAgainAfterRestoreKeepsFullWindow() async throws {
         let sharer = try await onboarded()
         let scanner = try await onboarded(name: "Henry Flower")
-        scanner.undoWindow = .milliseconds(1_000)
+        // The window between the two deadlines is exactly the delay between the
+        // two forgets, so that delay is what buys the margin. It used to be
+        // 400 ms against three cumulative sleeps, and the assertion had 300 ms
+        // to land in -- close enough that a loaded runner would report a timing
+        // slip as a correctness failure, which is the worst kind to triage.
+        scanner.undoWindow = .milliseconds(2_000)
         let person = try await scanAndSave(scanner, try signedLink(from: sharer))
 
         try scanner.forget(person)
-        try await Task.sleep(for: .milliseconds(400))
+        try await Task.sleep(for: .milliseconds(1_200))
         try scanner.restoreForgotten()
         #expect(scanner.people == [person])
         try scanner.forget(person)
         #expect(scanner.undo == person)
 
-        // About 1.1 s in: the first forget's timer (1.0 s) has fired, the
-        // second window (ends about 1.4 s) has not.
-        try await Task.sleep(for: .milliseconds(700))
+        // About 2.6 s in: the first forget's timer fired at 2.0 s and the second
+        // window does not end until 3.2 s, so there is 600 ms of slack each way.
+        try await Task.sleep(for: .milliseconds(1_400))
         #expect(scanner.undo == person, "a repeat forget keeps its own full window")
         try scanner.restoreForgotten()
         #expect(scanner.people == [person])
         #expect(try scanner.store?.people().count == 1)
 
         try scanner.forget(person)
-        try await Task.sleep(for: .milliseconds(1_500))
+        try await Task.sleep(for: .milliseconds(3_000))
         #expect(scanner.undo == nil)
         #expect(scanner.people.isEmpty)
     }

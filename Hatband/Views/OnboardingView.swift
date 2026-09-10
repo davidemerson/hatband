@@ -73,7 +73,7 @@ import UniformTypeIdentifiers
                     .disabled(door == nil)
                     if let problem {
                         Text(problem)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Theme.danger)
                     }
                 }
             }

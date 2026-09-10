@@ -57,7 +57,7 @@ import SwiftUI
                     if let problem {
                         Text(problem)
                             .font(.footnote)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Theme.danger)
                     }
                 } footer: {
                     Text("Sharing starts and stops only from here. The card leaves the Lock Screen when the time is up.")
@@ -115,7 +115,7 @@ import SwiftUI
     @ViewBuilder private func summaryRows(_ digest: Summary) -> some View {
         if let problem = digest.problem {
             Text(problem)
-                .foregroundStyle(.red)
+                .foregroundStyle(Theme.danger)
         } else {
             Text(showName ? "Name shown" : "Name hidden")
             Text(digest.channels.isEmpty ? "No channels" : "Channels: " + digest.channels.joined(separator: ", "))

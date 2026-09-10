@@ -53,8 +53,8 @@ import SwiftUI
 
     /// Colour is reinforcement now, not the message.
     nonisolated static func tone(_ budget: Budget, form: CardForm) -> Color {
-        guard let version = budget.version, version <= limit(form) else { return .red }
-        return near(version, form: form) ? .orange : Theme.tertiary
+        guard let version = budget.version, version <= limit(form) else { return Theme.danger }
+        return near(version, form: form) ? Theme.warning : Theme.tertiary
     }
 
     private nonisolated static func near(_ version: Int, form: CardForm) -> Bool {

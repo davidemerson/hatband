@@ -5,13 +5,18 @@ import Testing
 @testable import Hatband
 
 struct ThemeTests {
-    /// The grounds and text tokens as `Theme.swift` declares them.
-    private static let groundLight: UInt32 = 0xF2F2F2
-    private static let groundDark: UInt32 = 0x0D0D0D
+    /// Read from `Theme.Token`, never copied. The copy that used to live here
+    /// still named the accent 0x00008B, the dark blue from before the chrome
+    /// went grey, so every assertion about it passed against a colour the app
+    /// no longer shipped.
+    private static let groundLight = Theme.Token.ground.light
+    private static let groundDark = Theme.Token.ground.dark
     private static let textTokens: [(name: String, light: UInt32, dark: UInt32)] = [
-        ("ink", 0x111111, 0xE6E6E6),
-        ("accent", 0x00008B, 0x7F7FFF),
-        ("tertiary", 0x6E6E6E, 0x9A9A9A),
+        ("ink", Theme.Token.ink.light, Theme.Token.ink.dark),
+        ("accent", Theme.Token.accent.light, Theme.Token.accent.dark),
+        ("tertiary", Theme.Token.tertiary.light, Theme.Token.tertiary.dark),
+        ("warning", Theme.Token.warning.light, Theme.Token.warning.dark),
+        ("danger", Theme.Token.danger.light, Theme.Token.danger.dark),
     ]
 
     /// Every persona colour clears WCAG 3:1 (glyphs, circles, bands) on
@@ -29,8 +34,8 @@ struct ThemeTests {
         }
     }
 
-    private static let secondaryLight: UInt32 = 0xD9D9D9
-    private static let secondaryDark: UInt32 = 0x262626
+    private static let secondaryLight = Theme.Token.secondary.light
+    private static let secondaryDark = Theme.Token.secondary.dark
 
     /// `Theme.secondary` is the one text surface besides the grounds (the
     /// undo banner). Ink and the accent clear 4.5:1 on it in both
@@ -65,10 +70,10 @@ struct ThemeTests {
     }
 
     @Test func hexParsesEitherCase() {
-        #expect(Color(hex: "#00008B") != nil)
-        #expect(Color(hex: "#00008b") != nil)
-        #expect(Color.packed(hex: "#00008B") == 0x00008B)
-        #expect(Color.packed(hex: "#00008b") == 0x00008B)
+        #expect(Color(hex: "#4A4A4A") != nil)
+        #expect(Color(hex: "#4a4a4a") != nil)
+        #expect(Color.packed(hex: "#4A4A4A") == 0x4A4A4A)
+        #expect(Color.packed(hex: "#4a4a4a") == 0x4A4A4A)
     }
 
     @Test func hexRejectsMalformed() {
@@ -84,4 +89,31 @@ struct ThemeTests {
             _ = Theme.personaColor(index)
         }
     }
+
+    /// The warning pair exists because the system ones could not be read: on the
+    /// light ground `.orange` is 1.96:1 and `.red` is 3.17:1, and the worst
+    /// instance was the caption naming a homograph domain on a stranger's card.
+    @Test func warningAndDangerAreLegibleWhereTheyAreDrawn() {
+        for token in ThemeTests.textTokens where token.name == "warning" || token.name == "danger" {
+            #expect(ThemeTests.contrast(token.light, ThemeTests.groundLight) >= 4.5, "\(token.name) light")
+            #expect(ThemeTests.contrast(token.dark, ThemeTests.groundDark) >= 4.5, "\(token.name) dark")
+        }
+        // What they replaced, kept so the reason stays visible.
+        #expect(ThemeTests.contrast(0xFF9500, ThemeTests.groundLight) < 3, "system orange was never legible")
+        #expect(ThemeTests.contrast(0xFF3B30, ThemeTests.groundLight) < 4.5, "system red was never legible")
+    }
+
+    /// Greyscale means lightness is all that separates the accent from ink, and
+    /// it separates them badly: 2.13:1 in light, 1.51:1 in dark, against the
+    /// 3:1 that WCAG 1.4.1 would want if colour were the only cue. It is not the
+    /// only cue — placement, weight, symbols and underlines carry it — and this
+    /// records the number so that if anyone lifts the accent past 3:1 they see
+    /// this test and know what it was standing in for.
+    @Test func accentIsSeparatedFromInkByLightnessAlone() {
+        let light = ThemeTests.contrast(Theme.Token.accent.light, Theme.Token.ink.light)
+        let dark = ThemeTests.contrast(Theme.Token.accent.dark, Theme.Token.ink.dark)
+        #expect(light > 2 && light < 3, "accent vs ink, light: \(light)")
+        #expect(dark > 1.4 && dark < 3, "accent vs ink, dark: \(dark)")
+    }
+
 }

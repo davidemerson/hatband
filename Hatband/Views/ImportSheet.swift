@@ -59,7 +59,7 @@ import SwiftUI
                 .disabled(working || passphrase.isEmpty)
                 if let problem {
                     Text(problem)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.danger)
                 }
             }
         }

@@ -283,7 +283,9 @@ import Testing
         // The vectors were issued on 2026-09-04.
         #expect(AppModel.issuedDay(on: Date(timeIntervalSince1970: 1_788_000_000 + 6 * 86_400), timeZone: utc) == 2438)
         let model = try await onboarded()
-        #expect(model.issuedDay() == AppModel.issuedDay(on: Date(), timeZone: .current))
+        // `model.issuedDay()` is `AppModel.issuedDay(on: Date(), timeZone: .current)`,
+        // so comparing the two was f() == f() and would have passed on `return 0`.
+        // What is worth asserting is that a card carries whatever it returns.
         #expect(try model.card(for: try #require(model.selectedPersona), form: .file).issuedDay == model.issuedDay())
     }
 
@@ -606,17 +608,22 @@ import Testing
         let model = try await onboarded()
         var gregorian = Calendar(identifier: .gregorian)
         gregorian.timeZone = .current
-        let parts = gregorian.dateComponents([.year, .month, .day], from: Date())
-        let year = try #require(parts.year)
-        let month = try #require(parts.month)
-        let day = try #require(parts.day)
+        // Read the clock once on each side and accept either day: the two reads
+        // straddle local midnight about once in every few thousand runs, and a
+        // release should not go red for it.
+        let before = gregorian.dateComponents([.year, .month, .day], from: Date())
         let today = model.issuedDay()
-        #expect(Int(today) == Day.number(year: year, month: month, day: day))
+        let after = gregorian.dateComponents([.year, .month, .day], from: Date())
+        func number(_ parts: DateComponents) throws -> Int {
+            Day.number(year: try #require(parts.year), month: try #require(parts.month),
+                       day: try #require(parts.day))
+        }
+        let low = try number(before)
+        let high = try number(after)
+        #expect(Int(today) >= low && Int(today) <= high, "issuedDay is not today")
         let civil = Day.civil(Int(today))
-        #expect(civil.year == year)
-        #expect(civil.month == month)
-        #expect(civil.day == day)
-        #expect(today > 2000)
+        #expect(Day.number(year: civil.year, month: civil.month, day: civil.day) == Int(today),
+                "civil and number do not round trip")
     }
 
     @Test func saveProfileBumpsOnlyAffectedPersonas() async throws {
