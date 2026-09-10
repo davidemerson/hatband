@@ -18,6 +18,11 @@ on:
     tags: ["v*"]
 permissions:
   contents: read
+# One release at a time. Two runs racing would both read the highest build
+# number from App Store Connect and compute the same one.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
   ASC_APP_ID: "6809843834"
@@ -30,7 +35,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       build: ${{ steps.buildnum.outputs.build }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -48,6 +53,16 @@ jobs:
           p=$(sed -n '/CFBundleShortVersionString/ s/.*"\([0-9][0-9.]*\)".*/\1/p' \
               HatbandTests/BundleInfoTests.swift | head -1)
           [ "$p" = "$v" ] || { echo "BundleInfoTests pins $p, project.yml says $v"; exit 1; }
+          # App Store Connect requires whatsNew on every version after the first,
+          # and the note is the tag's message body. Refusing here costs seconds;
+          # the alternative is finding out after the archive, the upload and up to
+          # forty-five minutes of build polling, with a build number already spent.
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$(git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME" | tr -d '[:space:]')" = "" ]; then
+            echo "tag $GITHUB_REF_NAME has no message body, so this release would have no release note."
+            echo "Cut it as: git tag -s $GITHUB_REF_NAME -F notes.txt"
+            echo "where notes.txt is a subject line, a blank line, then the note customers read."
+            exit 1
+          fi
           echo "VERSION=$v" >> "$GITHUB_ENV"
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
@@ -64,6 +79,15 @@ jobs:
           chmod 600 ~/private_keys/AuthKey_$ASC_KEY_ID.p8
       - run: scripts/lint-boundaries.sh --no-stubs
       - run: xcodegen generate --spec project.yml
+      # The lane that archives needs this as much as the lane that tests, and the
+      # hotfix path (branch from a tag, cherry-pick, tag) never touches main, so
+      # ios.yml never sees those commits.
+      - name: package allow-list
+        run: |
+          f=Hatband.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          test -f "$f" || { echo "no Package.resolved at $f"; exit 1; }
+          bad=$(jq -r '.pins[].identity' "$f" | grep -vE '^(swift-crypto|swift-asn1)$' || true)
+          [ -z "$bad" ] || { echo "unexpected packages: $bad"; exit 1; }
 
       - name: build number
         id: buildnum
@@ -155,10 +179,10 @@ jobs:
   submit:
     needs: testflight
     if: github.ref_type == 'tag'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0    # the tag's message body is the release note
       - name: submit for review

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2iDqK3osZUcpL2T4IMuFWwSq50JFOgsfxdLKZze/ARk='; style-src 'sha256-uKXB0k5nBJTcoxHeT5oQHy01qkbT/zCtzHkRPsav/PE='; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nnnKpSf9yus5FhpfZE8eUTymTL3l0lqshzC9GzLCeZY='; style-src 'sha256-ofaKv25aBHRzKqMltAH9r1mVSnKMrZQLoHnlfxHzG5k='; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -34,7 +34,7 @@
   --ground: #f2f2f2;
   --panel: #d9d9d9;
   --ink: #111111;
-  --mute: #6e6e6e;
+  --mute: #595959;
   --accent: #4a4a4a;
   --good: #0b3d2e;
   --bad: #8a3324;
@@ -1128,8 +1128,10 @@ function mergeVerdicts(a, b) {
 
 const LABEL_BYTE = /^[A-Za-z0-9-]+$/;
 
-/** A host fit for a tappable link: ASCII labels per RFC 1123. Non-ASCII is
-    rejected, naming the ASCII host it resembles; `xn--` labels warn. */
+/** A host the page will accept: ASCII labels per RFC 1123. Raw non-ASCII is
+    rejected, naming the ASCII host it resembles. An `xn--` label warns here and
+    is refused a link by `isTappable`; the app is stricter still and drops the
+    field outright, which `README.md` records. */
 function domainVerdict(host) {
   if (host.length === 0) return reject('empty host');
   if (utf8Length(host) > 253) return reject('host over 253 bytes');
@@ -1188,11 +1190,39 @@ function urlVerdict(url) {
   }
 }
 
-/** Accepted and openable by the system: what the page may render as a link. */
+/** The host a link goes to, shown beside it so a label cannot disguise the
+    destination. Empty for `tel:`. */
+function hostOf(uri) {
+  const web = /^https?:\/\/([^/?#]+)/i.exec(uri);
+  if (web) return web[1].toLowerCase();
+  const mail = /^mailto:([^?]*)/i.exec(uri);
+  if (mail) {
+    const at = mail[1].lastIndexOf('@');
+    return at < 0 ? '' : mail[1].slice(at + 1).toLowerCase();
+  }
+  return '';
+}
+
+/** Whether any label is punycode, and so renders as characters other than the
+    ones written here. */
+function hasPunycodeLabel(host) {
+  return host.split('.').some((label) => label.length > 4 && label.slice(0, 4).toLowerCase() === 'xn--');
+}
+
+/** Accepted and openable by the system: what the page may render as a link.
+ *
+ * A punycode host is never one. The app decodes each `xn--` label and refuses
+ * the ones that spell an ASCII domain in other scripts, but that is four
+ * hundred lines of confusables table and a second copy of security logic to
+ * keep in step. The page is what a recipient without the app sees, so it takes
+ * the blunter rule instead: show the host as written, never as a link. The cost
+ * is that an honest internationalised domain is also not a link; it still
+ * displays, and the reader can see exactly what it says. */
 function isTappable(url) {
   if (!isAccepted(urlVerdict(url))) return false;
   const scheme = urlScheme(url);
-  return scheme !== null && TAPPABLE_SCHEMES.has(scheme);
+  if (scheme === null || !TAPPABLE_SCHEMES.has(scheme)) return false;
+  return !hasPunycodeLabel(hostOf(url));
 }
 
 function webVerdict(rest) {
@@ -1323,18 +1353,6 @@ function el(doc, tag, className, ...children) {
   return node;
 }
 
-/** The host a link goes to, shown beside it so a label cannot disguise the
-    destination. Empty for `tel:`. */
-function hostOf(uri) {
-  const web = /^https?:\/\/([^/?#]+)/i.exec(uri);
-  if (web) return web[1].toLowerCase();
-  const mail = /^mailto:([^?]*)/i.exec(uri);
-  if (mail) {
-    const at = mail[1].lastIndexOf('@');
-    return at < 0 ? '' : mail[1].slice(at + 1).toLowerCase();
-  }
-  return '';
-}
 
 /** A link when the allow-list permits and the text it shows hides nothing;
     the bare text otherwise. */
@@ -1560,7 +1578,17 @@ async function main(win) {
   const subtle = (win.crypto && win.crypto.subtle) || null;
   const signature = await signatureStatus(card, map, subtle);
   let keyFingerprint = card.keyFingerprint;
-  if (card.publicKey && subtle) keyFingerprint = await sha256(card.publicKey, subtle);
+  // Every other crypto call on this path swallows: verifySignature is documented
+  // never to throw so a hostile card cannot fail differently from a forged one.
+  // This one did not, and a digest that rejects would have rendered "This card
+  // could not be read." for a card that decoded and verified perfectly.
+  if (card.publicKey && subtle) {
+    try {
+      keyFingerprint = await sha256(card.publicKey, subtle);
+    } catch {
+      keyFingerprint = card.keyFingerprint;
+    }
+  }
   doc.title = 'Hatband';
   root.appendChild(renderCard(doc, card, {
     signature, keyFingerprint, url: win.location.href, navigator: win.navigator, File: win.File,

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardFromMap, hb1DecodeURL, hb1URL, HB1_URL_PREFIX } from '../src/hb1.js';
-import { APP_STORE_URL, badgeText, channelRows, customRows, errorMessage, hostOf, keyRows, linkNode, main, renderCard, renderEmpty, renderError, vcardFileName } from '../src/page.js';
+import { cardFromMap, hasPunycodeLabel, hb1DecodeURL, hb1URL, hostOf, HB1_URL_PREFIX, isTappable } from '../src/hb1.js';
+import { APP_STORE_URL, badgeText, channelRows, customRows, errorMessage, keyRows, linkNode, main, renderCard, renderEmpty, renderError, vcardFileName } from '../src/page.js';
 import { Document, elements, makeWindow, serialize, texts } from './dom.mjs';
 import { repeat, vector } from './helpers.mjs';
 
@@ -256,6 +256,19 @@ test('main: verifies, fingerprints and renders from location.hash', async () => 
   const noEd25519 = { subtle: { importKey: async () => { throw new DOMException('x', 'NotSupportedError'); }, digest: globalThis.crypto.subtle.digest.bind(globalThis.crypto.subtle) } };
   const old = await run({ hash: typical.url.slice(HB1_URL_PREFIX.length - 1), crypto: noEd25519 });
   assert.equal(byClass(old.root, 'badge')[0].textContent, 'unverified (browser lacks Ed25519)');
+
+  // A digest that rejects is the browser failing, not the card. It used to take
+  // main() down and render "This card could not be read." over a good card.
+  const noDigest = {
+    subtle: {
+      importKey: globalThis.crypto.subtle.importKey.bind(globalThis.crypto.subtle),
+      verify: globalThis.crypto.subtle.verify.bind(globalThis.crypto.subtle),
+      digest: async () => { throw new DOMException('nope', 'OperationError'); },
+    },
+  };
+  const broken = await run({ hash: typical.url.slice(HB1_URL_PREFIX.length - 1), crypto: noDigest });
+  assert.ok(elements(broken.root).some((e) => e.tagName === 'H1'), 'the card still rendered');
+  assert.ok(!texts(broken.root).some((t) => t.includes('could not be read')), 'not reported unreadable');
 });
 
 test('Add to contacts prefers the share sheet when it can carry a file', async () => {

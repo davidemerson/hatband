@@ -225,13 +225,11 @@ extension AppModel {
                 url.stopAccessingSecurityScopedResource()
             }
         }
-        let data = try Data(contentsOf: url)
         switch url.pathExtension.lowercased() {
         case HB1.fileExtension:
-            guard data.count <= HB1.maxBytes + HB1.fileMagic.count else { throw AppError.tooLarge }
-            try receive(fileBytes: Array(data))
+            try receive(fileBytes: Array(BoundedFile.read(url, limit: BoundedFile.card)))
         case "hatband-export":
-            perform(.export(data))
+            perform(.export(try BoundedFile.read(url, limit: BoundedFile.export)))
         default:
             throw AppError.notHatband
         }

@@ -104,7 +104,7 @@ import UniformTypeIdentifiers
                 }
             }
             do {
-                model.pendingImport = try Data(contentsOf: url)
+                model.pendingImport = try BoundedFile.read(url, limit: BoundedFile.export)
             } catch {
                 model.error = AppError(error)
             }

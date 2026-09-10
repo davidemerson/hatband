@@ -1,5 +1,6 @@
 import CoreTransferable
 import Foundation
+import HatbandCore
 import Testing
 import UniformTypeIdentifiers
 @testable import Hatband
@@ -49,6 +50,34 @@ struct FilesTests {
         #expect(after.subtracting(before).filter { $0.hasPrefix(TransferredFiles.prefix) }.isEmpty,
                 "a share wrote to the temporary directory")
     }
+
+    /// The ceiling is checked before the bytes are read. A 2 GB file renamed
+    /// `.hatband` used to be read whole on the main actor and jetsam killed the
+    /// app, because the only cap ran after `Data(contentsOf:)` had returned.
+    @Test func boundedReadRefusesWhatIsTooBig() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("bounded-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let small = dir.appendingPathComponent("small.hatband")
+        try Data(repeating: 0x41, count: 100).write(to: small)
+        #expect(try BoundedFile.read(small, limit: BoundedFile.card).count == 100)
+
+        let big = dir.appendingPathComponent("big.hatband")
+        try Data(repeating: 0x41, count: BoundedFile.card + 1).write(to: big)
+        #expect(throws: AppError.tooLarge) { try BoundedFile.read(big, limit: BoundedFile.card) }
+
+        // Exactly at the limit is allowed; the ceiling is inclusive.
+        let exact = dir.appendingPathComponent("exact.hatband")
+        try Data(repeating: 0x41, count: BoundedFile.card).write(to: exact)
+        #expect(try BoundedFile.read(exact, limit: BoundedFile.card).count == BoundedFile.card)
+    }
+
+    @Test func boundedLimitsMatchTheFormats() {
+        #expect(BoundedFile.card == HB1.maxBytes + HB1.fileMagic.count)
+        #expect(BoundedFile.export > BoundedFile.card)
+    }
 }
 
 /// Builds before this one wrote `Transfer-*` directories full of plaintext
@@ -69,4 +98,7 @@ struct FilesTests {
     #expect(!FileManager.default.fileExists(atPath: stamped.path))
     #expect(!FileManager.default.fileExists(atPath: unstamped.path))
     #expect(FileManager.default.fileExists(atPath: other.path), "swept something that was not ours")
+
+
+
 }

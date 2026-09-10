@@ -3,18 +3,22 @@ on:
   workflow_dispatch:
   push:
     branches: [main]    # not tags: a v* tag re-runs this for a commit main already gated
-    paths: ["site/**", "spec/vectors/**"]
+    paths: ["site/**", "spec/vectors/**", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["site/**", "spec/vectors/**"]
+    paths: ["site/**", "spec/vectors/**", ".github/workflows/site.yml"]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
       - run: node --test site/test/*.test.mjs

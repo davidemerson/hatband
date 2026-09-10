@@ -14,7 +14,13 @@ set -u
 
 cd "$(dirname "$0")/.." || exit 2
 rules=scripts/boundaries.txt
-dirs="Hatband HatbandWidgets HatbandMessages Shared"
+dirs="Hatband HatbandWidgets HatbandMessages Shared Packages/HatbandCore/Sources/HatbandCore"
+
+# Fail closed. grep's "no such directory" used to be swallowed below, so a
+# rename would have made the whole guarantee pass clean.
+for dir in $dirs; do
+    [ -d "$dir" ] || { printf 'boundaries: %s is missing\n' "$dir" >&2; exit 2; }
+done
 tab=$(printf '\t')
 
 # Prints every hit of $1 not under a prefix in $2.
@@ -44,7 +50,7 @@ lint() {
         violations "$regex" "$allowed"
     done < "$rules"
     if [ "${1:-}" = "--no-stubs" ]; then
-        violations '// STUB:' -
+        violations '(//|/\*)[[:space:]]*(STUB|TODO|FIXME|HACK|XXX)' -
     fi
 }
 
@@ -70,9 +76,17 @@ case "${1:-}" in
             printf 'self-test: planted %s was NOT caught\n' "$planted"
             exit 1
         fi
+        printf 'import Foundation\n// TODO: not finished\n' > "$planted"
+        output=$(lint --no-stubs)
+        if printf '%s\n' "$output" | grep -q "^$planted:"; then
+            printf 'self-test: planted marker in %s was caught\n' "$planted"
+        else
+            printf 'self-test: planted marker in %s was NOT caught\n' "$planted"
+            exit 1
+        fi
         rm -f "$planted"
         trap - EXIT INT TERM
-        report "$(lint)"
+        report "$(lint --no-stubs)"
         ;;
     --no-stubs)
         report "$(lint --no-stubs)"

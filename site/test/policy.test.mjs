@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { OK, URL_MAX_BYTES, domainVerdict, isE164, isTappable, looksLikeASCII, reject, textProblem, urlScheme, urlVerdict, warning } from '../src/hb1.js';
+import { domainVerdict, hasPunycodeLabel, isE164, isTappable, looksLikeASCII, OK, reject, textProblem, URL_MAX_BYTES, urlScheme, urlVerdict, warning } from '../src/hb1.js';
 
 const fp40 = 'D8692E4DD0D4B4C7A1E30A1F3F1B2C4D5E6F7A8B';
 const fp64 = fp40 + '0123456789ABCDEF01234567';
@@ -115,10 +115,34 @@ test('judges acct and OpenPGP fingerprints, neither tappable', () => {
 
 test('decides tappability', () => {
   for (const [url, tappable] of [
-    ['https://github.com', true], ['http://example.com', true], ['mailto:a@b', true], ['tel:+1555', true], ['https://xn--mnchen-3ya.de', true],
+    ['https://github.com', true], ['http://example.com', true], ['mailto:a@b', true], ['tel:+1555', true],
     ['acct:bloom@merveilles.town', false], ['javascript:alert(1)', false], ['https://gіthub.com', false], ['https://user@host', false],
     ['', false], [' https://x', false], ['github.com', false], ['data:text/html,<script>', false], ['https://signal.me/#eu/abc-_=', true],
   ]) assert.equal(isTappable(url), tappable, url);
+});
+
+/* The app punycode-decodes every label and refuses the ones spelling an ASCII
+   domain in another script. The page does not carry that table, so it takes the
+   blunter rule: an xn-- host is shown as written and never linked. These are the
+   hosts the app rejects outright -- аррӏе.com, pаypal, Ωmega, a zero-width space,
+   and a label that is not valid punycode at all. */
+test('a punycode host is never tappable', () => {
+  for (const host of [
+    'xn--80ak6aa92e.com', 'xn--pypal-4ve.com', 'xn--mega-ukd.com', 'xn--ab-g1t.com', 'xn--b.com',
+    'xn--mnchen-3ya.de',
+  ]) {
+    assert.ok(hasPunycodeLabel(host), host);
+    assert.equal(isTappable('https://' + host), false, 'https ' + host);
+    assert.equal(isTappable('mailto:a@' + host), false, 'mailto ' + host);
+    assert.equal(isTappable('https://' + host + ':8443/path?q=1'), false, 'port and path ' + host);
+    // Still accepted, so the row renders -- as text, with the host as written.
+    assert.equal(domainVerdict(host).kind, 'warning', host);
+  }
+  // A subdomain carrying it counts too, and an honest ASCII host is untouched.
+  assert.equal(isTappable('https://xn--80ak6aa92e.example.com'), false);
+  assert.ok(!hasPunycodeLabel('example.com'));
+  assert.ok(!hasPunycodeLabel('xn--.com'), 'too short to be a punycode label');
+  assert.equal(isTappable('https://example.com'), true);
 });
 
 test('the byte cap comes first', () => {

@@ -33,7 +33,9 @@ import SwiftData
         let configuration = ModelConfiguration(
             "Hatband", schema: Records.schema, url: directory.appendingPathComponent("Hatband.store"),
             allowsSave: true, cloudKitDatabase: .none)
-        let container = try ModelContainer(for: Records.schema, configurations: configuration)
+        let container = try ModelContainer(
+            for: Records.schema, migrationPlan: RecordsMigration.self,
+            configurations: configuration)
         let store = Store(container: container, directory: directory)
         store.reassertProtection()
         return store
@@ -43,7 +45,9 @@ import SwiftData
         let configuration = ModelConfiguration(
             schema: Records.schema, isStoredInMemoryOnly: true, allowsSave: true,
             groupContainer: .none, cloudKitDatabase: .none)
-        let container = try ModelContainer(for: Records.schema, configurations: configuration)
+        let container = try ModelContainer(
+            for: Records.schema, migrationPlan: RecordsMigration.self,
+            configurations: configuration)
         return Store(container: container, directory: nil)
     }
 

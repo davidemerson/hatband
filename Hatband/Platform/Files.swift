@@ -1,5 +1,6 @@
 import CoreTransferable
 import Foundation
+import HatbandCore
 import UniformTypeIdentifiers
 
 nonisolated extension UTType {
@@ -28,6 +29,32 @@ nonisolated enum TransferredFiles {
         for name in names where name.hasPrefix(prefix) {
             try? manager.removeItem(at: temporary.appendingPathComponent(name))
         }
+    }
+}
+
+/// Reading a file the user picked, with a ceiling.
+///
+/// `Data(contentsOf:)` reads the whole file before anything downstream can
+/// refuse it, so a 2 GB file renamed `.hatband` and opened from Files, Mail or
+/// AirDrop was a jetsam kill rather than an error message. The size is checked
+/// first, and the read is mapped so an unknown size cannot commit memory
+/// either. The boundary rules forbid asking `FileManager` for a file's
+/// attributes, so `resourceValues` is the way to ask.
+nonisolated enum BoundedFile {
+    /// A card is `HB1.maxBytes` plus its magic.
+    static let card = HB1.maxBytes + HB1.fileMagic.count
+
+    /// An export carries the seed, the owner card and every person sealed, so
+    /// it is far larger than a card and still nothing like a media file.
+    static let export = 64 << 20
+
+    static func read(_ url: URL, limit: Int) throws -> Data {
+        if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > limit {
+            throw AppError.tooLarge
+        }
+        let data = try Data(contentsOf: url, options: .mappedIfSafe)
+        guard data.count <= limit else { throw AppError.tooLarge }
+        return data
     }
 }
 

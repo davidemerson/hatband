@@ -110,3 +110,35 @@ test('.well-known files', () => {
   assert.equal(field('Policy'), 'https://github.com/davidemerson/hatband#security');
   assert.ok(security.endsWith('\n'));
 });
+
+/* WCAG 2 relative luminance over the tokens style.css declares. --mute on
+   --panel was 3.61:1, and every field label, the host beside each link and the
+   unsigned badge are drawn in it. */
+test('every text token clears AA on the surfaces it is drawn on', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const token = (name, dark) => {
+    const scope = dark ? css.slice(css.indexOf('prefers-color-scheme: dark')) : css;
+    const m = new RegExp('--' + name + ':\\s*(#[0-9a-f]{6})', 'i').exec(scope);
+    assert.ok(m, name + (dark ? ' (dark)' : ' (light)'));
+    return m[1];
+  };
+  const channel = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const luminance = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => channel(c / 255));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => {
+    const [la, lb] = [luminance(a), luminance(b)];
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  };
+  for (const dark of [false, true]) {
+    const where = dark ? 'dark' : 'light';
+    for (const surface of ['ground', 'panel']) {
+      for (const text of ['ink', 'mute']) {
+        const r = ratio(token(text, dark), token(surface, dark));
+        assert.ok(r >= 4.5, `${text} on ${surface} (${where}) is ${r.toFixed(2)}:1, below 4.5`);
+      }
+    }
+  }
+});

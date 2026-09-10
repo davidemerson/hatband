@@ -22,8 +22,25 @@ usage() { echo "usage: bump-version.sh [--test] VERSION | --self-test" >&2; exit
 # Via a temp file, because sed -i is spelled differently on the two platforms.
 rewrite() {
     y=$1; s=$2; v=$3
-    sed "s/^\\( *MARKETING_VERSION: *\\).*/\\1$v/" "$y" > "$y.new" && mv "$y.new" "$y"
-    sed "/CFBundleShortVersionString/ s/\"[0-9][0-9.]*\"/\"$v\"/" "$s" > "$s.new" && mv "$s.new" "$s"
+    t=$(mktemp "${TMPDIR:-/tmp}/bump.XXXXXX")
+    sed "s/^\\( *MARKETING_VERSION: *\\).*/\\1$v/" "$y" > "$t" && mv "$t" "$y"
+    t=$(mktemp "${TMPDIR:-/tmp}/bump.XXXXXX")
+    sed "/CFBundleShortVersionString/ s/\"[0-9][0-9.]*\"/\"$v\"/" "$s" > "$t" && mv "$t" "$s"
+}
+
+# 0 when $1 is strictly greater than $2, field by field. Apple takes at most
+# three components and refuses a leading zero, so plain numeric compare is enough.
+higher_than() {
+    awk -v a="$1" -v b="$2" 'BEGIN {
+        na = split(a, x, "."); nb = split(b, y, ".")
+        n = na > nb ? na : nb
+        for (i = 1; i <= n; i++) {
+            u = (i <= na ? x[i] + 0 : 0); v = (i <= nb ? y[i] + 0 : 0)
+            if (u > v) exit 0
+            if (u < v) exit 1
+        }
+        exit 1
+    }'
 }
 
 # What each file says the version is. Also the drift check.
@@ -57,11 +74,14 @@ esac
 
 new=${1:-}
 [ -n "$new" ] || usage
-printf '%s' "$new" | grep -qE '^[0-9]+\.[0-9]+(\.[0-9]+)?$' || {
+printf '%s' "$new" | grep -qE '^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){1,2}$' || {
     echo "not a version Apple will take: $new" >&2; exit 1; }
 
 old=$(version_of "$spec")
 [ "$old" != "$new" ] || { echo "already $new" >&2; exit 1; }
+higher_than "$new" "$old" || {
+    echo "$new is not above $old; App Store Connect will not take a version that goes backwards" >&2
+    exit 1; }
 was=$(pinned_in "$test_file")
 [ "$was" = "$old" ] || echo "note: the test pinned $was while project.yml said $old" >&2
 

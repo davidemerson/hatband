@@ -996,8 +996,10 @@ export function mergeVerdicts(a, b) {
 
 const LABEL_BYTE = /^[A-Za-z0-9-]+$/;
 
-/** A host fit for a tappable link: ASCII labels per RFC 1123. Non-ASCII is
-    rejected, naming the ASCII host it resembles; `xn--` labels warn. */
+/** A host the page will accept: ASCII labels per RFC 1123. Raw non-ASCII is
+    rejected, naming the ASCII host it resembles. An `xn--` label warns here and
+    is refused a link by `isTappable`; the app is stricter still and drops the
+    field outright, which `README.md` records. */
 export function domainVerdict(host) {
   if (host.length === 0) return reject('empty host');
   if (utf8Length(host) > 253) return reject('host over 253 bytes');
@@ -1056,11 +1058,39 @@ export function urlVerdict(url) {
   }
 }
 
-/** Accepted and openable by the system: what the page may render as a link. */
+/** The host a link goes to, shown beside it so a label cannot disguise the
+    destination. Empty for `tel:`. */
+export function hostOf(uri) {
+  const web = /^https?:\/\/([^/?#]+)/i.exec(uri);
+  if (web) return web[1].toLowerCase();
+  const mail = /^mailto:([^?]*)/i.exec(uri);
+  if (mail) {
+    const at = mail[1].lastIndexOf('@');
+    return at < 0 ? '' : mail[1].slice(at + 1).toLowerCase();
+  }
+  return '';
+}
+
+/** Whether any label is punycode, and so renders as characters other than the
+    ones written here. */
+export function hasPunycodeLabel(host) {
+  return host.split('.').some((label) => label.length > 4 && label.slice(0, 4).toLowerCase() === 'xn--');
+}
+
+/** Accepted and openable by the system: what the page may render as a link.
+ *
+ * A punycode host is never one. The app decodes each `xn--` label and refuses
+ * the ones that spell an ASCII domain in other scripts, but that is four
+ * hundred lines of confusables table and a second copy of security logic to
+ * keep in step. The page is what a recipient without the app sees, so it takes
+ * the blunter rule instead: show the host as written, never as a link. The cost
+ * is that an honest internationalised domain is also not a link; it still
+ * displays, and the reader can see exactly what it says. */
 export function isTappable(url) {
   if (!isAccepted(urlVerdict(url))) return false;
   const scheme = urlScheme(url);
-  return scheme !== null && TAPPABLE_SCHEMES.has(scheme);
+  if (scheme === null || !TAPPABLE_SCHEMES.has(scheme)) return false;
+  return !hasPunycodeLabel(hostOf(url));
 }
 
 function webVerdict(rest) {

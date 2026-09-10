@@ -4,7 +4,7 @@
    drive it with a stub. */
 import {
   CustomKind, HB1Error, base64Encode, calendlyURI, cardFromMap, cardVCard, dayToCivil, emailURI,
-  githubURI, gpgFingerprintFormatted, hb1DecodeURL, isJPEG, isTappable, isoDate, keyFingerprintDisplay,
+  githubURI, gpgFingerprintFormatted, hb1DecodeURL, hostOf, isJPEG, isTappable, isoDate, keyFingerprintDisplay,
   linkedinURI, mastodonURI, paletteIndex, phoneURI, sha256, signalURI, signatureStatus, sshDisplay,
   textProblem, textProblemIn, urlVerdict, websiteURI,
 } from './hb1.js';
@@ -24,18 +24,6 @@ export function el(doc, tag, className, ...children) {
   return node;
 }
 
-/** The host a link goes to, shown beside it so a label cannot disguise the
-    destination. Empty for `tel:`. */
-export function hostOf(uri) {
-  const web = /^https?:\/\/([^/?#]+)/i.exec(uri);
-  if (web) return web[1].toLowerCase();
-  const mail = /^mailto:([^?]*)/i.exec(uri);
-  if (mail) {
-    const at = mail[1].lastIndexOf('@');
-    return at < 0 ? '' : mail[1].slice(at + 1).toLowerCase();
-  }
-  return '';
-}
 
 /** A link when the allow-list permits and the text it shows hides nothing;
     the bare text otherwise. */
@@ -261,7 +249,17 @@ export async function main(win) {
   const subtle = (win.crypto && win.crypto.subtle) || null;
   const signature = await signatureStatus(card, map, subtle);
   let keyFingerprint = card.keyFingerprint;
-  if (card.publicKey && subtle) keyFingerprint = await sha256(card.publicKey, subtle);
+  // Every other crypto call on this path swallows: verifySignature is documented
+  // never to throw so a hostile card cannot fail differently from a forged one.
+  // This one did not, and a digest that rejects would have rendered "This card
+  // could not be read." for a card that decoded and verified perfectly.
+  if (card.publicKey && subtle) {
+    try {
+      keyFingerprint = await sha256(card.publicKey, subtle);
+    } catch {
+      keyFingerprint = card.keyFingerprint;
+    }
+  }
   doc.title = 'Hatband';
   root.appendChild(renderCard(doc, card, {
     signature, keyFingerprint, url: win.location.href, navigator: win.navigator, File: win.File,
