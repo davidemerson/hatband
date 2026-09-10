@@ -96,6 +96,21 @@ nonisolated struct CardProvider: TimelineProvider {
             }
         }
         .containerBackground(Theme.ground, for: .widget)
+        // The QR is a decorative image and the hat glyph is unlabelled, so the
+        // whole widget read as "Scan to get my card" at best and as nothing at
+        // all when it was off.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(CardWidgetView.spoken(entry))
+    }
+
+    static func spoken(_ entry: CardEntry) -> String {
+        guard let feed = entry.feed, CardWidgetView.image(for: feed) != nil else {
+            return "Hatband widget is off. Turn it on in Hatband settings."
+        }
+        if let name = feed.name {
+            return "\(name)'s Hatband card, as a QR code. Scan it to get the card."
+        }
+        return "A Hatband card, as a QR code. Scan it to get the card."
     }
 
     /// The feed's URL at the Lock Screen version limit, or nil.

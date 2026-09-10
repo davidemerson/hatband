@@ -99,7 +99,10 @@ import VisionKit
             Text("Hatband uses the camera only to read a card's QR code.")
                 .multilineTextAlignment(.center)
             if let url = URL(string: UIApplication.openSettingsURLString) {
-                Link("Allow the camera in Settings", destination: url)
+                Link(destination: url) {
+                    Label("Allow the camera in Settings", systemImage: "gear")
+                        .underline()
+                }
             }
             Text("Or pick a photo of the code.")
                 .foregroundStyle(.secondary)

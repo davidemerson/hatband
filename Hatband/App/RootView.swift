@@ -4,6 +4,7 @@ import SwiftUI
 /// and error presentations.
 @MainActor struct RootView: View {
     @Environment(AppModel.self) private var model
+    @State private var discarding = false
 
     var body: some View {
         @Bindable var model = model
@@ -15,13 +16,35 @@ import SwiftUI
                 Text("Unlock your iPhone to open Hatband.")
                     .padding()
             case .storeUnavailable:
-                VStack(spacing: 12) {
+                VStack(spacing: 16) {
                     Text("Hatband cannot open its storage.")
+                        .font(.headline)
+                    if let message = model.error?.message {
+                        Text(message)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.tertiary)
+                            .multilineTextAlignment(.center)
+                    }
                     Button("Try again") {
                         Task { await model.load() }
                     }
+                    .buttonStyle(.borderedProminent)
+                    // A migration failure or a damaged file fails the same way
+                    // every time, so "Try again" alone was a dead end whose only
+                    // exit was deleting the app.
+                    Button("Erase and start over", role: .destructive) {
+                        discarding = true
+                    }
                 }
                 .padding()
+                .confirmationDialog("Erase and start over?", isPresented: $discarding, titleVisibility: .visible) {
+                    Button("Erase everything", role: .destructive) {
+                        Task { await model.discardUnreadableStore() }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Every person you have scanned and where you met them will be deleted. Your own card and signing seed go too. This cannot be undone.")
+                }
             case .onboarding:
                 OnboardingView()
             case .ready:

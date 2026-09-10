@@ -7,6 +7,17 @@ import Foundation
 nonisolated enum Location {
     static let timeout: Duration = .seconds(20)
 
+    /// Whether the user has refused location for Hatband. Reading the status
+    /// does not prompt. The sheet needs this because "No location" was the
+    /// answer to three different questions — refused, still looking, and no fix
+    /// — and only one of them is something the reader can do anything about.
+    @MainActor static var isRefused: Bool {
+        switch CLLocationManager().authorizationStatus {
+        case .denied, .restricted: true
+        default: false
+        }
+    }
+
     static func coarseFix() async -> Fix? {
         let request = await OneShotLocation()
         return await request.fix()

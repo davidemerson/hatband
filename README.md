@@ -80,7 +80,7 @@ Measured on an iPhone 15 Pro, iOS 26.6.1, Xcode 26.6. Lock Screen symbols were r
 
 The Camera app and Hatband's scanner read all four at 10 cm and none at 20. You hold the card out; it does not read across a table. The version-10 ceiling is never reached in practice, so dropping the URL prefix — the fallback the plan reserved — stays unused: it buys one version, no distance, and would cost the Camera app.
 
-The codes carry the hat in a cleared square, 3.4 to 3.9 per cent of the symbol against the 15 per cent medium correction recovers. Every vector still decodes with it there, checked with zbar. Distance was measured before the hat existed and is not settled until it is measured again.
+The codes carry the hat in a cleared square, 3.4 to 3.9 per cent of the symbol against the 15 per cent medium correction recovers. Every vector still decodes with it there, checked by hand on a phone: the automated cross-check cannot reach it, because zbar runs against the library and the hole is cut app-side, and Vision has no barcode detector in the simulator. What CI holds is the geometry, to the same 3.4–3.9 per cent printed here. Distance was measured before the hat existed and is not settled until it is measured again.
 
 The Live Activity renders on the Lock Screen and under Always-On, the widget renders while locked, the Dynamic Island carries no card, and a universal link opens the app and its review sheet.
 

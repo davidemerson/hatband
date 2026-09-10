@@ -20,6 +20,12 @@ public enum HB1 {
     /// Hard ceiling on any form, in CBOR bytes. Tiers are checked elsewhere.
     public static let maxBytes = 32_768
 
+    /// The longest Base32 body a fragment may carry, `ceil(maxBytes * 8 / 5)`.
+    /// The JavaScript reader has always refused on this before decoding;
+    /// `decode(url:)` decoded the whole fragment first, so a 10 MB universal
+    /// link allocated about 6 MB before `maxBytes` could refuse it.
+    public static let maxFragmentCharacters = (maxBytes * 8 + 4) / 5
+
     public static func url(for card: Card) -> String {
         urlPrefix + String(formatTag) + Base32.encode(card.cbor.encoded)
     }
@@ -41,9 +47,13 @@ public enum HB1 {
         }
         guard let tag = s.first, possibleTags.contains(tag) else { throw Error.notHatband }
         guard tag == formatTag else { throw Error.unsupportedFormat(tag) }
+        let encoded = s.dropFirst()
+        guard encoded.count <= maxFragmentCharacters else {
+            throw Error.tooLarge(encoded.count * 5 / 8)
+        }
         let body: [UInt8]
         do {
-            body = try Base32.decode(s.dropFirst())
+            body = try Base32.decode(encoded)
         } catch {
             throw Error.notHatband
         }

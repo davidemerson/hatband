@@ -87,4 +87,33 @@ struct PresentationTests {
             #expect(code.errorCorrection != .low)
         }
     }
+
+    /// The Lock Screen carried no accessibility of any kind: the QR is a
+    /// `Shape` fill, the hat glyph is unlabelled, and "Scan to get my card" was
+    /// all VoiceOver could reach — so showing, dimmed, expired and unavailable
+    /// were indistinguishable, on the app's headline feature.
+    @Test func everyPresentationSaysWhatItIs() throws {
+        let code = try QRCode.encode(QRSegment.segments(forURL: "https://hatband.link/#1AB"),
+                                     errorCorrection: Budget.errorCorrection, maxVersion: 10)
+        let named = LockScreenCardView.spoken(.card(code, name: "Leopold Bloom"))
+        #expect(named.contains("Leopold Bloom"))
+        #expect(named.contains("QR"))
+
+        let anonymous = LockScreenCardView.spoken(.card(code, name: nil))
+        #expect(!anonymous.contains("Leopold"))
+        #expect(anonymous.contains("QR"))
+
+        let all = [named, anonymous,
+                   LockScreenCardView.spoken(.dimmed),
+                   LockScreenCardView.spoken(.expired),
+                   LockScreenCardView.spoken(.unavailable)]
+        #expect(Set(all).count == all.count, "two presentations read the same aloud")
+        for sentence in all {
+            #expect(!sentence.isEmpty)
+            #expect(sentence.hasSuffix("."), "\(sentence) is not a sentence")
+        }
+        #expect(LockScreenCardView.spoken(.dimmed).localizedCaseInsensitiveContains("tap"))
+        #expect(LockScreenCardView.spoken(.expired).localizedCaseInsensitiveContains("expired"))
+    }
+
 }

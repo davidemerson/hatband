@@ -69,3 +69,33 @@ func decodesUrlVariants(prefix: String) throws {
     // Typical unsigned name+email card stays well inside the compact budget.
     #expect(HB1.encodedSize(of: card()) < 60)
 }
+
+/// The fragment's length is judged before it is decoded, as `site/src/hb1.js`
+/// has always done. Decoding first meant a 10 MB universal link allocated about
+/// 6 MB of Base32 output before `maxBytes` could refuse it, and nothing tested
+/// the boundary on this side at all.
+@Test func anOversizeFragmentIsRefusedBeforeDecoding() {
+    #expect(HB1.maxFragmentCharacters == 52_429, "the site pins the same number")
+
+    let atLimit = HB1.urlPrefix + "1" + String(repeating: "A", count: HB1.maxFragmentCharacters)
+    // Valid length, meaningless content: it gets past the ceiling and fails later.
+    #expect(throws: (any Error).self) { try HB1.decode(url: atLimit) }
+
+    let over = HB1.urlPrefix + "1" + String(repeating: "A", count: HB1.maxFragmentCharacters + 1)
+    #expect(throws: HB1.Error.self) { try HB1.decode(url: over) }
+    do {
+        _ = try HB1.decode(url: over)
+        Issue.record("an oversize fragment was accepted")
+    } catch let error as HB1.Error {
+        guard case .tooLarge = error else {
+            Issue.record("expected .tooLarge, got \(error)")
+            return
+        }
+    } catch {
+        Issue.record("expected HB1.Error, got \(error)")
+    }
+
+    // Ten megabytes: the case that used to allocate six before refusing.
+    let huge = HB1.urlPrefix + "1" + String(repeating: "A", count: 10 << 20)
+    #expect(throws: HB1.Error.self) { try HB1.decode(url: huge) }
+}

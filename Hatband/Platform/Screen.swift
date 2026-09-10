@@ -23,6 +23,26 @@ import UIKit
         foregroundScreen?.isCaptured ?? false
     }
 
+    /// Every change of capture state, beginning with the state now.
+    ///
+    /// Polling on scene phase could not see this. Control Centre counts three,
+    /// two, one *after* the app is active again, so `isCaptured` reads false at
+    /// the only moment anything asked; and mirroring started from a Mac or an
+    /// Apple TV never cycles the scene at all. Either way the code stayed on
+    /// screen for the whole recording, which is not what the README promises.
+    static func captureChanges() -> AsyncStream<Bool> {
+        let (stream, continuation) = AsyncStream<Bool>.makeStream()
+        let task = Task { @MainActor in
+            continuation.yield(isCaptured)
+            for await _ in NotificationCenter.default.notifications(named: UIScreen.capturedDidChangeNotification) {
+                continuation.yield(isCaptured)
+            }
+            continuation.finish()
+        }
+        continuation.onTermination = { _ in task.cancel() }
+        return stream
+    }
+
     private static var foregroundScreen: UIScreen? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first

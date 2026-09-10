@@ -255,6 +255,18 @@ extension AppModel {
         }
     }
 
+    /// The only way out of `.storeUnavailable`. The store cannot be opened, so
+    /// it cannot be erased through itself and `resetAfterErase` has no directory
+    /// to take; the files have to go directly. Everything scanned is lost, which
+    /// is why the screen says so before offering it — but the alternative was
+    /// tapping "Try again" against a deterministic failure forever, or deleting
+    /// the app, which loses the same data and the Keychain seed as well.
+    func discardUnreadableStore() async {
+        await eraseEverything()
+        Store.removeDirectory()
+        await load()
+    }
+
     // MARK: - Private
 
     private func readDatabaseKeyWithPrompt() async throws -> Data {

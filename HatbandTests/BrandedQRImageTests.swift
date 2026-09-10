@@ -189,3 +189,26 @@ struct BrandedQRImageTests {
         #expect(BrandedQRImage.inset == 0.78)
     }
 }
+
+/// The hat's geometry, held to the number the README prints.
+///
+/// Decoding it is the test one would rather have, and it cannot run here:
+/// `DetectBarcodesRequest` fails with "Failed to create barcode detector" in
+/// the simulator, and the library's zbar suite cannot see `QRLogo` because
+/// `QRLogo` lives app-side. Until either the hole moves into `HatbandCore`,
+/// where zbar already runs, or there is a device lane, the evidence for the hat
+/// is this bound plus a person with a phone. The old bound was `< 0.06`, half
+/// again what the README claims, so `sideFraction` could have gone from 0.20 to
+/// 0.23 and stayed green.
+struct BrandedQRGeometryTests {
+    @Test func theHoleIsTheSizeTheReadmeClaims() throws {
+        #expect(QRLogo.sideFraction == 0.20)
+        for version in [5, 8, 10, 25] {
+            let size = 17 + 4 * version
+            let hole = try #require(QRLogo.hole(size: size))
+            let fraction = Double(hole.count * hole.count) / Double(size * size)
+            #expect(fraction > 0.033 && fraction < 0.040,
+                    "version \(version) clears \(fraction), README says 3.4 to 3.9 per cent")
+        }
+    }
+}

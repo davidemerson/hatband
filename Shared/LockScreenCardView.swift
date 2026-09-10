@@ -39,6 +39,30 @@ nonisolated struct LockScreenCardView: View {
             }
         }
         .padding(10)
+        // One element with one sentence. Without this the whole panel was
+        // silent: the QR is a `Shape` fill, the hat glyph is unlabelled, and
+        // "Scan to get my card" was the only thing VoiceOver could reach — so
+        // showing, dimmed, expired and unavailable were indistinguishable.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LockScreenCardView.spoken(presentation))
+    }
+
+    /// What VoiceOver says for each presentation. A name is read out because
+    /// the card is already on the Lock Screen for anyone to see; when the name
+    /// is withheld the card is described without it.
+    static func spoken(_ presentation: Presentation) -> String {
+        switch presentation {
+        case .card(_, let name?):
+            "\(name)'s Hatband card, as a QR code. Scan it to get the card."
+        case .card(_, nil):
+            "A Hatband card, as a QR code. Scan it to get the card."
+        case .dimmed:
+            "Hatband card hidden. Tap to show it."
+        case .expired:
+            "Hatband card expired. Open Hatband to share it again."
+        case .unavailable:
+            "Hatband card unavailable. Open Hatband."
+        }
     }
 
     private var glyph: some View {

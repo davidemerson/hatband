@@ -12,6 +12,10 @@ import SwiftUI
     @State private var useLocation: Bool
     @State private var fix: Fix?
     @State private var locating = false
+    @State private var wantsAnotherFix = false
+    /// Read once when the sheet appears: a refusal cannot change while it is up
+    /// without the app going to the background and back.
+    @State private var refused = false
     @State private var label = ""
     @State private var note = ""
     @State private var tagText = ""
@@ -57,6 +61,7 @@ import SwiftUI
                 }
             }
         }
+        .onAppear { refused = Location.isRefused }
         .task(id: useLocation) {
             await locate()
         }
@@ -166,6 +171,15 @@ import SwiftUI
             Toggle(isOn: $useLocation) {
                 Label(locationText, systemImage: "location")
             }
+            // The camera path explains itself and links to Settings when it is
+            // refused; location said "No location" and left the reader nowhere.
+            if useLocation, refused, let url = URL(string: UIApplication.openSettingsURLString) {
+                Link(destination: url) {
+                    Label("Allow location in Settings", systemImage: "gear")
+                        .underline()
+                        .font(.subheadline)
+                }
+            }
             TextField("Where (a place or an event)", text: $label)
             TextField("Note", text: $note)
         }
@@ -249,18 +263,30 @@ import SwiftUI
 
     private var locationText: String {
         guard useLocation else { return "Note where you met" }
+        if refused { return "Location is off for Hatband" }
         if locating {
             return "Finding a rough location…"
         }
-        guard let fix else { return "No location" }
+        guard let fix else { return "No location found" }
         return "Near " + ReviewSheet.coordinateText(fix)
     }
 
+    /// Toggling off and on again during the twenty-second window used to be
+    /// dropped: the second call saw `locating` and returned, and when the first
+    /// finished with nothing there was no further attempt for the life of the
+    /// sheet. A request made mid-flight is honoured after it instead.
     private func locate() async {
-        guard useLocation, fix == nil, !locating else { return }
-        locating = true
-        fix = await Location.coarseFix()
-        locating = false
+        guard useLocation, fix == nil else { return }
+        if locating {
+            wantsAnotherFix = true
+            return
+        }
+        repeat {
+            wantsAnotherFix = false
+            locating = true
+            fix = await Location.coarseFix()
+            locating = false
+        } while wantsAnotherFix && useLocation && fix == nil
     }
 
     private func addTag() {

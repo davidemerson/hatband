@@ -41,8 +41,15 @@ import UIKit
     /// performed once by `performDeferredOpen()`.
     var deferredOpen: DeferredOpen?
     var error: AppError?
-    /// `PrivacyCover`: scene inactive or screen captured.
+    /// `PrivacyCover`: scene inactive or screen captured. Both halves are real
+    /// now — the comment described the second one for a version before anything
+    /// implemented it.
     var covered = false
+    /// Whether the screen is being recorded or mirrored, observed rather than
+    /// polled. `CardView` hides the code on this.
+    private(set) var captured = false
+    private var sceneActive = true
+    private var captureWatch: Task<Void, Never>?
     /// Nil while locked.
     var dbKey: SymmetricKey?
     /// The signing identity: read from the Keychain by `load()`, set by
@@ -112,16 +119,34 @@ import UIKit
 
     // MARK: - Lifecycle
 
+    /// Starts the capture watch, once. Idempotent: `load()` can run again.
+    func watchScreenCapture() {
+        guard captureWatch == nil else { return }
+        captureWatch = Task { [weak self] in
+            for await captured in Screen.captureChanges() {
+                guard let self else { return }
+                self.captured = captured
+                self.refreshCover()
+            }
+        }
+    }
+
+    private func refreshCover() {
+        covered = !sceneActive || captured
+    }
+
     func scenePhase(_ phase: ScenePhase) {
         switch phase {
         case .active:
-            covered = false
+            sceneActive = true
+            refreshCover()
             // Nothing writes share files any more; this clears what builds
             // that did left behind.
             TransferredFiles.sweep()
             Task { await self.activate() }
         case .inactive:
-            covered = true
+            sceneActive = false
+            refreshCover()
         case .background:
             lock()
             Screen.restoreBrightness()
@@ -169,10 +194,23 @@ import UIKit
             await ProtectedDataWaiter().wait()
             return await load()
         }
+        watchScreenCapture()
+        // Three unrelated things used to share one `do`, so any of them landed
+        // on "Hatband cannot open its storage" — including a blob written by a
+        // newer version, which has its own sentence and its own way out, and a
+        // failed backup-exclusion, which is not a reason to refuse to run.
+        let store: Store
         do {
-            let store = try openStore()
+            store = try openStore()
             // Before `.ready`, so the Card tab never draws without them.
             await loadKeychainState()
+        } catch {
+            phase = .storeUnavailable
+            self.error = AppError(error)
+            Log.failure("load", error)
+            return
+        }
+        do {
             if let record = try store.owner() {
                 let owner = try OwnerCodec.decode(Array(record.blob))
                 profile = owner.profile
@@ -183,13 +221,22 @@ import UIKit
             } else {
                 phase = .onboarding
             }
-            try store.setExcludedFromBackup(!settings.includeInBackup)
         } catch {
-            // The store could not open; RootView offers a retry.
+            // The store opened; what it holds cannot be read. `AppError` already
+            // says whether that is a newer version or damage, and the screen
+            // offers the only two things that can help.
             phase = .storeUnavailable
             self.error = AppError(error)
             Log.failure("load", error)
             return
+        }
+        // Not fatal: a read-only volume or a full disk is no reason to send a
+        // loaded app back to the error screen, and this used to run after
+        // `phase = .ready` and undo it.
+        do {
+            try store.setExcludedFromBackup(!settings.includeInBackup)
+        } catch {
+            Log.failure("excludeFromBackup", error)
         }
         if phase == .ready, !settings.appLock {
             _ = await unlock()

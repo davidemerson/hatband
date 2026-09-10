@@ -13,14 +13,17 @@ DEVICE="${DEVICE:-iPhone 17 Pro Max}"
 OUT="${OUT:-$PWD/build/screenshots}"
 CARDS="${CARDS:-HatbandScreenshots/cards.txt}"
 
-id=$(xcrun simctl list devices available -j | python3 -c "
-import json,sys
-for _, devices in sorted(json.load(sys.stdin)['devices'].items(), reverse=True):
+# The name goes in as an argument: interpolated into the source it only had to
+# contain a quote to be a syntax error.
+id=$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+want = sys.argv[1]
+for _, devices in sorted(json.load(sys.stdin)["devices"].items(), reverse=True):
     for device in devices:
-        if device['name'] == '$DEVICE':
-            print(device['udid']); raise SystemExit
-raise SystemExit('no \"$DEVICE\" simulator')
-")
+        if device["name"] == want:
+            print(device["udid"]); raise SystemExit
+raise SystemExit("no %r simulator" % want)
+' "$DEVICE")
 echo "device: $DEVICE ($id)"
 
 # A screenshot of a half-migrated app is worth nothing; start from nothing.
@@ -36,10 +39,21 @@ xcrun simctl location "$id" set 53.3598,-6.2683
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 export TEST_RUNNER_HATBAND_SHOTS="$OUT"
+# xcodebuild's own status, written aside because the pipe swallows it and
+# PIPESTATUS is bash's, not sh's. `|| true` used to hide a wholly failed run.
+rc=$(mktemp "${TMPDIR:-/tmp}/shots.XXXXXX")
+trap 'rm -f "$rc"' EXIT INT TERM HUP
+
 run() {
-  xcodebuild test -project Hatband.xcodeproj -scheme HatbandScreenshots \
-    -destination "platform=iOS Simulator,id=$id" -only-testing "HatbandScreenshots/ScreenshotTests/$1" \
-    2>&1 | grep -E --line-buffered 'error:|✘|\*\* TEST' | cut -c1-200 || true
+  # </dev/null, or xcodebuild reads the cards file out from under the loop below.
+  { xcodebuild test -project Hatband.xcodeproj -scheme HatbandScreenshots \
+      -destination "platform=iOS Simulator,id=$id" -only-testing "HatbandScreenshots/ScreenshotTests/$1" \
+      </dev/null 2>&1; echo $? > "$rc"; } \
+    | grep -E --line-buffered 'error:|✘|\*\* TEST' | cut -c1-200 || true
+  if [ "$(cat "$rc")" -ne 0 ]; then
+    echo "screenshots: $1 failed" >&2
+    exit 1
+  fi
 }
 
 echo "onboarding"
@@ -55,7 +69,9 @@ while IFS='|' read -r url place; do
   echo "card: $place"
   xcrun simctl openurl "$id" "$url"
   sleep 5
-  TEST_RUNNER_HATBAND_PLACE="$place" run testBSavesThePendingReview
+  export TEST_RUNNER_HATBAND_PLACE="$place"
+  run testBSavesThePendingReview
+  unset TEST_RUNNER_HATBAND_PLACE
 done < "$CARDS"
 
 echo "photographs"

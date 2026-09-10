@@ -19,7 +19,15 @@ jobs:
     container: swift:6.3.3-noble
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - run: apt-get update -q && apt-get install -y -q zbar-tools
+      - run: apt-get update -q && apt-get install -y -q zbar-tools imagemagick
+      # Both cross-check suites are `.enabled(if:)`, so without this a green run
+      # could mean every test passed and the independent decoder never ran. The
+      # zbar suite is the only evidence that a code this project generated can
+      # be read by something this project did not write.
+      - name: the independent decoders are present
+        run: |
+          zbarimg --version
+          magick -version || convert -version
       - run: swift test --package-path Packages/HatbandCore
       - name: vectors are current
         run: |

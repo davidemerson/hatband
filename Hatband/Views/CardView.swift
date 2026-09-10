@@ -7,8 +7,6 @@ import SwiftUI
 @MainActor struct CardView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    /// Read from `Screen.isCaptured` on appear and on every scene change.
-    @State private var captured = false
     /// Between `onAppear` and `onDisappear`: the tab on screen, so a scene
     /// change should touch the brightness.
     @State private var visible = false
@@ -62,7 +60,6 @@ import SwiftUI
         }
         .onAppear {
             visible = true
-            captured = Screen.isCaptured
             Screen.raiseBrightness()
         }
         .onDisappear {
@@ -70,7 +67,6 @@ import SwiftUI
             Screen.restoreBrightness()
         }
         .onChange(of: scenePhase) { _, phase in
-            captured = Screen.isCaptured
             switch CardView.backlight(for: phase, visible: visible) {
             case .raise?:
                 Screen.raiseBrightness()
@@ -132,7 +128,7 @@ import SwiftUI
         ZStack {
             RoundedRectangle(cornerRadius: Theme.radius)
                 .fill(.white)
-            if captured {
+            if model.captured {
                 VStack(spacing: 8) {
                     Image(systemName: "eye.slash")
                         .font(.title)
