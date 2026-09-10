@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 
 export const vectorFile = JSON.parse(readFileSync(new URL('../../spec/vectors/cards.json', import.meta.url), 'utf8'));
 export const vectors = vectorFile.vectors;
+
+/** The shared catalogue of maps every HB1 decoder must refuse. */
+export const invalidFile = JSON.parse(readFileSync(new URL('../../spec/vectors/invalid.json', import.meta.url), 'utf8'));
+
+/** One tagged value from `invalid.json`: uint, nint, bytes, text or array. */
+export function taggedValue(v) {
+  if ('uint' in v) return v.uint;
+  if ('nint' in v) return -v.nint;
+  if ('bytes' in v) return h(v.bytes);
+  if ('text' in v) return v.text;
+  if ('array' in v) return v.array.map(taggedValue);
+  throw new Error(`unknown value tag ${JSON.stringify(v)}`);
+}
 export const vector = (name) => {
   const v = vectors.find((x) => x.name === name);
   assert.ok(v, `vector ${name}`);
