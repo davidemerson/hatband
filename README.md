@@ -8,7 +8,7 @@ Named for the card Bloom keeps in his hatband in *Ulysses*, bearing the name of 
 
 ## Status
 
-1.0.0. The format library, its vectors, the iPhone app and the site at hatband.link all exist; the app has run on a phone and been through TestFlight, and the App Store listing is written and waiting on review. What device testing showed is under Validation.
+1.0.1. 1.0.0 is on the App Store; this is the release behind it. The format library, its vectors, the iPhone app and the site at hatband.link all exist, and the app has run on a phone and been through TestFlight. What device testing showed is under Validation.
 
 ## Layout
 
@@ -28,10 +28,12 @@ xcodebuild test -project Hatband.xcodeproj -scheme Hatband \
   -destination "$(scripts/ios-destination.sh)"        # newest simulator that exists
 node --test site/test/*.test.mjs                        # site
 sh scripts/lint-boundaries.sh --no-stubs
-sh scripts/screenshots.sh                               # App Store screenshots, ~5 min
+sh scripts/lint-boundaries.sh --self-test               # the lint still catches a marker
+sh scripts/bump-version.sh --self-test                  # the version patterns stay narrow
+sh scripts/screenshots.sh                               # eight App Store screenshots, ~6 min
 ```
 
-The app needs Xcode 26. `project.yml` is the only source of the project: `Hatband.xcodeproj`, every `Info.plist` and every entitlements file are generated and never committed. CI lints the boundaries, generates, tests, and refuses any package beyond swift-crypto and swift-asn1. The screenshot run has a scheme of its own so CI never takes it: it drives the app on a 6.9" simulator through the same UI anyone else uses, and the people it shows arrive as cards do, by URL and through the review sheet, so the app carries no seeding seam. `ITSAppUsesNonExemptEncryption` is false, on the publicly-available-source exemption.
+The app needs Xcode 26. `project.yml` is the only source of the project: `Hatband.xcodeproj`, every `Info.plist` and every entitlements file are generated and never committed. CI lints the boundaries, generates, tests, and refuses any package beyond swift-crypto and swift-asn1. The screenshot run has a scheme of its own so CI never takes it: it drives the app on a 6.9" simulator through the same UI anyone else uses, and the people it shows arrive as cards do, by URL and through the review sheet, so the app carries no seeding seam. The last two photograph the Messages extension rather than the app, because an iMessage app is listed separately on the store; its drawer only exists inside a conversation, and the simulator's own sample conversations survive the erase and supply one. `ITSAppUsesNonExemptEncryption` is false, on the publicly-available-source exemption.
 
 ## Releasing
 
@@ -86,7 +88,7 @@ The Live Activity renders on the Lock Screen and under Always-On, the widget ren
 
 A 32 KB card is 52,452 characters as a URL, and both decoders read one back. Pasted as plain text it does not survive: the system's data detectors linkify `hatband.link` and drop the fragment. "Share as link" shares a `URL` rather than a string, which the receiving app keeps whole.
 
-Google Safe Browsing listed hatband.link as a phishing site four days after the domain was registered, so Chrome and Safari both put an interstitial in front of every card link. Nothing on the page is what it was flagged for; a new domain that decodes a stranger's name, photo and telephone number out of an opaque blob in the URL and hands over a `data:` vCard is a shape a classifier knows, and it is not wrong about the shape. Reported for review on 2026-09-09, with the domain verified in Search Console; the page carries a description and no longer asks not to be indexed.
+Google Safe Browsing listed hatband.link as a phishing site four days after the domain was registered, so Chrome and Safari both put an interstitial in front of every card link. Nothing on the page is what it was flagged for; a new domain that decodes a stranger's name, photo and telephone number out of an opaque blob in the URL and hands over a `data:` vCard is a shape a classifier knows, and it is not wrong about the shape. The domain was verified in Search Console and the listing reported on 2026-09-09; it has since been lifted, and card links load clean. The page carries a description and no longer asks not to be indexed.
 
 Two faults only a phone found, both of them a thing that looked like chrome. A share sent as a file was refused by Signal's share extension for a PNG, an SVG and a PDF while it accepted a `.hatband` through the same code, so shares hand over their bytes instead: every one of them already held those bytes, and the file was a second copy of something the app had. And the hat above and to the left of a code in a Messages balloon is Messages drawing this app's icon there, over the top-left finder pattern — the mark a scanner looks for first, and not something error correction recovers. The balloon's image now carries a blank down its leading edge wider than that badge, which clears a disc in the corner at any height and costs the symbol no modules at all.
 
@@ -140,7 +142,7 @@ Readers ignore unknown keys but carry them through unchanged, so a signature ove
 - **QR.** An ISO 18004 encoder written for this project: segments, Reed–Solomon, every function pattern, masks scored by the reference N1–N4 rules. The URL prefix goes in a byte segment and the Base32 fragment in an alphanumeric one, at 5.5 bits per character.
 - **Interop.** `Normalize` turns pasted input into stored forms and `CanonicalURI` renders them back as links. `SSHPublicKey` reads OpenSSH lines and writes `authorized_keys`, `allowed_signers` and randomart. `VCard` builds vCard 3.0. Everything parses Unicode scalars rather than grapheme clusters, so a combining mark or joiner can neither hide a delimiter nor ride into a stored value. Hostnames follow IDNA 2008's shape.
 - **Validate.** Every scanned field passes `FieldValidator` under `Limits.qr` or `Limits.file` and comes back `ok`, `warning` or `reject`. Nothing is repaired. Rejected: controls, bidi controls, format and default-ignorable characters, values with no visible base, IP addresses in any spelling, `mailto` headers other than subject and body, and links outside https, http, mailto, tel, acct and OPENPGP4FPR. Hosts are judged label by label: a label whose every letter has an ASCII twin is a homograph and is refused naming the ASCII it imitates; a label keeping a letter no ASCII host has is an honest IDN and is only warned. That is the app. The page at hatband.link carries no confusables table, so it takes a blunter rule instead: any `xn--` host is shown exactly as written and is never a link. An honest internationalised domain is therefore not tappable there either — it still displays, and a reader can see what it says.
-- **Vectors.** `spec/vectors/cards.json` holds ten cards with their CBOR, URL, file bytes, signing bytes, keys and signatures, generated from the seed `00…1f` by `scripts/gen-vectors.sh`. Run it on Linux only; CI regenerates it there and fails on drift.
+- **Vectors.** `spec/vectors/cards.json` holds ten cards with their CBOR, URL, file bytes, signing bytes, keys and signatures, generated from the seed `00…1f` by `scripts/gen-vectors.sh`. Run it on Linux only; CI regenerates it there and fails on drift. `spec/vectors/invalid.json` is the other half: twenty-six malformed maps every decoder must refuse and the error each must name, read by this package and by the site, so a reason added to one implementation and not the other fails a test rather than drifting quietly. It is hand-written and nothing generates it — malformed bytes are a specification, not a derivation.
 
 ## Security
 
@@ -185,7 +187,7 @@ Questions: d@nnix.com.
 
 ## Site
 
-hatband.link is one static page. It decodes the card from the URL fragment, which browsers never send, verifies the signature with WebCrypto and offers Add to contacts as a vCard. It loads nothing from anywhere: the script, the styles and the Jost typeface are all in the file, and the Content-Security-Policy admits the first two by hash and the rest only as `data:`. The host sees a request's address, user agent and time, never the card.
+hatband.link is two static pages, the card reader and `contribute`. The reader decodes the card from the URL fragment, which browsers never send, verifies the signature with WebCrypto and offers Add to contacts as a vCard. It loads nothing from anywhere: the script, the styles and the Jost typeface are all in the file, and the Content-Security-Policy admits the first two by hash and the rest only as `data:`. The host sees a request's address, user agent and time, never the card.
 
 Hosting is a private S3 bucket behind CloudFront with logging off, described in `infra/site.yaml`.
 

@@ -9,8 +9,9 @@ import XCTest
 /// seam in the shipped code and there should not be one, so the people in the
 /// People tab get there the way anyone's would: a card arrives by URL and the
 /// review sheet is filled in and saved. That is why the work is split across
-/// three test methods, driven in order by `scripts/screenshots.sh` with
-/// `simctl openurl` between them.
+/// four test methods, driven in order by `scripts/screenshots.sh` with
+/// `simctl openurl` between them. The fourth photographs Messages rather than
+/// the app, because an iMessage extension is listed separately on the store.
 final class ScreenshotTests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -146,6 +147,62 @@ final class ScreenshotTests: XCTestCase {
             settle(1.5)
             try shoot("06-print")
         }
+    }
+
+    // MARK: - 4. The Messages extension
+
+    /// The App Store asks for its own screenshots of an iMessage app, so this
+    /// one photographs Messages rather than Hatband: the card picker in the
+    /// `+` drawer, which is the whole of the extension's own UI.
+    ///
+    /// The drawer only exists inside a conversation, and nothing needs seeding
+    /// to get one: the simulator ships two sample conversations and they
+    /// survive the `simctl erase` at the top of `scripts/screenshots.sh`. An
+    /// `sms:` URL is the wrong way to make one -- it opens a *new message*
+    /// whose recipient is still being resolved, and the `+` there is not the
+    /// conversation's app drawer.
+    func testDMessagesDrawer() throws {
+        let messages = XCUIApplication(bundleIdentifier: "com.apple.MobileSMS")
+        messages.launch()
+        settle(4)
+        let conversation = messages.cells.firstMatch
+        XCTAssertTrue(conversation.waitForExistence(timeout: 15), "no conversation")
+        conversation.tap()
+        settle(3)
+        // The "+" beside the message field opens the app drawer.
+        let add = messages.buttons["add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 15), "no add button")
+        add.tap()
+        settle(3)
+        // The drawer is a list, and Hatband is below its fold.
+        let hatband = messages.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS[c] 'hatband'")).firstMatch
+        for _ in 0..<6 where !hatband.exists {
+            messages.swipeUp()
+            settle(1)
+        }
+        XCTAssertTrue(hatband.waitForExistence(timeout: 10), "Hatband is not in the drawer")
+        hatband.tap()
+        settle(5)
+        try shoot("07-messages-drawer")
+
+        // Tapping a card stages it in the conversation; sending it puts the
+        // balloon in the transcript, which is what the extension is for. Both
+        // of these are assertions rather than conditions on purpose: a card
+        // that never appeared would otherwise leave seven screenshots and a
+        // green run, and the missing one is on the App Store listing.
+        let card = messages.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] 'Leopold'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "no card in the drawer")
+        card.tap()
+        settle(4)
+        let send = messages.buttons["Send"].exists
+            ? messages.buttons["Send"] : messages.buttons.matching(
+                NSPredicate(format: "label CONTAINS[c] 'send'")).firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 8), "no send button")
+        send.tap()
+        settle(5)
+        try shoot("08-messages-balloon")
     }
 
     private func type(_ placeholder: String, _ text: String) throws {

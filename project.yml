@@ -17,6 +17,9 @@ settings:
     DEVELOPMENT_TEAM: JKXH9239G4
     GENERATE_INFOPLIST_FILE: "NO"
     MARKETING_VERSION: 1.0.1
+    # A placeholder for local builds only: release.yml passes the real build
+    # number on the command line, the commit count raised above App Store
+    # Connect's highest. Nothing reads this value on the way to the store.
     CURRENT_PROJECT_VERSION: 3
     ENABLE_USER_SCRIPT_SANDBOXING: "YES"
     HATBAND_COMMIT: dev

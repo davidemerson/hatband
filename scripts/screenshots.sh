@@ -76,5 +76,12 @@ done < "$CARDS"
 
 echo "photographs"
 run testCTakesTheScreenshots
+
+# The App Store wants its own screenshots of the iMessage extension, and the
+# drawer only exists inside a conversation. The simulator ships two sample
+# conversations that survive the erase above, so the test takes the first of
+# them; nothing needs seeding.
+echo "messages"
+run testDMessagesDrawer
 echo
 ls -l "$OUT"
