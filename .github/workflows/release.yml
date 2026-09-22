@@ -188,6 +188,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0    # the tag's message body is the release note
+      # fetch-depth: 0 is not enough: checkout can still leave refs/tags/X
+      # pointing at the commit, and %(contents:body) then silently reads the
+      # commit message. submit-release.sh refuses that now, so fetch the object.
+      - name: the tag's own object
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          t=$(git cat-file -t "$GITHUB_REF_NAME" 2>/dev/null || echo none)
+          [ "$t" = tag ] || { echo "$GITHUB_REF_NAME is a $t, not an annotated tag"; exit 1; }
       - name: submit for review
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}

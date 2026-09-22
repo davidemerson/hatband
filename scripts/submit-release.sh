@@ -164,7 +164,22 @@ else
     first=no
 fi
 
-notes=${ASC_WHATS_NEW:-$(git tag -l --format='%(contents:body)' "v$VERSION" 2>/dev/null || true)}
+# Only an annotated tag has a body of its own. `actions/checkout` can leave
+# refs/tags/X pointing straight at the commit, and then %(contents:body) falls
+# back to the *commit* message without saying so -- which put a commit message
+# in front of customers as the release note for 1.0.1 before it was caught by
+# eye. Read the body only from a real tag object, and say so when there is not
+# one rather than shipping whatever git hands back.
+tag_body() {
+    [ "$(git cat-file -t "v$VERSION" 2>/dev/null || echo none)" = tag ] || {
+        echo "warning: v$VERSION is not an annotated tag object here, so it has no" >&2
+        echo "  body of its own. Fetch it with:" >&2
+        echo "    git fetch --force origin refs/tags/v$VERSION:refs/tags/v$VERSION" >&2
+        return 0
+    }
+    git tag -l --format='%(contents:body)' "v$VERSION" 2>/dev/null || true
+}
+notes=${ASC_WHATS_NEW:-$(tag_body)}
 notes=$(printf '%s\n' "$notes" | awk 'NF{last=NR} {line[NR]=$0} END{for(i=1;i<=last;i++) print line[i]}')
 
 # release.yml refuses a body-less tag in its first seconds, so reaching here
