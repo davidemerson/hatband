@@ -540,4 +540,51 @@ import Testing
         #expect(await scanner.unlock())
         #expect(scanner.people.first?.gpgKey == certificate.packet)
     }
+
+    // MARK: - What the rating prompt counts
+
+    /// Only a scan that reached the store counts, because the count is what
+    /// decides whether this person has used the app or merely opened it.
+    @Test func savedScansAreCounted() async throws {
+        let sharer = try await onboarded()
+        let scanner = try await onboarded(name: "Henry Flower", email: "henry@flower.ie")
+        #expect(scanner.savedScansThisLaunch == 0)
+        try await scanAndSave(scanner, try signedURL(from: sharer))
+        #expect(scanner.savedScansThisLaunch == 1)
+        let second = try await onboarded(name: "Molly Bloom", email: "molly@example.ie")
+        try await scanAndSave(scanner, try signedURL(from: second))
+        #expect(scanner.savedScansThisLaunch == 2)
+        #expect(scanner.people.count == 2)
+    }
+
+    /// The same card saved twice through a stale review takes the rebuild
+    /// branch, which returns before anything is persisted. Counting it would
+    /// let one scan and a re-tap stand in for using the app.
+    @Test func theRebuildBranchIsNotASave() async throws {
+        let sharer = try await onboarded()
+        let scanner = try await onboarded(name: "Henry Flower", email: "henry@flower.ie")
+        try scanner.receive(text: try signedURL(from: sharer), source: .scan)
+        let stale = try #require(scanner.pendingReview)
+        #expect(stale.existing == nil)
+        try await scanner.save(stale, fix: nil, label: "", note: "", tags: [])
+        #expect(scanner.savedScansThisLaunch == 1)
+        #expect(scanner.people.count == 1)
+        // The same review object again: it still says the person is new, and
+        // the person now exists, which is the branch that rebuilds and returns.
+        try await scanner.save(stale, fix: nil, label: "", note: "", tags: [])
+        #expect(scanner.savedScansThisLaunch == 1, "the rebuild counted as a save")
+        #expect(scanner.people.count == 1)
+    }
+
+    /// A refused card never reaches the store, so it never counts.
+    @Test func aRejectedReviewIsNotASave() async throws {
+        let scanner = try await onboarded(name: "Henry Flower", email: "henry@flower.ie")
+        try scanner.receive(text: try Vectors.url("tampered-signature"), source: .scan)
+        let rejected = try #require(scanner.pendingReview)
+        await #expect(throws: AppError.invalidSignature) {
+            try await scanner.save(rejected, fix: nil, label: "", note: "", tags: [])
+        }
+        #expect(scanner.savedScansThisLaunch == 0)
+        #expect(scanner.people.isEmpty)
+    }
 }

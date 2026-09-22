@@ -36,7 +36,10 @@ jobs:
             | grep -vE 'Test run started' | cut -c1-400
       - name: package allow-list
         run: |
-          f=Hatband.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          # HatbandCore is a path dependency, so Xcode never writes a
+          # workspace-level Package.resolved: the package's own file is the
+          # resolution, and it is committed.
+          f=Packages/HatbandCore/Package.resolved
           test -f "$f" || { echo "no Package.resolved at $f"; exit 1; }
           bad=$(jq -r '.pins[].identity' "$f" | grep -vE '^(swift-crypto|swift-asn1)$' || true)
           [ -z "$bad" ] || { echo "unexpected packages: $bad"; exit 1; }

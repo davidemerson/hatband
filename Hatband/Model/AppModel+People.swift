@@ -93,6 +93,10 @@ extension AppModel {
                                  tags: tags, acceptNewKey: acceptNewKey, now: AppModel.wholeSecondsNow())
         try persist(person, key: key)
         replace(person)
+        // Only a scan that reached the store counts. The rebuild above returns
+        // early and is the same card twice, and a throw from `persist` never
+        // gets here.
+        countSavedScan()
         pendingReview = nil
         route.sheet = nil
         route.tab = .card

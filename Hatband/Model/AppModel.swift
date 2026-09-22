@@ -29,6 +29,11 @@ import UIKit
     var sharing: Sharing?
     /// Drives `ReviewSheet` via `.sheet(item:)`.
     var pendingReview: Review?
+    /// Scans saved since launch, which is all `RatingPrompt` needs to decide
+    /// when to ask. Deliberately not persisted: the boundary lint leaves nowhere
+    /// to put it but the store, and that would be a schema version for the one
+    /// 1.0.0 wrote.
+    private(set) var savedScansThisLaunch = 0
     /// Drives the import passphrase sheet.
     var pendingImport: Data?
     var route = Route()
@@ -118,6 +123,15 @@ import UIKit
     }
 
     // MARK: - Lifecycle
+
+    /// Counts a scan that reached the store, and asks for a rating on the nth.
+    /// The rule lives here rather than at the call site so there is one of it.
+    func countSavedScan() {
+        savedScansThisLaunch += 1
+        if RatingPrompt.shouldAsk(saves: savedScansThisLaunch) {
+            RatingPrompt.ask()
+        }
+    }
 
     /// Starts the capture watch, once. Idempotent: `load()` can run again.
     func watchScreenCapture() {

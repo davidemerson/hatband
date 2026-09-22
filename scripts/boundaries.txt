@@ -5,6 +5,7 @@ URLSession|NWConnection|NWBrowser	Hatband/Platform/ExplicitFetch.swift
 import SwiftData|ModelContainer|ModelContext|@Model|FetchDescriptor|#Predicate	Hatband/Storage/
 SecItem|SecAccessControl|kSec	Hatband/Storage/KeychainStore.swift
 UIPasteboard	Hatband/Platform/Pasteboard.swift
+import StoreKit|AppStore\.requestReview	Hatband/Platform/RatingPrompt.swift
 Logger\(|os_log|(^|[^A-Za-z])print\(	Hatband/Platform/Log.swift
 UIScreen|\.brightness	Hatband/Platform/Screen.swift
 CLLocation	Hatband/Platform/Location.swift Hatband/Views/WhereView.swift
@@ -14,5 +15,5 @@ Activity<|import ActivityKit	Hatband/Model/AppModel+Sharing.swift Shared/ Hatban
 openURL|UIApplication\.shared\.open	Hatband/Views/PersonView.swift Hatband/Views/AboutView.swift
 CNContactStore\(	Hatband/Views/UnknownContactView.swift
 UserDefaults|@AppStorage|@SceneStorage|modificationDate|creationDate|attributesOfItem	-
-CoreSpotlight|CSSearchable|UserNotifications|UNUserNotificationCenter|CloudKit|CKContainer|NSUbiquitous|WebKit|WKWebView|SafariServices|StoreKit|AdSupport|AppTrackingTransparency|unifiedContacts|CNSaveRequest|enumerateContacts|kSecUseAuthenticationUI	-
+CoreSpotlight|CSSearchable|UserNotifications|UNUserNotificationCenter|CloudKit|CKContainer|NSUbiquitous|WebKit|WKWebView|SafariServices|AdSupport|AppTrackingTransparency|unifiedContacts|CNSaveRequest|enumerateContacts|kSecUseAuthenticationUI	-
 \.textSelection\(	-
