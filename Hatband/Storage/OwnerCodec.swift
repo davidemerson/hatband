@@ -147,8 +147,8 @@ nonisolated enum OwnerCodec {
     // MARK: - Settings
 
     /// `{0 appLock, 1 includeInBackup, 2 homeWidget, 3 showNameOnLockScreen, 4 alwaysOnQR,
-    /// 5 durationMinutes, 6 lastPersonaID?, 7 iCloudKeychainIdentity?, 9 lastExport seconds?}`.
-    /// Key 8 belongs to event mode. Key 7 is written once the user has been
+    /// 5 durationMinutes, 6 lastPersonaID?, 7 iCloudKeychainIdentity?, 8 activeEvent {0 label, 1 tag}?,
+    /// 9 lastExport seconds?}`. Key 7 is written once the user has been
     /// asked how to change phones, and its absence is how a 1.0 blob is told
     /// apart. Keys this version does not know are ignored on the way in; a
     /// newer version reading this blob does the same with ours.
@@ -165,6 +165,9 @@ nonisolated enum OwnerCodec {
         }
         if settings.askedAboutChangingPhones || settings.iCloudKeychainIdentity {
             map[.unsigned(7)] = .bool(settings.iCloudKeychainIdentity)
+        }
+        if let event = settings.activeEvent {
+            map[.unsigned(8)] = .map([.unsigned(0): .text(event.label), .unsigned(1): .text(event.tag)])
         }
         if let exported = settings.lastExport {
             map[.unsigned(9)] = .unsigned(UInt64(max(0, exported.timeIntervalSince1970.rounded(.down))))
@@ -186,6 +189,11 @@ nonisolated enum OwnerCodec {
         if let flag = value[7]?.boolValue {
             settings.iCloudKeychainIdentity = flag
             settings.askedAboutChangingPhones = true
+        }
+        // An event this version cannot read is dropped rather than refusing
+        // the whole owner: it is a convenience, and ends with one tap anyway.
+        if let event = value[8], event.mapValue != nil, let label = event[0]?.textValue {
+            settings.activeEvent = ActiveEvent(label: label, tag: event[1]?.textValue ?? "")
         }
         if let seconds = value[9]?.unsignedValue {
             settings.lastExport = Date(timeIntervalSince1970: TimeInterval(seconds))

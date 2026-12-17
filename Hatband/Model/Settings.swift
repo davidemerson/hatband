@@ -19,4 +19,13 @@ nonisolated struct Settings: Hashable, Sendable {
     var askedAboutChangingPhones = false
     /// When an export was last created on this phone, in whole seconds.
     var lastExport: Date?
+    /// Event mode: while set, each card saved has this place and tag filled
+    /// in, both still editable. Settings key 8.
+    var activeEvent: ActiveEvent?
+}
+
+/// An event the user is at: the place label a meeting gets, and the tag.
+nonisolated struct ActiveEvent: Hashable, Sendable {
+    var label: String
+    var tag: String
 }

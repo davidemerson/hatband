@@ -180,6 +180,36 @@ extension AppModel {
         Array(Set(people.flatMap { $0.tags })).sorted()
     }
 
+    // MARK: - Event mode
+
+    /// Turns event mode on, or moves it to another event. Refused for a
+    /// blank name.
+    func startEvent(label: String, tag: String) throws {
+        guard let event = EventMode.event(label: label, tag: tag) else {
+            throw AppError.refused(String(localized: "Give the event a name."))
+        }
+        try setActiveEvent(event)
+    }
+
+    /// Turns event mode off. Meetings already saved keep their place and tag.
+    func endEvent() throws {
+        try setActiveEvent(nil)
+    }
+
+    /// The setting is put back when the owner cannot be saved, so the banner
+    /// never claims a state the next launch will not have.
+    private func setActiveEvent(_ event: ActiveEvent?) throws {
+        let previous = settings.activeEvent
+        guard previous != event else { return }
+        settings.activeEvent = event
+        do {
+            try saveOwner()
+        } catch {
+            settings.activeEvent = previous
+            throw error
+        }
+    }
+
     func vcard(for person: Person, met: String?) -> VCard {
         Links.vcard(for: person, met: met)
     }

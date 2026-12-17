@@ -26,6 +26,9 @@ import SwiftUI
     @State private var updateCard = true
     @State private var saving = false
     @State private var confirmingDiscard = false
+    /// What event mode filled in when the sheet appeared; typing over it is
+    /// an edit, leaving it is not.
+    @State private var prefill: EventMode.Prefill?
 
     init(review: Review) {
         self.review = review
@@ -74,6 +77,7 @@ import SwiftUI
                     .disabled(!canSave)
                 }
             }
+            .onAppear(perform: prefillFromEvent)
         }
         // A swipe down would take the typed place, note and tags with it.
         .interactiveDismissDisabled(hasEdits)
@@ -223,11 +227,21 @@ import SwiftUI
 
     // MARK: - State
 
+    /// Event mode's place and tag, once, when the sheet first appears.
+    private func prefillFromEvent() {
+        guard prefill == nil else { return }
+        let start = EventMode.prefill(model.settings.activeEvent)
+        (label, tags, prefill) = (start.label, start.tags, start)
+    }
+
     /// Anything the reader has chosen or typed. Cancel asks before throwing
     /// it away, and a swipe down is refused; an untouched sheet goes at once.
+    /// What event mode filled in and was left alone is not an edit.
     private var hasEdits: Bool {
-        ReviewSheet.hasEdits(items: items, original: review.items, label: label, note: note,
-                             tagText: tagText, tags: tags, acceptNewKey: acceptNewKey, updateCard: updateCard)
+        let typed = EventMode.typed(label: label, tags: tags, over: prefill ?? .none)
+        return ReviewSheet.hasEdits(items: items, original: review.items, label: typed.label, note: note,
+                                    tagText: tagText, tags: typed.tags, acceptNewKey: acceptNewKey,
+                                    updateCard: updateCard)
     }
 
     nonisolated static func hasEdits(items: [Review.Item], original: [Review.Item], label: String, note: String,

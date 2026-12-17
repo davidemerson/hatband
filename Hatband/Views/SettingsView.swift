@@ -33,6 +33,7 @@ import UniformTypeIdentifiers
                             editingPersonas = true
                         }
                     }
+                    EventModeSection()
                     Section {
                         NavigationLink("Export", value: Page.export)
                         LabeledContent("Last export", value: LastExport.text(model.settings.lastExport))

@@ -26,6 +26,7 @@ import SwiftUI
                 .padding()
             }
             .background(Theme.ground)
+            .eventBanner()
             .navigationTitle("Card")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
