@@ -5,10 +5,17 @@ import SwiftUI
 
 /// Where you met people: one circle per fixed meeting, sized by its
 /// accuracy, over a map that loads nothing until this tab is chosen; and
-/// a timeline grouped by day.
+/// a timeline grouped by day or by place.
 @MainActor struct WhereView: View {
+    nonisolated enum Grouping: String, CaseIterable, Identifiable {
+        case day, place
+        var id: String { rawValue }
+    }
+
     @Environment(AppModel.self) private var model
     @State private var position: MapCameraPosition = .automatic
+    /// For the life of the view; nothing is stored.
+    @State private var grouping: Grouping = .day
 
     init() {}
 
@@ -21,6 +28,11 @@ import SwiftUI
             NavigationStack {
                 content
                     .navigationTitle("Where")
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            groupingMenu
+                        }
+                    }
             }
         }
     }
@@ -61,45 +73,88 @@ import SwiftUI
             }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        // The circles say nothing to VoiceOver; the count says what they show.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(WhereView.mapSummary(stops)))
+        .accessibilityAddTraits(.isImage)
+    }
+
+    private var groupingMenu: some View {
+        Menu {
+            Picker("Group meetings by", selection: $grouping) {
+                Text("Day").tag(Grouping.day)
+                Text("Place").tag(Grouping.place)
+            }
+        } label: {
+            Label("Group meetings by", systemImage: "rectangle.3.group")
+        }
+        .accessibilityValue(grouping == .day ? Text("Day") : Text("Place"))
     }
 
     private func timeline(_ stops: [Stop]) -> some View {
         List {
-            ForEach(WhereView.days(of: stops), id: \.day) { group in
-                Section {
-                    ForEach(group.stops) { stop in
-                        Button {
-                            model.route.person = stop.person.id
-                            model.route.tab = .people
-                        } label: {
-                            PlusRow {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(stop.person.card.name ?? "Unnamed")
-                                    HStack(spacing: 6) {
-                                        Text(stop.encounter.date, style: .time)
-                                            .font(Theme.mono)
-                                            .foregroundStyle(Theme.tertiary)
-                                        if !stop.encounter.label.isEmpty {
-                                            Text(stop.encounter.label)
-                                        }
-                                        if stop.encounter.fix == nil {
-                                            Text("no location")
-                                        }
-                                    }
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                }
-                            }
+            switch grouping {
+            case .day:
+                ForEach(WhereView.days(of: stops), id: \.day) { group in
+                    Section {
+                        ForEach(group.stops) { stop in
+                            stopRow(stop, withDay: false)
                         }
-                        .tint(Theme.ink)
+                    } header: {
+                        Text(group.day, format: .dateTime.weekday(.wide).day().month().year())
                     }
-                } header: {
-                    Text(group.day, format: .dateTime.weekday(.wide).day().month().year())
+                }
+            case .place:
+                ForEach(WhereView.places(of: stops)) { group in
+                    Section {
+                        ForEach(group.stops) { stop in
+                            stopRow(stop, withDay: true)
+                        }
+                    } header: {
+                        if let label = group.label {
+                            Text(label)
+                        } else {
+                            Text("No place named")
+                        }
+                    }
                 }
             }
         }
         .listStyle(.plain)
         .grounded()
+    }
+
+    /// Grouped by place, the row carries its day; grouped by day, its place.
+    private func stopRow(_ stop: Stop, withDay: Bool) -> some View {
+        Button {
+            model.route.person = stop.person.id
+            model.route.tab = .people
+        } label: {
+            PlusRow {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(stop.person.card.name ?? "Unnamed")
+                    HStack(spacing: 6) {
+                        if withDay {
+                            Text(stop.encounter.date, format: .dateTime.day().month(.abbreviated).year())
+                                .font(Theme.mono)
+                                .foregroundStyle(Theme.tertiary)
+                        }
+                        Text(stop.encounter.date, style: .time)
+                            .font(Theme.mono)
+                            .foregroundStyle(Theme.tertiary)
+                        if !withDay, !stop.encounter.label.isEmpty {
+                            Text(stop.encounter.label)
+                        }
+                        if stop.encounter.fix == nil {
+                            Text("no location")
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .tint(Theme.ink)
     }
 
     // MARK: - Data
@@ -112,6 +167,15 @@ import SwiftUI
 
     nonisolated struct DayGroup {
         let day: Date
+        let stops: [Stop]
+    }
+
+    /// The meetings given one place name, matched without case or accents
+    /// and titled as most recently typed. `label` nil collects the meetings
+    /// given none.
+    nonisolated struct PlaceGroup: Identifiable {
+        let id: String
+        let label: String?
         let stops: [Stop]
     }
 
@@ -154,6 +218,42 @@ import SwiftUI
             }
         }
         return groups
+    }
+
+    /// Newest place first, as `stops` comes; unnamed meetings last.
+    nonisolated static func places(of stops: [Stop]) -> [PlaceGroup] {
+        var named: [(key: String, label: String, stops: [Stop])] = []
+        var index: [String: Int] = [:]
+        var unnamed: [Stop] = []
+        for stop in stops {
+            let label = stop.encounter.label.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !label.isEmpty else {
+                unnamed.append(stop)
+                continue
+            }
+            let key = label.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            if let at = index[key] {
+                named[at].stops.append(stop)
+            } else {
+                index[key] = named.count
+                named.append((key, label, [stop]))
+            }
+        }
+        var groups = named.map { PlaceGroup(id: "k:" + $0.key, label: $0.label, stops: $0.stops) }
+        if !unnamed.isEmpty {
+            groups.append(PlaceGroup(id: "unnamed", label: nil, stops: unnamed))
+        }
+        return groups
+    }
+
+    /// What VoiceOver hears for the map: the meetings it shows, and in how
+    /// many places, a place being one rounded position.
+    nonisolated static func mapSummary(_ stops: [Stop]) -> String {
+        let fixed = stops.compactMap { $0.encounter.fix }
+        let places = Set(fixed.map { [$0.latitudeHundredths, $0.longitudeHundredths] }).count
+        let summary = AttributedString(
+            localized: "Map: ^[\(fixed.count) meeting](inflect: true) in ^[\(places) place](inflect: true)")
+        return String(summary.characters)
     }
 
     nonisolated static func coordinate(of fix: Fix) -> CLLocationCoordinate2D {
