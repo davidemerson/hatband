@@ -4,6 +4,10 @@ name: release
 #   workflow_dispatch   builds and puts an ipa in TestFlight and stops. This is
 #                       how testers see work in progress; it never touches an
 #                       App Store version, so it cannot disturb a review.
+#   the testflight      the same as workflow_dispatch, for a pusher that can
+#   branch              write git but cannot dispatch a workflow (the deploy
+#                       key). Push the commit to test: git push origin
+#                       HEAD:testflight (force it when the branch has moved).
 #   a v* tag            the same build, then attached to the App Store version
 #                       and submitted for review.
 #
@@ -16,6 +20,7 @@ on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+    branches: [testflight]
 permissions:
   contents: read
 # One release at a time. Two runs racing would both read the highest build
