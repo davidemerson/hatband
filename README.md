@@ -59,7 +59,7 @@ The one case that wants a branch is an urgent fix to a released version while `m
 
 ## App
 
-- **Card.** Your selected persona as a QR code. Brightness rises while it shows; the code hides while the screen is recorded. Share it as a hatband.link URL or a `.hatband` file, or print it as SVG, PNG or a PDF card. "What's in this QR" lists every field and the code's size on screen.
+- **Card.** Your selected persona as a QR code. Brightness rises while it shows and returns when you leave the card; the code hides while the screen is recorded. Share it as a hatband.link URL or a `.hatband` file, or print it as SVG, PNG or a PDF card. "What's in this QR" lists every field and the code's size on screen.
 - **Profile and personas.** Fields commit through the library's normalizers, so nothing unnormalized is stored. A persona shares a subset of your profile under its own derived key and colour, or is an alias with a profile of its own. Key indices are never reused. `seq` rises only when a card's content changes.
 - **Lock Screen.** "Share my card" runs a Live Activity for 30 minutes, 2 hours or 8. Only the Lock Screen presentation carries the QR; the Dynamic Island, Watch, CarPlay and paired Mac show a hat glyph at most. The Home Screen widget is opt-in and reads one file in the App Group container.
 - **Messages.** Hatband appears in the Messages `+` menu. The card goes into the conversation as a bubble rather than a link, so nothing truncates it. A recipient with the app lands on the review sheet; one without gets hatband.link.

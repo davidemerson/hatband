@@ -14,9 +14,16 @@ import UIKit
     }
 
     static func restoreBrightness() {
-        guard let previous = saved else { return }
-        saved = nil
-        foregroundScreen?.brightness = previous
+        guard let previous = saved, let screen = foregroundScreen else { return }
+        screen.brightness = previous
+        // iOS drops a brightness write from a scene that has already left
+        // the foreground. Forgetting the level then left the screen at full
+        // after Hatband closed, and the next raise recorded full as the
+        // level to return to, so it never came down again. The level is
+        // forgotten only once the write has taken.
+        if abs(screen.brightness - previous) < 0.01 {
+            saved = nil
+        }
     }
 
     static var isCaptured: Bool {

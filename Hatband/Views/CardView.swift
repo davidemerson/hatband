@@ -60,20 +60,16 @@ import SwiftUI
         }
         .onAppear {
             visible = true
-            Screen.raiseBrightness()
         }
         .onDisappear {
             visible = false
             Screen.restoreBrightness()
         }
-        .onChange(of: scenePhase) { _, phase in
-            switch CardView.backlight(for: phase, visible: visible) {
-            case .raise?:
+        .onChange(of: fullBrightness, initial: true) { _, bright in
+            if bright {
                 Screen.raiseBrightness()
-            case .restore?:
+            } else {
                 Screen.restoreBrightness()
-            case nil:
-                break
             }
         }
         .onChange(of: renderKey, initial: true) { _, _ in
@@ -284,26 +280,25 @@ import SwiftUI
         }
     }
 
-    nonisolated enum Backlight: Equatable {
-        case raise, restore
+    /// Whether the screen is at full brightness now, from the state below.
+    private var fullBrightness: Bool {
+        CardView.wantsFullBrightness(
+            phase: scenePhase, visible: visible, covered: model.covered,
+            presenting: model.route.sheet != nil || model.pendingReview != nil
+                || model.pendingImport != nil || model.changingPhonesPrompt)
     }
 
-    /// What a scene change does to the screen's backlight while this tab
-    /// is on screen: raised again on `.active`, since the background let
-    /// it go; let go on `.background`; left alone on `.inactive`, which
-    /// also precedes a Face ID prompt. Nothing while another tab shows.
-    nonisolated static func backlight(for phase: ScenePhase, visible: Bool) -> Backlight? {
-        guard visible else { return nil }
-        switch phase {
-        case .active:
-            return .raise
-        case .background:
-            return .restore
-        case .inactive:
-            return nil
-        @unknown default:
-            return nil
-        }
+    /// Full brightness is for a code someone is reading: this tab on screen,
+    /// the scene active, the code not covered, and nothing presented over it.
+    /// Anything else gives the screen back.
+    ///
+    /// `.inactive` counts as leaving. It is the last moment iOS still takes a
+    /// brightness write: by `.background` the write is dropped, which is how
+    /// the screen stayed at full after Hatband closed. It also precedes a
+    /// Face ID prompt, but the code is covered then too.
+    nonisolated static func wantsFullBrightness(phase: ScenePhase, visible: Bool,
+                                                covered: Bool, presenting: Bool) -> Bool {
+        visible && phase == .active && !covered && !presenting
     }
 
     /// A file name from a card name: slashes and colons become dashes.

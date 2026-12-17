@@ -195,6 +195,8 @@ import UIKit
         case .inactive:
             sceneActive = false
             refreshCover()
+            // The last phase in which iOS still takes a brightness write.
+            Screen.restoreBrightness()
         case .background:
             lock()
             Screen.restoreBrightness()

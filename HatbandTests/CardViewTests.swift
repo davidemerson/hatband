@@ -4,9 +4,9 @@ import SwiftUI
 import Testing
 @testable import Hatband
 
-/// The screen's backlight follows the scene while the Card tab is on
-/// screen: raised again on every return to the foreground, not only on
-/// the first appearance, and let go in the background.
+/// The screen is at full brightness only while the code is being read:
+/// raised again on every return to the foreground, and given back on
+/// leaving, on another tab, under a sheet or behind the privacy cover.
 struct CardViewTests {
     /// A seed read that fails at launch leaves the card on "No identity".
     /// When a later activation reads it, the card must be built again, so the
@@ -29,10 +29,27 @@ struct CardViewTests {
         #expect(CardView.renderKey(model) == ready)
     }
 
-    @Test func backlightFollowsTheSceneWhileVisible() {
-        #expect(CardView.backlight(for: .active, visible: true) == .raise)
-        #expect(CardView.backlight(for: .background, visible: true) == .restore)
-        #expect(CardView.backlight(for: .inactive, visible: true) == nil)
+    @Test func fullBrightnessOnlyWhileTheCodeIsBeingRead() {
+        #expect(CardView.wantsFullBrightness(phase: .active, visible: true, covered: false, presenting: false))
+    }
+
+    /// Leaving the app passes through `.inactive`, the last phase in which
+    /// iOS takes a brightness write. Waiting for `.background` left the
+    /// screen at full after Hatband closed.
+    @Test func leavingGivesTheScreenBackAtInactive() {
+        #expect(!CardView.wantsFullBrightness(phase: .inactive, visible: true, covered: false, presenting: false))
+        #expect(!CardView.wantsFullBrightness(phase: .background, visible: true, covered: false, presenting: false))
+    }
+
+    /// Scanning, the inspector, printing, a review: nothing over the code
+    /// needs the screen at full.
+    @Test func aSheetOverTheCardGivesTheScreenBack() {
+        #expect(!CardView.wantsFullBrightness(phase: .active, visible: true, covered: false, presenting: true))
+    }
+
+    /// The privacy cover hides the code, so there is nothing to light.
+    @Test func aCoveredCodeGivesTheScreenBack() {
+        #expect(!CardView.wantsFullBrightness(phase: .active, visible: true, covered: true, presenting: false))
     }
 
     /// "Share as link" must hand the share sheet a `URL`. A string is shared
@@ -72,9 +89,9 @@ struct CardViewTests {
         #expect(!CardView.canShare(CardView.Rendered(fileBytes: [1]), persona: nil), "the file is named for the persona")
     }
 
-    @Test func backlightLeftAloneWhileAnotherTabShows() {
+    @Test func anotherTabGivesTheScreenBack() {
         for phase in [ScenePhase.active, .inactive, .background] {
-            #expect(CardView.backlight(for: phase, visible: false) == nil)
+            #expect(!CardView.wantsFullBrightness(phase: phase, visible: false, covered: false, presenting: false))
         }
     }
 }
