@@ -128,25 +128,27 @@ extension View {
             if let event = model.settings.activeEvent {
                 LabeledContent("At", value: event.label)
                 LabeledContent("Tag", value: event.tag)
-                Button("Change event…") {
-                    starting = true
-                }
+            }
+            // One button carries the sheet: on the Section it was repeated on
+            // every row, and a sheet bound to one flag in several places
+            // never came up.
+            Button(model.settings.activeEvent == nil
+                   ? LocalizedStringKey("Start event mode…") : LocalizedStringKey("Change event…")) {
+                starting = true
+            }
+            .sheet(isPresented: $starting) {
+                EventSheet()
+                    .privacyCovered()
+            }
+            if model.settings.activeEvent != nil {
                 Button("End event mode") {
                     EventActions.end(model)
-                }
-            } else {
-                Button("Start event mode…") {
-                    starting = true
                 }
             }
         } header: {
             Text("Event mode")
         } footer: {
             Text("At a conference or a meetup, name it once and every card you save there gets it as the place and a tag.")
-        }
-        .sheet(isPresented: $starting) {
-            EventSheet()
-                .privacyCovered()
         }
     }
 }
