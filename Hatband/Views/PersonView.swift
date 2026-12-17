@@ -1,10 +1,10 @@
 import HatbandCore
 import SwiftUI
-import UIKit
 
 /// One person: links with their domains, keys in mono, verification and
 /// key fetches labelled with the host they touch, meetings, tags, Add to
-/// Contacts, and Forget.
+/// Contacts, and Forget. The sections are in `PersonSections.swift`; this
+/// file holds the editable copy and every action.
 @MainActor struct PersonView: View {
     let personID: String
     @Environment(AppModel.self) private var model
@@ -62,6 +62,45 @@ import UIKit
 
     /// The key fetches answer in the Keys section; the rest under Verify.
     nonisolated static let keyFetchKinds: Set<FetchTarget.Kind> = [.wkdAdvanced, .wkdDirect, .keysOpenPGP]
+
+    /// What a fetch's answer says about `card`, and the certificate to keep
+    /// when it is one that hashes to the card's fingerprint.
+    nonisolated static func fetchOutcome(_ target: FetchTarget, data: Data,
+                                         card: Card) -> (message: String, key: [UInt8]?) {
+        let text = String(decoding: data, as: UTF8.self)
+        switch target {
+        case .wkdAdvanced, .wkdDirect, .keysOpenPGP:
+            let bytes = text.contains("-----BEGIN PGP") ? OpenPGP.dearmor(text) : Array(data)
+            guard let bytes, let fingerprint = card.gpgFingerprint else {
+                return ("\(target.host) did not return a key.", nil)
+            }
+            guard Verify.certificate(bytes, matches: fingerprint) else {
+                return ("\(target.host) returned a key with a different fingerprint.", nil)
+            }
+            return ("Key fetched from \(target.host) and kept.", bytes)
+        case .githubKeys:
+            guard let ssh = card.ssh, Verify.githubKeys(text, matches: ssh) else {
+                return ("github.com does not list this SSH key.", nil)
+            }
+            return ("github.com lists this SSH key.", nil)
+        case .githubGPG:
+            guard let bytes = OpenPGP.dearmor(text), let fingerprint = card.gpgFingerprint else {
+                return ("github.com did not return a key.", nil)
+            }
+            guard Verify.certificate(bytes, matches: fingerprint) else {
+                return ("github.com serves a key with a different fingerprint.", nil)
+            }
+            return ("github.com serves a key with this fingerprint.", bytes)
+        case .mastodonLookup:
+            guard let website = card.website,
+                  Verify.mastodonVerified(json: data, website: CanonicalURI.website(website.address,
+                                                                                    insecure: website.insecure))
+            else {
+                return ("\(target.host) has not verified the website.", nil)
+            }
+            return ("\(target.host) verified the website link.", nil)
+        }
+    }
 }
 
 /// Holds the editable copy; commits on submit, on leaving, when the scene
@@ -95,16 +134,20 @@ import UIKit
 
     var body: some View {
         List {
-            headerSection
-            linksSection
-            keysSection
-            if hasVerifications {
-                verifySection
+            PersonHeaderSection(person: person)
+            PersonLinksSection(card: card)
+            PersonKeysSection(person: person, busy: busy, results: results, fetch: fetch)
+            if PersonVerifySection.applies(to: card) {
+                PersonVerifySection(card: card, busy: busy, results: results, fetch: fetch)
             }
-            meetingsSection
-            notesSection
-            contactsSection
-            forgetSection
+            PersonMeetingsSection(encounters: $edited.encounters, commit: commit) { pendingMeetingDelete = $0 }
+            PersonNotesSection(note: $edited.note, tags: $edited.tags, newTag: $newTag, commit: commit)
+            PersonContactsSection(person: person) { showingContact = true }
+            Section {
+                Button("Forget", role: .destructive) {
+                    confirmingForget = true
+                }
+            }
         }
         .grounded()
         .navigationTitle(card.name ?? "Card")
@@ -146,295 +189,21 @@ import UIKit
         }
     }
 
-    // MARK: - Sections
-
-    private var headerSection: some View {
-        Section {
-            HStack(alignment: .top, spacing: 12) {
-                if let photo = person.currentPhoto, let image = UIImage(data: Data(photo)) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 64, height: 64)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(card.name ?? "Unnamed")
-                            .font(.title2.bold())
-                        if card.flags.contains(.alias) {
-                            Image(systemName: Theme.flower)
-                                .foregroundStyle(Theme.tertiary)
-                                .accessibilityLabel("Alias")
-                        }
-                    }
-                    if let company = card.company {
-                        Text(company)
-                            .foregroundStyle(.secondary)
-                    }
-                    Text(trustText)
-                        .font(Theme.mono)
-                        .foregroundStyle(trustIsWarning ? Theme.danger : Theme.tertiary)
-                    Text("Card issued " + CivilDay.text(card.issuedDay))
-                        .font(Theme.mono)
-                        .foregroundStyle(Theme.tertiary)
-                }
-            }
-            .listRowBackground(
-                HStack(spacing: 0) {
-                    Rectangle()
-                        .fill(Theme.personaColor(card.color))
-                        .frame(width: 4)
-                    Color.clear
-                }
-            )
-        }
-    }
-
-    private var linksSection: some View {
-        Section("Links") {
-            let rows = Links.rows(for: card)
-            if rows.isEmpty {
-                Text("No contact details on this card.")
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(rows) { row in
-                linkRow(row)
-            }
-        }
-    }
-
-    private func linkRow(_ row: Links.Row) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.label)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let url = row.url, let destination = URL(string: url) {
-                    Link(destination: destination) {
-                        Text(row.text)
-                            .font(row.mono ? Theme.mono : .body)
-                            .underline()
-                            .multilineTextAlignment(.leading)
-                    }
-                } else {
-                    Text(row.text)
-                        .font(row.mono ? Theme.mono : .body)
-                }
-                if let domain = row.domain {
-                    Text(domain)
-                        .font(Theme.mono)
-                        .foregroundStyle(Theme.tertiary)
-                }
-            }
-            Spacer()
-            CopyButton(text: row.text, label: "Copy " + row.label)
-        }
-        .buttonStyle(.borderless)
-    }
-
-    private var keysSection: some View {
-        Section("Keys") {
-            if let key = person.publicKey, let fingerprint = KeyFingerprint(publicKey: key) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Card key fingerprint")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    FingerprintText(bytes: fingerprint.full)
-                }
-            } else if let short = person.keyFingerprint {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Lock Screen key fingerprint")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    FingerprintText(bytes: short)
-                }
-            } else {
-                Text("No key on this card.")
-                    .foregroundStyle(.secondary)
-            }
-            if case .keyChanged(let previous) = person.trust, !previous.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Previous key")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    FingerprintText(bytes: PersonDetail.fingerprintBytes(previous))
-                }
-            }
-            if let ssh = card.ssh, let kind = SSHPublicKey.Kind(rawValue: ssh.kind), kind != .rsa,
-               let key = try? SSHPublicKey(kind: kind, inlineBytes: ssh.bytes) {
-                CopyButton(text: key.authorizedKeysLine(), label: "Copy authorized_keys line",
-                           title: "Copy authorized_keys line")
-                if let email = card.email {
-                    CopyButton(text: key.allowedSignersLine(principal: email),
-                               label: "Copy allowed_signers line", title: "Copy allowed_signers line")
-                }
-            }
-            if let gpgKey = person.gpgKey {
-                Label("GPG key on file, \(gpgKey.count) bytes", systemImage: "key")
-                    .foregroundStyle(.secondary)
-            } else if let fingerprint = card.gpgFingerprint {
-                if let email = card.email, let at = email.lastIndex(of: "@") {
-                    let local = String(email[..<at])
-                    let domain = String(email[email.index(after: at)...])
-                    fetchKeyButton(.wkdAdvanced(local: local, domain: domain), fingerprint: fingerprint)
-                    fetchKeyButton(.wkdDirect(local: local, domain: domain), fingerprint: fingerprint)
-                }
-                fetchKeyButton(.keysOpenPGP(fingerprint: fingerprint), fingerprint: fingerprint)
-            }
-            resultRows(keys: true)
-        }
-    }
-
-    private var hasVerifications: Bool {
-        (card.github != nil && (card.ssh != nil || card.gpgFingerprint != nil))
-            || (card.mastodon != nil && card.website != nil)
-    }
-
-    private var verifySection: some View {
-        Section("Verify") {
-            if let user = card.github, let ssh = card.ssh {
-                fetchButton(FetchTarget.githubKeys(user: user).buttonTitle, .githubKeys(user: user)) { data in
-                    let listed = Verify.githubKeys(String(decoding: data, as: UTF8.self), matches: ssh)
-                    return listed ? "github.com lists this SSH key." : "github.com does not list this SSH key."
-                }
-            }
-            if let user = card.github, let fingerprint = card.gpgFingerprint {
-                fetchButton(FetchTarget.githubGPG(user: user).buttonTitle, .githubGPG(user: user)) { data in
-                    guard let bytes = OpenPGP.dearmor(String(decoding: data, as: UTF8.self)) else {
-                        return "github.com did not return a key."
-                    }
-                    guard Verify.certificate(bytes, matches: fingerprint) else {
-                        return "github.com serves a key with a different fingerprint."
-                    }
-                    store(bytes)
-                    return "github.com serves a key with this fingerprint."
-                }
-            }
-            if let handle = card.mastodon, let parts = PersonDetail.mastodonParts(handle), let website = card.website {
-                let target = FetchTarget.mastodonLookup(user: parts.user, instance: parts.instance)
-                fetchButton(target.buttonTitle, target) { data in
-                    let site = CanonicalURI.website(website.address, insecure: website.insecure)
-                    let verified = Verify.mastodonVerified(json: data, website: site)
-                    return verified ? "\(target.host) verified the website link." : "\(target.host) has not verified the website."
-                }
-            }
-            resultRows(keys: false)
-        }
-    }
-
-    private func resultRows(keys: Bool) -> some View {
-        ForEach(results.filter { PersonView.keyFetchKinds.contains($0.id) == keys }) { result in
-            Text(result.text)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var meetingsSection: some View {
-        Section("Meetings") {
-            ForEach($edited.encounters) { $encounter in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(encounter.date, style: .date)
-                        Text(encounter.date, style: .time)
-                    }
-                    .font(Theme.mono)
-                    .foregroundStyle(Theme.tertiary)
-                    TextField("Where", text: $encounter.label)
-                        .onSubmit {
-                            commit()
-                        }
-                    TextField("Note", text: $encounter.note)
-                        .onSubmit {
-                            commit()
-                        }
-                    Text(encounter.fix.map { "Near " + ReviewSheet.coordinateText($0) } ?? "No location")
-                        .font(Theme.mono)
-                        .foregroundStyle(Theme.tertiary)
-                }
-            }
-            .onDelete { pendingMeetingDelete = $0 }
-        }
-    }
-
-    private var notesSection: some View {
-        Section("Notes and tags") {
-            TextField("Note", text: $edited.note, axis: .vertical)
-                .onSubmit {
-                    commit()
-                }
-            TagEditor(tags: $edited.tags, text: $newTag) {
-                commit()
-            }
-        }
-    }
-
-    private var contactsSection: some View {
-        Section {
-            Button {
-                showingContact = true
-            } label: {
-                Label("Add to Contacts", systemImage: "person.crop.circle.badge.plus")
-            }
-            ShareLink(item: vcardFile, preview: SharePreview(card.name ?? "Card")) {
-                Label("Share as vCard", systemImage: "square.and.arrow.up")
-            }
-        } footer: {
-            Text("Both send the name, company, numbers, addresses and links. The vCard also carries the day you met, your note and any key. Neither sends where you were.")
-        }
-    }
-
-    private var forgetSection: some View {
-        Section {
-            Button("Forget", role: .destructive) {
-                confirmingForget = true
-            }
-        }
-    }
-
-    // MARK: - Pieces
-
-    private func fetchKeyButton(_ target: FetchTarget, fingerprint: [UInt8]) -> some View {
-        fetchButton(target.buttonTitle, target) { data in
-            let text = String(decoding: data, as: UTF8.self)
-            let bytes = text.contains("-----BEGIN PGP") ? OpenPGP.dearmor(text) : Array(data)
-            guard let bytes else { return "\(target.host) did not return a key." }
-            guard Verify.certificate(bytes, matches: fingerprint) else {
-                return "\(target.host) returned a key with a different fingerprint."
-            }
-            store(bytes)
-            return "Key fetched from \(target.host) and kept."
-        }
-    }
-
-    private func fetchButton(_ title: String, _ target: FetchTarget, check: @escaping @MainActor (Data) -> String) -> some View {
-        Button {
-            fetch(target, check: check)
-        } label: {
-            HStack {
-                Label(title, systemImage: "network")
-                if busy == target.kind {
-                    Spacer()
-                    ProgressView()
-                }
-            }
-        }
-        .disabled(busy != nil)
-    }
-
     // MARK: - Actions
 
     /// The answer is dropped, unshown and unstored, when a lock or a
     /// Forget happened while it was out.
-    private func fetch(_ target: FetchTarget, check: @escaping @MainActor (Data) -> String) {
+    private func fetch(_ target: FetchTarget) {
         busy = target.kind
         Task {
             do {
                 let data = try await ExplicitFetch.get(target)
                 if PersonView.keepsFetchResult(locked: model.locked, people: model.people, personID: person.id) {
-                    report(check(data), for: target.kind)
+                    let outcome = PersonView.fetchOutcome(target, data: data, card: card)
+                    if let key = outcome.key {
+                        store(key)
+                    }
+                    report(outcome.message, for: target.kind)
                 }
             } catch {
                 report("\(target.host): \(PersonDetail.describe(error))", for: target.kind)
@@ -485,51 +254,6 @@ import UIKit
         } catch {
             model.error = AppError(error)
         }
-    }
-
-    // MARK: - Text
-
-    /// The note says the day you met and nothing else, as the footer
-    /// above promises: never the place.
-    private var vcardFile: VCardFile {
-        let met = person.encounters.first.map { Links.metNote(for: $0) }
-        let text = model.vcard(for: person, met: met).text
-        return VCardFile(bytes: Array(text.utf8), name: CardView.fileBase(card.name ?? "") + ".vcf")
-    }
-
-    private var trustText: String {
-        switch person.trust {
-        case .inPerson:
-            return "Met in person, " + (person.createdAt.formatted(date: .abbreviated, time: .omitted))
-        case .byFile:
-            return "Received as a file or link, " + (person.createdAt.formatted(date: .abbreviated, time: .omitted))
-        case .keyChanged:
-            return "Key changed and accepted by you"
-        }
-    }
-
-    private var trustIsWarning: Bool {
-        if case .keyChanged = person.trust {
-            return true
-        }
-        return false
-    }
-
-    /// `user@instance`, a leading `@` tolerated, split at the last `@`.
-    nonisolated static func mastodonParts(_ handle: String) -> (user: String, instance: String)? {
-        let text = handle.hasPrefix("@") ? String(handle.dropFirst()) : handle
-        guard let at = text.lastIndex(of: "@"), at != text.startIndex, text.index(after: at) != text.endIndex else {
-            return nil
-        }
-        return (String(text[..<at]), String(text[text.index(after: at)...]))
-    }
-
-    /// A stored pin is a 32-byte key or an 8-byte fingerprint.
-    nonisolated private static func fingerprintBytes(_ previous: [UInt8]) -> [UInt8] {
-        if let fingerprint = KeyFingerprint(publicKey: previous) {
-            return fingerprint.full
-        }
-        return previous
     }
 
     nonisolated private static func describe(_ error: any Error) -> String {

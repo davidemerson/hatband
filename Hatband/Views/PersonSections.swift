@@ -1,0 +1,352 @@
+import HatbandCore
+import SwiftUI
+import UIKit
+
+// The person screen's sections, in the order `PersonView` shows them. Each
+// reads what it is given; edits and fetches go back through bindings and
+// closures to `PersonDetail`, which holds the copy and commits it.
+
+/// Photo, name, company, how the person reached this phone, the card's day.
+@MainActor struct PersonHeaderSection: View {
+    let person: Person
+
+    private var card: Card { person.card }
+
+    var body: some View {
+        Section {
+            HStack(alignment: .top, spacing: 12) {
+                if let photo = person.currentPhoto, let image = UIImage(data: Data(photo)) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 64, height: 64)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(card.name ?? "Unnamed")
+                            .font(.title2.bold())
+                        if card.flags.contains(.alias) {
+                            Image(systemName: Theme.flower)
+                                .foregroundStyle(Theme.tertiary)
+                                .accessibilityLabel("Alias")
+                        }
+                    }
+                    if let company = card.company {
+                        Text(company)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(trustText)
+                        .font(Theme.mono)
+                        .foregroundStyle(trustIsWarning ? Theme.danger : Theme.tertiary)
+                    Text("Card issued " + CivilDay.text(card.issuedDay))
+                        .font(Theme.mono)
+                        .foregroundStyle(Theme.tertiary)
+                }
+            }
+            .listRowBackground(
+                HStack(spacing: 0) {
+                    Rectangle()
+                        .fill(Theme.personaColor(card.color))
+                        .frame(width: 4)
+                    Color.clear
+                }
+            )
+        }
+    }
+
+    private var trustText: String {
+        switch person.trust {
+        case .inPerson:
+            return "Met in person, " + (person.createdAt.formatted(date: .abbreviated, time: .omitted))
+        case .byFile:
+            return "Received as a file or link, " + (person.createdAt.formatted(date: .abbreviated, time: .omitted))
+        case .keyChanged:
+            return "Key changed and accepted by you"
+        }
+    }
+
+    private var trustIsWarning: Bool {
+        if case .keyChanged = person.trust {
+            return true
+        }
+        return false
+    }
+}
+
+/// Every channel on the card, with its domain and a copy button.
+@MainActor struct PersonLinksSection: View {
+    let card: Card
+
+    var body: some View {
+        Section("Links") {
+            let rows = Links.rows(for: card)
+            if rows.isEmpty {
+                Text("No contact details on this card.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(rows) { row in
+                linkRow(row)
+            }
+        }
+    }
+
+    private func linkRow(_ row: Links.Row) -> some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.label)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let url = row.url, let destination = URL(string: url) {
+                    Link(destination: destination) {
+                        Text(row.text)
+                            .font(row.mono ? Theme.mono : .body)
+                            .underline()
+                            .multilineTextAlignment(.leading)
+                    }
+                } else {
+                    Text(row.text)
+                        .font(row.mono ? Theme.mono : .body)
+                }
+                if let domain = row.domain {
+                    Text(domain)
+                        .font(Theme.mono)
+                        .foregroundStyle(Theme.tertiary)
+                }
+            }
+            Spacer()
+            CopyButton(text: row.text, label: "Copy " + row.label)
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
+/// The card's key, a previous one after an accepted change, SSH lines to
+/// copy, and the GPG key on file or the buttons that fetch it.
+@MainActor struct PersonKeysSection: View {
+    let person: Person
+    let busy: FetchTarget.Kind?
+    let results: [PersonView.FetchResult]
+    let fetch: (FetchTarget) -> Void
+
+    private var card: Card { person.card }
+
+    var body: some View {
+        Section("Keys") {
+            if let key = person.publicKey, let fingerprint = KeyFingerprint(publicKey: key) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Card key fingerprint")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    FingerprintText(bytes: fingerprint.full)
+                }
+            } else if let short = person.keyFingerprint {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Lock Screen key fingerprint")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    FingerprintText(bytes: short)
+                }
+            } else {
+                Text("No key on this card.")
+                    .foregroundStyle(.secondary)
+            }
+            if case .keyChanged(let previous) = person.trust, !previous.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Previous key")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    FingerprintText(bytes: PersonKeysSection.fingerprintBytes(previous))
+                }
+            }
+            if let ssh = card.ssh, let kind = SSHPublicKey.Kind(rawValue: ssh.kind), kind != .rsa,
+               let key = try? SSHPublicKey(kind: kind, inlineBytes: ssh.bytes) {
+                CopyButton(text: key.authorizedKeysLine(), label: "Copy authorized_keys line",
+                           title: "Copy authorized_keys line")
+                if let email = card.email {
+                    CopyButton(text: key.allowedSignersLine(principal: email),
+                               label: "Copy allowed_signers line", title: "Copy allowed_signers line")
+                }
+            }
+            if let gpgKey = person.gpgKey {
+                Label("GPG key on file, \(gpgKey.count) bytes", systemImage: "key")
+                    .foregroundStyle(.secondary)
+            } else if let fingerprint = card.gpgFingerprint {
+                if let email = card.email, let at = email.lastIndex(of: "@") {
+                    let local = String(email[..<at])
+                    let domain = String(email[email.index(after: at)...])
+                    FetchButton(target: .wkdAdvanced(local: local, domain: domain), busy: busy, fetch: fetch)
+                    FetchButton(target: .wkdDirect(local: local, domain: domain), busy: busy, fetch: fetch)
+                }
+                FetchButton(target: .keysOpenPGP(fingerprint: fingerprint), busy: busy, fetch: fetch)
+            }
+            FetchResultRows(results: results, keys: true)
+        }
+    }
+
+    /// A stored pin is a 32-byte key or an 8-byte fingerprint.
+    nonisolated private static func fingerprintBytes(_ previous: [UInt8]) -> [UInt8] {
+        if let fingerprint = KeyFingerprint(publicKey: previous) {
+            return fingerprint.full
+        }
+        return previous
+    }
+}
+
+/// Checks of the card's claims against the services it names.
+@MainActor struct PersonVerifySection: View {
+    let card: Card
+    let busy: FetchTarget.Kind?
+    let results: [PersonView.FetchResult]
+    let fetch: (FetchTarget) -> Void
+
+    /// Whether the card names anything there is a check for.
+    static func applies(to card: Card) -> Bool {
+        (card.github != nil && (card.ssh != nil || card.gpgFingerprint != nil))
+            || (card.mastodon != nil && card.website != nil)
+    }
+
+    var body: some View {
+        Section("Verify") {
+            if let user = card.github, card.ssh != nil {
+                FetchButton(target: .githubKeys(user: user), busy: busy, fetch: fetch)
+            }
+            if let user = card.github, card.gpgFingerprint != nil {
+                FetchButton(target: .githubGPG(user: user), busy: busy, fetch: fetch)
+            }
+            if let handle = card.mastodon, let parts = PersonVerifySection.mastodonParts(handle), card.website != nil {
+                FetchButton(target: .mastodonLookup(user: parts.user, instance: parts.instance), busy: busy,
+                            fetch: fetch)
+            }
+            FetchResultRows(results: results, keys: false)
+        }
+    }
+
+    /// `user@instance`, a leading `@` tolerated, split at the last `@`.
+    nonisolated static func mastodonParts(_ handle: String) -> (user: String, instance: String)? {
+        let text = handle.hasPrefix("@") ? String(handle.dropFirst()) : handle
+        guard let at = text.lastIndex(of: "@"), at != text.startIndex, text.index(after: at) != text.endIndex else {
+            return nil
+        }
+        return (String(text[..<at]), String(text[text.index(after: at)...]))
+    }
+}
+
+/// One fetch, named for the host it touches, with a spinner while it is
+/// out. Every fetch button waits while any one is out.
+@MainActor struct FetchButton: View {
+    let target: FetchTarget
+    let busy: FetchTarget.Kind?
+    let fetch: (FetchTarget) -> Void
+
+    var body: some View {
+        Button {
+            fetch(target)
+        } label: {
+            HStack {
+                Label(target.buttonTitle, systemImage: "network")
+                if busy == target.kind {
+                    Spacer()
+                    ProgressView()
+                }
+            }
+        }
+        .disabled(busy != nil)
+    }
+}
+
+/// The answers of the key fetches, or of the checks.
+@MainActor struct FetchResultRows: View {
+    let results: [PersonView.FetchResult]
+    let keys: Bool
+
+    var body: some View {
+        ForEach(results.filter { PersonView.keyFetchKinds.contains($0.id) == keys }) { result in
+            Text(result.text)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Each meeting's day and rough place, with the place name and note to edit.
+@MainActor struct PersonMeetingsSection: View {
+    @Binding var encounters: [Encounter]
+    let commit: () -> Void
+    /// Asks first; a meeting has no undo.
+    let delete: (IndexSet) -> Void
+
+    var body: some View {
+        Section("Meetings") {
+            ForEach($encounters) { $encounter in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(encounter.date, style: .date)
+                        Text(encounter.date, style: .time)
+                    }
+                    .font(Theme.mono)
+                    .foregroundStyle(Theme.tertiary)
+                    TextField("Where", text: $encounter.label)
+                        .onSubmit {
+                            commit()
+                        }
+                    TextField("Note", text: $encounter.note)
+                        .onSubmit {
+                            commit()
+                        }
+                    Text(encounter.fix.map { "Near " + ReviewSheet.coordinateText($0) } ?? "No location")
+                        .font(Theme.mono)
+                        .foregroundStyle(Theme.tertiary)
+                }
+            }
+            .onDelete(perform: delete)
+        }
+    }
+}
+
+/// The person's note and tags.
+@MainActor struct PersonNotesSection: View {
+    @Binding var note: String
+    @Binding var tags: [String]
+    @Binding var newTag: String
+    let commit: () -> Void
+
+    var body: some View {
+        Section("Notes and tags") {
+            TextField("Note", text: $note, axis: .vertical)
+                .onSubmit {
+                    commit()
+                }
+            TagEditor(tags: $tags, text: $newTag, onChange: commit)
+        }
+    }
+}
+
+/// Add to Contacts and the vCard share, and what each one sends.
+@MainActor struct PersonContactsSection: View {
+    let person: Person
+    let addToContacts: () -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Section {
+            Button(action: addToContacts) {
+                Label("Add to Contacts", systemImage: "person.crop.circle.badge.plus")
+            }
+            ShareLink(item: vcardFile, preview: SharePreview(person.card.name ?? "Card")) {
+                Label("Share as vCard", systemImage: "square.and.arrow.up")
+            }
+        } footer: {
+            Text("Both send the name, company, numbers, addresses and links. The vCard also carries the day you met, your note and any key. Neither sends where you were.")
+        }
+    }
+
+    /// The note says the day you met and nothing else, as the footer
+    /// above promises: never the place.
+    private var vcardFile: VCardFile {
+        let met = person.encounters.first.map { Links.metNote(for: $0) }
+        let text = model.vcard(for: person, met: met).text
+        return VCardFile(bytes: Array(text.utf8), name: CardView.fileBase(person.card.name ?? "") + ".vcf")
+    }
+}
