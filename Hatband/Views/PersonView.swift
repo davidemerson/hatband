@@ -25,19 +25,6 @@ import UIKit
         }
     }
 
-    /// The three things this screen edits, put onto the model's copy of the
-    /// person. `edited` is a snapshot taken when the view appeared and is
-    /// never refreshed, so writing it whole would undo anything stored behind
-    /// this screen: a GPG key fetched from the same screen, or a newer card
-    /// merged from a review while this one is still on the stack.
-    nonisolated static func committed(_ edited: Person, onto current: Person) -> Person {
-        var candidate = current
-        candidate.note = edited.note
-        candidate.tags = edited.tags
-        candidate.encounters = edited.encounters
-        return candidate
-    }
-
     /// Edits are committed as the scene leaves the foreground: at
     /// `.inactive`, which comes before `.background` and the lock that
     /// empties `people`, and again at `.background` for good measure.
@@ -59,6 +46,11 @@ import UIKit
     let person: Person
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    /// The person as this screen last saw them, and the copy it edits. The
+    /// difference between the two is what a commit writes, through
+    /// `PersonEdits`; whenever the model's copy changes, both move onto it
+    /// with the pending edits carried across.
+    @State private var base: Person
     @State private var edited: Person
     @State private var newTag = ""
     @State private var busy: FetchTarget.Kind?
@@ -71,6 +63,7 @@ import UIKit
 
     init(person: Person) {
         self.person = person
+        _base = State(initialValue: person)
         _edited = State(initialValue: person)
     }
 
@@ -99,6 +92,10 @@ import UIKit
             if PersonView.commitsEdits(entering: phase) {
                 commit()
             }
+        }
+        .onChange(of: person) { _, current in
+            edited = PersonEdits.apply(from: base, to: edited, onto: current)
+            base = current
         }
         .sheet(isPresented: $showingContact) {
             UnknownContactView(person: person, met: person.encounters.first?.date)
@@ -455,7 +452,7 @@ import UIKit
 
     private func commit() {
         guard let current = model.people.first(where: { $0.id == person.id }) else { return }
-        let candidate = PersonView.committed(edited, onto: current)
+        let candidate = PersonEdits.apply(from: base, to: edited, onto: current)
         guard candidate != current else { return }
         do {
             try model.update(candidate)
