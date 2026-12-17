@@ -323,6 +323,60 @@ import UIKit
     }
 }
 
+/// A day to follow up, set and cleared here and found again under People's
+/// Due filter. Hatband sends no reminder: nothing outside the app knows.
+@MainActor struct PersonFollowUpSection: View {
+    @Binding var followUp: Date?
+    let commit: () -> Void
+
+    var body: some View {
+        Section {
+            if let day = followUp {
+                DatePicker("Follow up on", selection: dayBinding(day), displayedComponents: .date)
+                Button("Clear follow-up", role: .destructive) {
+                    followUp = nil
+                    commit()
+                    AccessibilityNotification.Announcement(String(localized: "Follow-up cleared")).post()
+                }
+            } else {
+                Button {
+                    let day = PersonFollowUpSection.day(PersonFollowUpSection.tomorrow(after: Date()))
+                    followUp = day
+                    commit()
+                    AccessibilityNotification.Announcement(
+                        String(localized: "Follow-up set for \(day.formatted(date: .complete, time: .omitted))")).post()
+                } label: {
+                    Label("Set a follow-up date", systemImage: "clock")
+                }
+            }
+        } header: {
+            Text("Follow-up")
+        } footer: {
+            Text("Shown in People under Due from that day on. Hatband sends no reminder.")
+        }
+    }
+
+    /// The picker moves the day; the stored value stays its start.
+    private func dayBinding(_ current: Date) -> Binding<Date> {
+        Binding(
+            get: { followUp ?? current },
+            set: { picked in
+                followUp = PersonFollowUpSection.day(picked)
+                commit()
+            })
+    }
+
+    /// The start of `date`'s day in whole seconds, the form the codec keeps.
+    nonisolated static func day(_ date: Date, calendar: Calendar = .current) -> Date {
+        let start = calendar.startOfDay(for: date)
+        return Date(timeIntervalSince1970: start.timeIntervalSince1970.rounded(.down))
+    }
+
+    nonisolated static func tomorrow(after date: Date, calendar: Calendar = .current) -> Date {
+        calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date)) ?? date
+    }
+}
+
 /// Add to Contacts and the vCard share, and what each one sends.
 @MainActor struct PersonContactsSection: View {
     let person: Person

@@ -5,8 +5,8 @@ import Foundation
 /// model's copy (`current`) may have moved on: a second scan of the same
 /// card added a meeting and tags, a GPG key was fetched, a newer card was
 /// merged. Writing the copy whole undid all of that. Only what changed
-/// between `base` and `edited` is applied, and only to the three things the
-/// screen edits: the note, the tags and the meetings.
+/// between `base` and `edited` is applied, and only to the four things the
+/// screen edits: the note, the tags, the meetings and the follow-up date.
 nonisolated enum PersonEdits {
     /// `current` with the screen's edits on it. Idempotent: applying the
     /// same edits to the result again changes nothing, so the screen can
@@ -15,6 +15,9 @@ nonisolated enum PersonEdits {
         var candidate = current
         if edited.note != base.note {
             candidate.note = edited.note
+        }
+        if edited.followUp != base.followUp {
+            candidate.followUp = edited.followUp
         }
         candidate.tags = tags(from: base.tags, to: edited.tags, onto: current.tags)
         candidate.encounters = encounters(from: base.encounters, to: edited.encounters, onto: current.encounters)

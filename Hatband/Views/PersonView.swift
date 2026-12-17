@@ -142,6 +142,7 @@ import SwiftUI
             }
             PersonMeetingsSection(encounters: $edited.encounters, commit: commit) { pendingMeetingDelete = $0 }
             PersonNotesSection(note: $edited.note, tags: $edited.tags, newTag: $newTag, commit: commit)
+            PersonFollowUpSection(followUp: $edited.followUp, commit: commit)
             PersonContactsSection(person: person) { showingContact = true }
             Section {
                 Button("Forget", role: .destructive) {

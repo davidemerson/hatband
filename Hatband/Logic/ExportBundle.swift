@@ -162,7 +162,7 @@ nonisolated enum BackupMerge {
     /// pin vouches for, with a higher `seq` (or a full card where only a
     /// compact one was held), replaces the stored card, an earlier photo
     /// riding along beside it as in `Merge`. Encounters are unioned by uuid,
-    /// tags unioned, an empty note filled — those are the reader's own words,
+    /// tags unioned, an empty note or follow-up date filled — those are the reader's own words,
     /// whatever the card — and a photo or verified GPG key taken when there
     /// was none, only from a card the pin vouches for.
     static func merge(local: Person, imported: Person, now: Date) -> Merged {
@@ -200,6 +200,10 @@ nonisolated enum BackupMerge {
         }
         if person.note.isEmpty, !imported.note.isEmpty {
             person.note = imported.note
+            changed = true
+        }
+        if person.followUp == nil, let followUp = imported.followUp {
+            person.followUp = followUp
             changed = true
         }
         if vouched, local.gpgKey == nil, let gpgKey = imported.gpgKey {

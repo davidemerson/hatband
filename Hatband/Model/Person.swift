@@ -68,6 +68,9 @@ nonisolated struct Person: Identifiable, Hashable, Sendable {
     var createdAt: Date
     var updatedAt: Date
     var encounters: [Encounter]
+    /// The day to follow up, the start of that day in whole seconds; nil for
+    /// none. In-app only: People's Due filter shows it, nothing notifies.
+    var followUp: Date? = nil
 
     /// The photo to show: the kept one, else the card's own.
     var currentPhoto: [UInt8]? { photo ?? card.photo }

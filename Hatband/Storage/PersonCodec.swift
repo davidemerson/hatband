@@ -6,7 +6,8 @@ import HatbandCore
 /// 7 note, 8 gpgKey?, 9 createdAt, 10 updatedAt, 11 source uint, 12 [encounter], 13 photo?}`;
 /// encounter `{0 uuid 16 bytes, 1 date, 2 latHundredths int?, 3 lonHundredths int?, 4 accuracyMetres uint?,
 /// 5 label, 6 note}`. Dates are whole unix seconds. Key 13 is the photo kept
-/// beside a card that came without one; older bodies lack it.
+/// beside a card that came without one; older bodies lack it. Key 14 is the
+/// follow-up date in seconds, absent for none and in bodies before 1.1.
 nonisolated enum PersonCodec {
     static let version: UInt64 = 1
 
@@ -40,6 +41,9 @@ nonisolated enum PersonCodec {
         map[.unsigned(12)] = .array(person.encounters.map { encode($0) })
         if let photo = person.photo {
             map[.unsigned(13)] = .bytes(photo)
+        }
+        if let followUp = person.followUp {
+            map[.unsigned(14)] = seconds(followUp)
         }
         return CBOR.map(map).encoded
     }
@@ -92,7 +96,8 @@ nonisolated enum PersonCodec {
                       publicKey: root[2]?.bytesValue, keyFingerprint: root[3]?.bytesValue,
                       trust: trust, source: source, tags: tags, note: root[7]?.textValue ?? "",
                       gpgKey: root[8]?.bytesValue, photo: root[13]?.bytesValue,
-                      createdAt: createdAt, updatedAt: updatedAt, encounters: encounters)
+                      createdAt: createdAt, updatedAt: updatedAt, encounters: encounters,
+                      followUp: root[14].flatMap { date($0) })
     }
 
     // MARK: - Encounter
