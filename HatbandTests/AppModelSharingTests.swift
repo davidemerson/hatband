@@ -100,6 +100,42 @@ import Testing
         #expect(try HB1.decode(url: feed.url).isCompact)
     }
 
+    /// Every persona's compact card reaches the feed, for the widget's
+    /// switch button; its pick survives the app writing again, and a
+    /// selection made in the app takes the widget back.
+    @Test func refreshWidgetWritesEveryPersona() async throws {
+        let model = try await onboarded()
+        let directory = try #require(model.widgetDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let personal = try #require(model.personas.first)
+        let work = try model.addPersona(label: "Work", alias: false)
+
+        model.settings.homeWidget = true
+        model.refreshWidget()
+        let feed = try #require(WidgetFeed.read(from: directory))
+        #expect(feed.cards.map(\.label) == ["Personal", "Work"])
+        #expect(feed.cards.map(\.persona) == [Hex.string(personal.id), Hex.string(work.id)])
+        #expect(feed.selected == Hex.string(personal.id))
+        for (entry, persona) in zip(feed.cards, model.personas) {
+            #expect(entry.url == (try model.url(for: persona, form: .lockScreen)))
+            #expect(try HB1.decode(url: entry.url).isCompact)
+            #expect(entry.color == persona.color)
+        }
+
+        try feed.showingNext().write(to: directory)
+        model.refreshWidget()
+        #expect(WidgetFeed.read(from: directory)?.current?.persona == Hex.string(work.id))
+
+        model.select(personal)
+        #expect(WidgetFeed.read(from: directory)?.current?.persona == Hex.string(work.id),
+                "the same selection again leaves the widget's pick")
+        model.select(work)
+        model.select(personal)
+        let after = try #require(WidgetFeed.read(from: directory))
+        #expect(after.pick == nil)
+        #expect(after.current?.persona == Hex.string(personal.id))
+    }
+
     @Test func removesWhenDisabled() async throws {
         let model = try await onboarded()
         let directory = try #require(model.widgetDirectory)

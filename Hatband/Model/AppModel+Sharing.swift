@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import Foundation
 import HatbandCore
 import WidgetKit
@@ -130,18 +131,28 @@ extension AppModel {
         }
     }
 
-    /// Writes the feed for the selected persona when the widget is on,
-    /// removes it otherwise, then asks WidgetKit to reload. Returns what went
-    /// wrong, so a caller turning the widget on can say so instead of leaving
-    /// the setting and the widget disagreeing.
+    /// Writes every persona's compact card when the widget is on, removes the
+    /// feed otherwise, then asks WidgetKit to reload. Returns what went wrong
+    /// with the selected persona, so a caller turning the widget on can say so
+    /// instead of leaving the setting and the widget disagreeing; another
+    /// persona too big for the Lock Screen is left out of the switch button.
     @discardableResult func refreshWidget() -> (any Error)? {
         let directory = widgetDirectory ?? WidgetFeed.container
         let persona = personas.first { $0.id == selectedPersonaID }
         var failure: (any Error)?
         if settings.homeWidget, let persona {
             do {
-                let state = try lockScreenState(for: persona, endsAt: Date())
-                let feed = WidgetFeed(url: state.url, name: state.name, color: persona.color, writtenAt: Date())
+                let selected = try widgetEntry(for: persona)
+                var cards: [WidgetFeed.Entry] = []
+                for other in personas {
+                    if other.id == persona.id {
+                        cards.append(selected)
+                    } else if let entry = try? widgetEntry(for: other) {
+                        cards.append(entry)
+                    }
+                }
+                let feed = WidgetFeed.written(cards: cards, selected: selected.persona,
+                                              previous: WidgetFeed.read(from: directory), at: Date())
                 try feed.write(to: directory)
             } catch {
                 WidgetFeed.remove(from: directory)
@@ -187,6 +198,8 @@ extension AppModel {
                     fileURL: HB1.url(for: file), fullQRURL: HB1.url(for: full))
             }
             try ShareFeed(cards: cards, issuedDay: day, writtenAt: Date()).write(to: directory)
+            // Siri's "Show my <persona> card" phrase follows the same list.
+            HatbandShortcuts.updateAppShortcutParameters()
             return nil
         } catch {
             ShareFeed.remove(from: directory)
@@ -218,6 +231,12 @@ extension AppModel {
     private func reloadWidgetTimelines() {
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetFeed.kind)
         AppModel.onWidgetReload?()
+    }
+
+    private func widgetEntry(for persona: Persona) throws -> WidgetFeed.Entry {
+        let state = try lockScreenState(for: persona, endsAt: Date())
+        return WidgetFeed.Entry(persona: Hex.string(persona.id), label: persona.label,
+                                url: state.url, name: state.name, color: persona.color)
     }
 
     /// The compact card as Lock Screen content. `.tooBigForLockScreen`
