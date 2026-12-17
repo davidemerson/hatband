@@ -33,6 +33,23 @@ import Testing
         #expect(model.phase == .onboarding, "and still ends where erase ends")
     }
 
+    /// Each key goes on its own. One the Keychain refuses used to end the
+    /// loop, leaving the seed and the counter behind an erase that said it
+    /// had failed only once.
+    @Test func eachKeyIsDeletedIndependently() async throws {
+        let (model, keys) = try await onboarded()
+        _ = try model.addPersona(label: "Work", alias: false)
+        keys.failDeletes[KeyName.database] = .failed(-25300)
+
+        await model.eraseEverything()
+
+        #expect(keys.items[KeyName.seed] == nil)
+        #expect(keys.items[KeyName.personaIndex] == nil)
+        #expect(keys.items[KeyName.database] != nil)
+        #expect(model.error == .keychain(-25300))
+        #expect(model.phase == .onboarding)
+    }
+
     /// On a temp directory store, so `erase()` reaches a real container.
     @Test func keysBeforeStore() async throws {
         let directory = FileManager.default.temporaryDirectory

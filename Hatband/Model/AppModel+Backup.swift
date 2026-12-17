@@ -144,7 +144,14 @@ extension AppModel {
         }
         try store.save()
         store.reassertProtection()
-        try store.setExcludedFromBackup(!settings.includeInBackup)
+        // Not fatal, as in `load()`: everything above is committed under the
+        // new key, and failing here once left the phone at onboarding, where
+        // finishing it would abandon that key and every row it sealed.
+        do {
+            try store.setExcludedFromBackup(!settings.includeInBackup)
+        } catch {
+            Log.failure("excludeFromBackup", error)
+        }
         dbKey = key
         people = imported
         locked = false
@@ -196,6 +203,8 @@ extension AppModel {
         store.reassertProtection()
         people = peopleResult.people
         refreshFeeds()
+        // A persona the export replaced may be the one on the Lock Screen.
+        await updateSharingActivity()
         Log.event("merge")
         return ImportSummary(personas: personaResult.changed, people: peopleResult.added + peopleResult.updated,
                              encounters: peopleResult.encountersAdded, keyChanges: peopleResult.keyChanges)
@@ -273,21 +282,22 @@ extension AppModel {
     func eraseEverything() async {
         // Keys failing is the one failure worth telling the reader about: the
         // promise that the rows are unreadable even if the rest fails is a
-        // promise about these items. The iCloud Keychain copy goes too when it
-        // is this phone's, which removes it from every device signed in to the
-        // account.
+        // promise about these items. Each goes on its own, so one the Keychain
+        // refuses does not keep the others; the first refusal is reported.
+        // The iCloud Keychain copy goes too when it is this phone's, which
+        // removes it from every device signed in to the account.
         var names = [KeyName.database, KeyName.seed, KeyName.personaIndex]
         if settings.iCloudKeychainIdentity, ownsSyncedIdentity {
             names.append(KeyName.identity)
         }
         var keyFailure: (any Error)?
-        do {
-            for name in names {
+        for name in names {
+            do {
                 try keys.delete(name)
+            } catch {
+                Log.failure("erase key", error)
+                keyFailure = keyFailure ?? error
             }
-        } catch {
-            Log.failure("erase keys", error)
-            keyFailure = error
         }
         await stopSharing()
         clearWidget()

@@ -100,6 +100,7 @@ extension AppModel {
     /// activity, if any, is rebuilt from the new settings, so a name the
     /// user just hid leaves the Lock Screen now rather than at the end time.
     func updateSharingActivity() async {
+        onSharingActivityUpdate?()
         guard let sharing, let persona = personas.first(where: { $0.id == sharing.personaID }) else { return }
         await updateActivity(for: persona)
     }

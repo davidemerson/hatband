@@ -16,6 +16,12 @@ import SwiftData
     /// Test hook, nil in production: "save", "erase", "reassert".
     static var onEvent: ((String) -> Void)?
 
+
+    /// Test hook, nil in production: thrown by `setExcludedFromBackup`, as a
+    /// read-only volume or a full disk would. Per instance, so suites running
+    /// side by side never see another's.
+    var exclusionFailure: (any Error)?
+
     private init(container: ModelContainer, directory: URL?) {
         self.container = container
         self.directory = directory
@@ -66,6 +72,9 @@ import SwiftData
     }
 
     func setExcludedFromBackup(_ excluded: Bool) throws {
+        if let failure = exclusionFailure {
+            throw failure
+        }
         guard var url = directory else { return }
         var values = URLResourceValues()
         values.isExcludedFromBackup = excluded

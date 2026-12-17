@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import HatbandCore
 import Testing
@@ -370,6 +371,150 @@ import UIKit
         await again.load()
         #expect(again.settings.appLock)
         #expect(again.locked)
+    }
+
+    // MARK: - Unlock
+
+    /// The app went to the background while the unlock prompt was up, and
+    /// `lock()` ran; the answer that arrives afterwards must not undo it.
+    @Test func aLockDuringTheUnlockPromptWins() async throws {
+        let model = try await onboarded(appLock: true)
+        let keys = try #require(model.keys as? MemoryKeyStore)
+        model.lock()
+        keys.readDelay = .milliseconds(100)
+        var reading = false
+        keys.onEvent = { if $0 == "read dbkey" { reading = true } }
+        let unlocking = Task { await model.unlock() }
+        var spins = 0
+        while !reading, spins < 1000 {
+            await Task.yield()
+            spins += 1
+        }
+        #expect(reading)
+        model.lock()
+        #expect(await unlocking.value == false)
+        #expect(model.locked)
+        #expect(model.dbKey == nil)
+        #expect(model.people.isEmpty)
+        #expect(model.error == nil)
+        keys.readDelay = nil
+        #expect(await model.unlock())
+        #expect(!model.locked)
+    }
+
+    /// One record that will not open hides itself, not everyone: the rest
+    /// unlock, and the one is named.
+    @Test func anUnreadableRecordHidesOnlyItself() async throws {
+        let sharer = try await onboarded()
+        let scanner = try await onboarded(name: "Henry Flower", appLock: true)
+        let person = try await scanAndSave(scanner, try signedLink(from: sharer))
+        let store = try #require(scanner.store)
+        let brokenID = Data([7, 7, 7, 7, 7, 7, 7, 7])
+        let aad = Sealer.aad(domain: Sealer.personDomain, id: brokenID)
+        let foreign = try Sealer.seal(PersonCodec.encode(person), key: SymmetricKey(size: .bits256), aad: aad)
+        store.insert(PersonRecord(personaID: brokenID, updatedAt: Date(), sealed: foreign))
+        try store.save()
+        scanner.lock()
+        scanner.error = nil
+
+        #expect(await scanner.unlock())
+        #expect(scanner.people == [person])
+        #expect(scanner.unreadablePeople == [brokenID])
+        #expect(scanner.error != nil)
+        #expect(try store.people().count == 2, "the unreadable record stays stored")
+    }
+
+    /// A database key that is gone for good leaves rows nothing can open.
+    /// Unlock says so, and they can be removed without the key, leaving the
+    /// card and personas and a working People tab.
+    @Test func aMissingDatabaseKeyCanBeLeftBehind() async throws {
+        let sharer = try await onboarded()
+        let scanner = try await onboarded(name: "Henry Flower", appLock: true)
+        try await scanAndSave(scanner, try signedLink(from: sharer))
+        let keys = try #require(scanner.keys as? MemoryKeyStore)
+        #expect(throws: AppError.self) {
+            try scanner.discardUnreadablePeople()
+        }
+        scanner.lock()
+        keys.items[KeyName.database] = nil
+
+        #expect(await scanner.unlock() == false)
+        #expect(scanner.databaseKeyMissing)
+        #expect(scanner.locked)
+        try scanner.discardUnreadablePeople()
+        #expect(!scanner.locked)
+        #expect(scanner.people.isEmpty)
+        #expect(try scanner.store?.people().isEmpty == true)
+        #expect(keys.items[KeyName.database]?.access == .database(appLock: true, includeInBackup: false))
+        #expect(!scanner.databaseKeyMissing)
+        try await scanAndSave(scanner, try signedLink(from: sharer))
+        scanner.lock()
+        #expect(await scanner.unlock())
+        #expect(scanner.people.count == 1)
+    }
+
+    // MARK: - Feeds and activities
+
+    /// The Messages extension offers what the share feed holds: a new
+    /// persona, or a first one, must be in it at once.
+    @Test func onboardingAndANewPersonaReachTheShareFeed() async throws {
+        let model = try await onboarded()
+        let directory = try #require(model.widgetDirectory)
+        #expect(ShareFeed.read(from: directory)?.cards.count == 1)
+        let work = try model.addPersona(label: "Work", alias: false)
+        let feed = try #require(ShareFeed.read(from: directory))
+        #expect(feed.cards.count == 2)
+        #expect(feed.cards.contains { $0.personaID == work.id })
+    }
+
+    /// A seed read that failed at load and succeeded at the next activation
+    /// redraws what was drawn without it: the Home Screen widget's file was
+    /// removed for want of a seed and stayed gone until the card changed.
+    @Test func aRetriedSeedReadRefreshesTheWidget() async throws {
+        let model = try await onboarded()
+        try model.setHomeWidget(true)
+        let keys = try #require(model.keys as? MemoryKeyStore)
+        let again = try relaunched(model)
+        again.widgetDirectory = model.widgetDirectory
+        let directory = try #require(again.widgetDirectory)
+        keys.failNextRead = .notAvailable
+        await again.load()
+        #expect(WidgetFeed.read(from: directory) == nil)
+        await again.activate()
+        #expect(WidgetFeed.read(from: directory) != nil)
+    }
+
+    /// A merge can replace the persona on the Lock Screen; the running
+    /// activity follows, as every other change to a card makes it.
+    @Test func mergeUpdatesTheRunningActivity() async throws {
+        AppModel.exportIterations = ExportContainer.iterationRange.lowerBound
+        let source = try await onboarded()
+        let target = try await onboarded(name: "Henry Flower")
+        let data = try await source.exportData(passphrase: "correct horse battery staple")
+        var updates = 0
+        target.onSharingActivityUpdate = { updates += 1 }
+        _ = try await target.importData(data, passphrase: "correct horse battery staple", mode: .merge)
+        #expect(updates == 1)
+    }
+
+    // MARK: - Restore
+
+    /// Everything a restore writes is committed before the store is moved
+    /// out of backups; that last step failing must not leave the phone at
+    /// onboarding, where finishing it would abandon the new key and every
+    /// row it sealed.
+    @Test func restoreSurvivesAFailedBackupExclusion() async throws {
+        AppModel.exportIterations = ExportContainer.iterationRange.lowerBound
+        let source = try await onboarded()
+        let data = try await source.exportData(passphrase: "correct horse battery staple")
+        let fresh = try AppModel.inMemory()
+        await fresh.load()
+        let store = try #require(fresh.store)
+        store.exclusionFailure = CocoaError(.fileWriteNoPermission)
+        _ = try await fresh.importData(data, passphrase: "correct horse battery staple", mode: .restore)
+        #expect(fresh.phase == .ready)
+        #expect(try fresh.identity() == source.identity())
+        #expect(!fresh.locked)
     }
 }
 

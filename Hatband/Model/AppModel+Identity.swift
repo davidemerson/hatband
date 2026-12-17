@@ -296,6 +296,7 @@ extension AppModel {
             }
             dbKey = key
             people = []
+            unreadablePeople = []
             databaseKeyMissing = false
             locked = false
         } catch {

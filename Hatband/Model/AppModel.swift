@@ -93,11 +93,17 @@ import UIKit
     /// The database key read succeeded and found nothing: the people stored
     /// here can never be opened. Settings then offers to remove them.
     var databaseKeyMissing = false
-
+    /// Records that would not open at the last unlock, by persona id. They
+    /// stay stored; everyone else is shown.
+    var unreadablePeople: [Data] = []
+    /// Advances on every `lock()`, so an unlock whose prompt was answered
+    /// after the app went to the background does not undo the lock.
+    var lockGeneration = 0
     /// Nil means the App Group container.
     var widgetDirectory: URL?
     var undoWindow: Duration = .seconds(10)
-
+    /// Test hook, nil in production: fires on every `updateSharingActivity()`.
+    @ObservationIgnored var onSharingActivityUpdate: (() -> Void)?
 
     let keys: any KeyStore
     private(set) var store: Store?
@@ -216,6 +222,7 @@ import UIKit
             return
         }
         store?.reassertProtection()
+        let hadIdentity = signingIdentity != nil
         if (phase == .ready && signingIdentity == nil) || !personaIndexKnown {
             await loadKeychainState()
         }
@@ -226,6 +233,11 @@ import UIKit
                 phase = .recovery
             }
         case .ready:
+            if !hadIdentity, signingIdentity != nil {
+                // The card, the widget and the share feed were drawn without
+                // a seed; now there is one.
+                refreshFeeds()
+            }
             await refreshSyncedIdentity()
         case .recovery:
             // iCloud Keychain can arrive minutes after a new phone is set up.
@@ -351,32 +363,51 @@ import UIKit
         let task = Task { await self.performUnlock() }
         unlocking = task
         let unlocked = await task.value
-        unlocking = nil
+        if unlocking == task {
+            unlocking = nil
+        }
         return unlocked
     }
 
+    /// A record that will not open is skipped and named in
+    /// `unreadablePeople`, not allowed to hide everyone else. A `lock()` that
+    /// lands while the prompt is up wins: nothing decrypted outlives it.
     private func performUnlock() async -> Bool {
+        let generation = lockGeneration
         do {
             guard let data = try await keys.read(KeyName.database, prompt: "Unlock the people you have scanned.") else {
+                guard generation == lockGeneration else { return false }
                 databaseKeyMissing = true
                 throw AppError.storage(String(localized: "The key that opens the people you have scanned is not on this iPhone. Restore them from an export, or remove them in Settings."))
             }
             let key = SymmetricKey(data: data)
             var loaded: [Person] = []
+            var unreadable: [Data] = []
             if let store {
                 for record in try store.people() {
-                    let aad = Sealer.aad(domain: Sealer.personDomain, id: record.personaID)
-                    let bytes = try Sealer.open(record.sealed, key: key, aad: aad)
-                    loaded.append(try PersonCodec.decode(bytes))
+                    do {
+                        let aad = Sealer.aad(domain: Sealer.personDomain, id: record.personaID)
+                        let bytes = try Sealer.open(record.sealed, key: key, aad: aad)
+                        loaded.append(try PersonCodec.decode(bytes))
+                    } catch {
+                        Log.failure("open person", error)
+                        unreadable.append(record.personaID)
+                    }
                 }
             }
+            guard generation == lockGeneration else { return false }
             databaseKeyMissing = false
             dbKey = key
             // Oldest first, so `people(matching:)` can break timestamp ties by position.
             people = loaded.sorted { ($0.updatedAt, $0.createdAt) < ($1.updatedAt, $1.createdAt) }
+            unreadablePeople = unreadable
             locked = false
+            if !unreadable.isEmpty {
+                error = .storage(String(localized: "\(unreadable.count) of the people you have scanned could not be opened. They stay stored; everyone else is here."))
+            }
             return true
         } catch {
+            guard generation == lockGeneration else { return false }
             self.error = AppError(error)
             return false
         }
@@ -390,6 +421,8 @@ import UIKit
         people = []
         undo = nil
         undoGeneration += 1
+        lockGeneration += 1
+        unlocking = nil
         locked = true
     }
 
@@ -436,6 +469,9 @@ import UIKit
         people = []
         locked = false
         phase = .ready
+        // The Messages extension offers what the share feed holds; without
+        // this it offered nothing until the first change to the card.
+        refreshFeeds()
         performDeferredOpen()
     }
 
@@ -518,6 +554,9 @@ import UIKit
         syncedIdentityConflict = nil
         changingPhonesPrompt = false
         databaseKeyMissing = false
+        unreadablePeople = []
+        lockGeneration += 1
+        unlocking = nil
         phase = .onboarding
     }
 

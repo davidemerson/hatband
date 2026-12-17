@@ -166,6 +166,8 @@ extension AppModel {
                               aliasProfile: alias ? Profile() : nil)
         personas.append(persona)
         try saveOwner()
+        // The Messages extension offers what the share feed holds.
+        refreshShareFeed()
         return persona
     }
 
