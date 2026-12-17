@@ -1,6 +1,7 @@
-/// A vCard 3.0 (RFC 2426) the way Contacts likes it: `N` and `FN`, a mobile
-/// number, an internet email, labelled URLs as `item<n>.URL` pairs, a note,
-/// an inline JPEG, and `X-HATBAND-*` lines for what the app wants back.
+/// A vCard 3.0 (RFC 2426) the way Contacts likes it: `N` and `FN`, `ORG` and
+/// `TITLE`, a mobile number, an internet email, labelled URLs as
+/// `item<n>.URL` pairs, a note, an inline JPEG, `X-PRONOUNS`, and
+/// `X-HATBAND-*` lines for what the app wants back.
 ///
 /// The RFC is defined on octets, so every scan here walks Unicode scalars,
 /// never `Character`s: a `;` or `:` followed by a combining mark is still a
@@ -39,6 +40,10 @@ public struct VCard: Sendable, Hashable {
     public var familyName: String
     public var givenName: String
     public var organization: String?
+    public var title: String?
+    /// `X-PRONOUNS`, which some readers show. 3.0 has no property for them
+    /// (RFC 9554 gives 4.0 one), so callers put them in the note as well.
+    public var pronouns: String?
     public var phone: String?
     public var email: String?
     public var links: [Link] = []
@@ -73,6 +78,7 @@ public struct VCard: Sendable, Hashable {
         lines.append("N:" + [familyName, givenName, "", "", ""].map(Self.escape).joined(separator: ";"))
         lines.append("FN:" + Self.escape(formattedName))
         if let organization { lines.append("ORG:" + Self.escape(organization)) }
+        if let title { lines.append("TITLE:" + Self.escape(title)) }
         if let phone { lines.append("TEL;TYPE=CELL:" + Self.escape(phone)) }
         if let email { lines.append("EMAIL;TYPE=INTERNET:" + Self.escape(email)) }
         for (index, link) in links.enumerated() {
@@ -84,6 +90,7 @@ public struct VCard: Sendable, Hashable {
         }
         if let note { lines.append("NOTE:" + Self.escape(note)) }
         if let photoJPEG { lines.append("PHOTO;ENCODING=b;TYPE=JPEG:" + Base64.encode(photoJPEG)) }
+        if let pronouns { lines.append("X-PRONOUNS:" + Self.escape(pronouns)) }
         for ext in extensions {
             lines.append("X-HATBAND-" + ext.name + ":" + Self.escape(ext.value))
         }
@@ -150,10 +157,10 @@ public struct VCard: Sendable, Hashable {
 
     // MARK: Parsing
 
-    /// Reads back what `text` writes: N, FN, ORG, the first TEL and EMAIL,
-    /// labelled URLs, NOTE, a base64 photo and X-HATBAND lines. Anything
-    /// else, including a `VALUE=uri` photo, is skipped. Accepts LF as well
-    /// as CRLF and unfolds continuations.
+    /// Reads back what `text` writes: N, FN, ORG, TITLE, the first TEL and
+    /// EMAIL, labelled URLs, NOTE, a base64 photo, X-PRONOUNS and X-HATBAND
+    /// lines. Anything else, including a `VALUE=uri` photo, is skipped.
+    /// Accepts LF as well as CRLF and unfolds continuations.
     public static func parseBasic(_ text: String) throws -> VCard {
         var logical: [String] = []
         for raw in text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false) {
@@ -195,6 +202,8 @@ public struct VCard: Sendable, Hashable {
                 card.givenName = parts.count > 1 ? parts[1] : ""
             case "FN": card.formattedName = unescape(value)
             case "ORG": card.organization = splitComponents(value).first
+            case "TITLE": card.title = unescape(value)
+            case "X-PRONOUNS": card.pronouns = unescape(value)
             case "TEL": if card.phone == nil { card.phone = unescape(value) }
             case "EMAIL": if card.email == nil { card.email = unescape(value) }
             case "URL": urls.append((group, unescape(value)))

@@ -53,22 +53,30 @@ nonisolated enum Links {
     }
 
     /// The vCard hatband.link builds for the same card (`cardVCard` in
-    /// `site/src/hb1.js`), plus the met line. Name, organisation, mobile
-    /// and email; each channel and url-kind custom field as a labelled link
-    /// when `URLPolicy` accepts its URI and as `Label: text` in the note
-    /// otherwise; text, email and phone custom fields and the SSH key as
-    /// note lines; a JPEG photo; `X-HATBAND-PERSONA`, `-KEY`, `-ISSUED-DAY`
-    /// and `-SEQ`. `met` leads the note and is the one thing the site lacks.
+    /// `site/src/hb1.js`), plus the met line. Name, organisation, title,
+    /// mobile and email; pronouns as `X-PRONOUNS` and a note line, for the
+    /// readers that show no `X-` property; each channel and url-kind custom
+    /// field as a labelled link when `URLPolicy` accepts its URI and as
+    /// `Label: text` in the note otherwise; text, email and phone custom
+    /// fields and the SSH key as note lines; a JPEG photo;
+    /// `X-HATBAND-PERSONA`, `-KEY`, `-ISSUED-DAY` and `-SEQ`. `met` leads the
+    /// note and is the one thing the site lacks, bar one: the site never
+    /// links an `xn--` host, where this links an honest one.
     static func vcard(for person: Person, met: String?) -> VCard {
         let card = person.card
         var vcard = VCard(formattedName: card.name ?? "")
         vcard.organization = card.company
+        vcard.title = card.title
+        vcard.pronouns = card.pronouns
         vcard.phone = card.phone
         vcard.email = card.email
         var links: [VCard.Link] = []
         var note: [String] = []
         if let met {
             note.append(met)
+        }
+        if let pronouns = card.pronouns {
+            note.append("Pronouns: " + pronouns)
         }
         func link(_ label: String, _ url: String?, _ text: String) {
             if let url, URLPolicy.verdict(for: url).isAccepted {

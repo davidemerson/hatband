@@ -149,6 +149,8 @@ export function renderCard(doc, card, env = {}) {
     h1.appendChild(glyph);
   }
   names.appendChild(h1);
+  if (card.pronouns) names.appendChild(el(doc, 'p', 'pronouns', card.pronouns));
+  if (card.title) names.appendChild(el(doc, 'p', 'role', card.title));
   if (card.company) names.appendChild(el(doc, 'p', 'company', card.company));
   header.appendChild(names);
   article.appendChild(header);

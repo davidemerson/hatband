@@ -13,7 +13,7 @@ import { invalidFile, taggedValue, throwsCode, vector } from './helpers.mjs';
  * versions while both suites passed. */
 test('every invalid vector is refused with the named error', () => {
   assert.equal(invalidFile.format, 'HB1');
-  assert.ok(invalidFile.cases.length >= 29, 'the catalogue shrank');
+  assert.ok(invalidFile.cases.length >= 31, 'the catalogue shrank');
 
   const base = hb1DecodeURL(vector(invalidFile.base).url);
   const seen = new Set();

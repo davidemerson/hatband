@@ -128,10 +128,12 @@ Three forms sit behind those three ways. The Lock Screen tier is unsigned and ca
 | 19 | key fingerprint | bytes 8 | compact tier only |
 | 20 | photo | bytes | JPEG; file and URL only |
 | 21 | seq | uint | update counter; a recipient accepts only a higher one |
-| 22 | min reader | uint | |
+| 22 | min reader | uint | lowest reader version that may show the card; this one is 1 |
 | 23 | gpg key | bytes | binary certificate; file and URL only; must hash to key 12 |
+| 24 | pronouns | text | free text; not on the Lock Screen tier |
+| 25 | title | text | title or role at the company; not on the Lock Screen tier |
 
-Readers ignore unknown keys but carry them through unchanged, so a signature over a newer card still verifies. Keys 24 and up are reserved. Every form is signed over exactly its own content. A full card is about 256 bytes; the ceiling for any form is 32 KB. Vectors live in `spec/vectors`.
+Readers ignore unknown keys but carry them through unchanged, so a signature over a newer card still verifies, and a new key never needs key 22: a 1.0 reader shows a 1.1 card without its pronouns and title and still verifies it. Key 22 is for a card an older reader would get wrong, and a reader refuses one above its own version (1) with "update Hatband". Keys 26 and up are reserved. Every form is signed over exactly its own content. A full card is about 256 bytes; the ceiling for any form is 32 KB. Vectors live in `spec/vectors`.
 
 ## Core
 
@@ -142,7 +144,7 @@ Readers ignore unknown keys but carry them through unchanged, so a signature ove
 - **QR.** An ISO 18004 encoder written for this project: segments, Reed–Solomon, every function pattern, masks scored by the reference N1–N4 rules. The URL prefix goes in a byte segment and the Base32 fragment in an alphanumeric one, at 5.5 bits per character.
 - **Interop.** `Normalize` turns pasted input into stored forms and `CanonicalURI` renders them back as links. `SSHPublicKey` reads OpenSSH lines and writes `authorized_keys`, `allowed_signers` and randomart. `VCard` builds vCard 3.0. Everything parses Unicode scalars rather than grapheme clusters, so a combining mark or joiner can neither hide a delimiter nor ride into a stored value. Hostnames follow IDNA 2008's shape.
 - **Validate.** Every scanned field passes `FieldValidator` under `Limits.qr` or `Limits.file` and comes back `ok`, `warning` or `reject`. Nothing is repaired. Rejected: controls, bidi controls, format and default-ignorable characters, values with no visible base, IP addresses in any spelling, `mailto` headers other than subject and body, and links outside https, http, mailto, tel, acct and OPENPGP4FPR. Hosts are judged label by label: a label whose every letter has an ASCII twin is a homograph and is refused naming the ASCII it imitates; a label keeping a letter no ASCII host has is an honest IDN and is only warned. That is the app. The page at hatband.link carries no confusables table, so it takes a blunter rule instead: any `xn--` host is shown exactly as written and is never a link. An honest internationalised domain is therefore not tappable there either — it still displays, and a reader can see what it says.
-- **Vectors.** `spec/vectors/cards.json` holds ten cards with their CBOR, URL, file bytes, signing bytes, keys and signatures, generated from the seed `00…1f` by `scripts/gen-vectors.sh`. Run it on Linux only; CI regenerates it there and fails on drift. `spec/vectors/invalid.json` is the other half: twenty-nine malformed maps every decoder must refuse and the error each must name, read by this package and by the site, so a reason added to one implementation and not the other fails a test rather than drifting quietly. It is hand-written and nothing generates it — malformed bytes are a specification, not a derivation.
+- **Vectors.** `spec/vectors/cards.json` holds ten cards with their CBOR, URL, file bytes, signing bytes, keys and signatures, generated from the seed `00…1f` by `scripts/gen-vectors.sh`. Run it on Linux only; CI regenerates it there and fails on drift. `spec/vectors/invalid.json` is the other half: thirty-one malformed maps every decoder must refuse and the error each must name, read by this package and by the site, so a reason added to one implementation and not the other fails a test rather than drifting quietly. It is hand-written and nothing generates it — malformed bytes are a specification, not a derivation.
 
 ## Security
 

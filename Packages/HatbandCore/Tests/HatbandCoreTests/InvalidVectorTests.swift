@@ -55,7 +55,7 @@ private func shape(_ error: CardError) -> (String, UInt64?, [Int]?, Int?) {
     let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     #expect(root["format"] as? String == "HB1")
     let cases = try #require(root["cases"] as? [[String: Any]])
-    #expect(cases.count >= 29, "the catalogue shrank")
+    #expect(cases.count >= 31, "the catalogue shrank")
 
     let baseName = try #require(root["base"] as? String)
     let cardsURL = invalidURL.deletingLastPathComponent().appendingPathComponent("cards.json")

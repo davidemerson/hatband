@@ -4,6 +4,10 @@ public struct Card: Sendable, Hashable {
     public var flags: CardFlags = []
     public var name: String?
     public var company: String?
+    /// Free text, as the owner writes them: `she/her`, `they/them`.
+    public var pronouns: String?
+    /// Title or role at `company`.
+    public var title: String?
     public var phone: String?
     public var email: String?
     public var website: Website?
@@ -103,6 +107,8 @@ extension Card {
         put(.seq, seq == 0 ? nil : .unsigned(UInt64(seq)))
         put(.minReader, minReader.map { .unsigned(UInt64($0)) })
         put(.gpgKey, gpgKey.map(CBOR.bytes))
+        put(.pronouns, pronouns.map(CBOR.text))
+        put(.title, title.map(CBOR.text))
         for (key, value) in unknown where map[key] == nil { map[key] = value }
         return .map(map)
     }
@@ -187,6 +193,8 @@ extension Card {
         seq = UInt32(try unsigned(.seq, max: UInt64(UInt32.max)) ?? 0)
         minReader = try unsigned(.minReader, max: UInt64(UInt8.max)).map(UInt8.init)
         gpgKey = try bytes(.gpgKey)
+        pronouns = try text(.pronouns)
+        title = try text(.title)
         let known = Set(FieldKey.allCases.map { CBOR.unsigned($0.rawValue) })
         unknown = map.filter { !known.contains($0.key) }
 

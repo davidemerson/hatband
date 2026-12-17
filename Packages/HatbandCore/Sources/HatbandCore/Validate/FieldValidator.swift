@@ -10,6 +10,15 @@ public enum FieldValidator {
         TextCheck.check(s, maxBytes: limits.company)
     }
 
+    /// Free text on one line, like the name: no form is imposed.
+    public static func pronouns(_ s: String, limits: Limits) -> Verdict {
+        TextCheck.check(s, maxBytes: limits.pronouns)
+    }
+
+    public static func title(_ s: String, limits: Limits) -> Verdict {
+        TextCheck.check(s, maxBytes: limits.title)
+    }
+
     public static func email(_ s: String, limits: Limits) -> Verdict {
         email(s, maxBytes: limits.email)
     }

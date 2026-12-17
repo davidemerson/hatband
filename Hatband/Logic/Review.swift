@@ -28,6 +28,8 @@ nonisolated struct CardField: Equatable, Sendable {
 nonisolated enum CardFields {
     static let name = "name"
     static let company = "company"
+    static let pronouns = "pronouns"
+    static let title = "title"
     static let phone = "phone"
     static let email = "email"
     static let website = "website"
@@ -56,10 +58,13 @@ nonisolated enum CardFields {
         id == photo || id == gpgKey
     }
 
-    /// Every present field in registry order.
+    /// Every present field in registry order, except that pronouns follow the
+    /// name and a title precedes the company, where a card reads them.
     static func present(in card: Card) -> [CardField] {
         var fields: [CardField] = []
         if let value = card.name { fields.append(CardField(id: name, label: "Name", value: value)) }
+        if let value = card.pronouns { fields.append(CardField(id: pronouns, label: "Pronouns", value: value)) }
+        if let value = card.title { fields.append(CardField(id: title, label: "Title", value: value)) }
         if let value = card.company { fields.append(CardField(id: company, label: "Company", value: value)) }
         if let value = card.phone { fields.append(CardField(id: phone, label: "Phone", value: value)) }
         if let value = card.email { fields.append(CardField(id: email, label: "Email", value: value)) }
@@ -98,6 +103,8 @@ nonisolated enum CardFields {
         out.minReader = card.minReader
         if ids.contains(name) { out.name = card.name }
         if ids.contains(company) { out.company = card.company }
+        if ids.contains(pronouns) { out.pronouns = card.pronouns }
+        if ids.contains(title) { out.title = card.title }
         if ids.contains(phone) { out.phone = card.phone }
         if ids.contains(email) { out.email = card.email }
         if ids.contains(website) { out.website = card.website }
@@ -228,6 +235,10 @@ nonisolated struct Review: Identifiable, Equatable, Sendable {
             return FieldValidator.name(card.name ?? "", limits: limits)
         case CardFields.company:
             return FieldValidator.company(card.company ?? "", limits: limits)
+        case CardFields.pronouns:
+            return FieldValidator.pronouns(card.pronouns ?? "", limits: limits)
+        case CardFields.title:
+            return FieldValidator.title(card.title ?? "", limits: limits)
         case CardFields.phone:
             return FieldValidator.phone(card.phone ?? "", limits: limits)
         case CardFields.email:

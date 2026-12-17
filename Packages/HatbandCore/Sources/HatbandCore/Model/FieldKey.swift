@@ -1,5 +1,7 @@
-/// HB1 map keys. Integer keys below 24 cost one CBOR byte; the registry is
-/// frozen once cards exist in the wild, so keys are only ever added.
+/// HB1 map keys. Integer keys below 24 cost one CBOR byte and the rest two;
+/// the registry is frozen once cards exist in the wild, so keys are only ever
+/// added. A reader older than a key carries it through untouched, so a new
+/// key never needs `minReader`.
 public enum FieldKey: UInt64, CaseIterable, Sendable {
     case flags = 0
     case name = 1
@@ -25,6 +27,8 @@ public enum FieldKey: UInt64, CaseIterable, Sendable {
     case seq = 21
     case minReader = 22
     case gpgKey = 23
+    case pronouns = 24
+    case title = 25
 
     /// Contact channels a persona may include. Everything else is structure.
     public static let channels: [FieldKey] = [

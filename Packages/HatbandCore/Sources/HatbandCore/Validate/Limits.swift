@@ -6,6 +6,9 @@ public struct Limits: Sendable {
     public var payloadBytes: Int
     public var name = 64
     public var company = 64
+    /// `she/her`, `they/them`, `ze/hir/hirs`, with room for a language's own.
+    public var pronouns = 32
+    public var title = 64
     /// RFC 5321 §4.5.3.1: a 256-octet path less its angle brackets.
     public var email = 254
     /// `+` and the fifteen digits E.164 allows.

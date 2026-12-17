@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardFromMap, checkReader, hasPunycodeLabel, HB1Error, hb1DecodeURL, hb1URL, hostOf, HB1_READER_VERSION, HB1_URL_PREFIX, isTappable } from '../src/hb1.js';
+import { cardFromMap, cardVCard, checkReader, hasPunycodeLabel, HB1Error, hb1DecodeURL, hb1URL, hostOf, HB1_READER_VERSION, HB1_URL_PREFIX, isTappable } from '../src/hb1.js';
 import { APP_STORE_URL, badgeText, channelRows, customRows, errorMessage, keyRows, linkNode, main, renderCard, renderEmpty, renderError, vcardFileName } from '../src/page.js';
 import { Document, elements, makeWindow, serialize, texts } from './dom.mjs';
 import { repeat, throwsCode, vector } from './helpers.mjs';
@@ -307,4 +307,29 @@ test('Add to contacts prefers the share sheet when it can carry a file', async (
   assert.ok(shared[0].files[0].parts[0].startsWith('BEGIN:VCARD\r\n'));
   const plain = renderCard(doc(), card, { navigator: { canShare: () => false }, File: FakeFile });
   assert.equal(links(plain).find((a) => a.textContent === 'Add to contacts').dispatch('click'), true, 'download link stands');
+});
+
+/* Keys 24 and 25. The page renders them under the name, and its vCard writes
+   TITLE, X-PRONOUNS and a note line, as `Links.vcard` does in the app. */
+test('pronouns and title: read, rendered as text, and in the vCard', () => {
+  const map = new Map([[1, 'Molly Bloom'], [2, 'Gaiety Theatre'], [16, repeat(5, 8)], [17, 2438], [24, 'she/her'], [25, 'Soprano; lead']]);
+  const card = cardFromMap(hb1DecodeURL(hb1URL(map)));
+  assert.equal(card.pronouns, 'she/her');
+  assert.equal(card.title, 'Soprano; lead');
+  const root = renderCard(doc(), card);
+  assert.equal(byClass(root, 'pronouns')[0].textContent, 'she/her');
+  assert.equal(byClass(root, 'role')[0].textContent, 'Soprano; lead');
+  const header = elements(root).find((e) => e.tagName === 'HEADER');
+  assert.deepEqual(elements(header).filter((e) => e.tagName === 'P').map((e) => e.className), ['pronouns', 'role', 'company']);
+  const vcf = cardVCard(card);
+  assert.ok(vcf.includes('\r\nORG:Gaiety Theatre\r\nTITLE:Soprano\\; lead\r\n'));
+  assert.match(vcf, /\r\nX-PRONOUNS:she\/her\r\n/);
+  assert.match(vcf, /\r\nNOTE:Pronouns: she\/her\r\n/);
+  const hostile = cardFromMap(new Map(map).set(24, '<b>x</b>').set(25, 'a‮b'));
+  assert.ok(!serialize(renderCard(doc(), hostile)).includes('<b>'));
+  const plain = cardFromMap(new Map([[16, repeat(5, 8)], [17, 2438]]));
+  assert.equal(plain.pronouns, null);
+  assert.equal(plain.title, null);
+  assert.ok(!/TITLE|PRONOUNS|NOTE/.test(cardVCard(plain)));
+  assert.equal(byClass(renderCard(doc(), plain), 'pronouns').length, 0);
 });

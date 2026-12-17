@@ -2,6 +2,8 @@
 public struct Profile: Sendable, Hashable {
     public var name: String?
     public var company: String?
+    public var pronouns: String?
+    public var title: String?
     public var phone: String?
     public var email: String?
     public var website: Website?
@@ -111,7 +113,13 @@ public enum CardBuilder {
             channels = Set(persona.lockScreenChannels.prefix(Persona.maxLockScreenChannels))
         case .fullQR, .file:
             channels = persona.isAlias ? source.presentChannels : persona.channels
-            if persona.includeCompany { card.company = source.company }
+            // Pronouns travel with the name; a title is a role at the company
+            // and goes where it goes. Neither reaches the Lock Screen tier.
+            card.pronouns = source.pronouns
+            if persona.includeCompany {
+                card.company = source.company
+                card.title = source.title
+            }
             card.custom = source.custom.filter { persona.isAlias || persona.customLabels.contains($0.label) }
             if persona.includePhoto, source.photo != nil {
                 card.flags.insert(.photoAvailable)

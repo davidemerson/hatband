@@ -434,7 +434,7 @@ export const FieldKey = Object.freeze({
   flags: 0, name: 1, company: 2, phone: 3, email: 4, website: 5, github: 6, linkedin: 7,
   mastodon: 8, signal: 9, calendly: 10, ssh: 11, gpgFingerprint: 12, custom: 13, publicKey: 14,
   signature: 15, personaID: 16, issuedDay: 17, color: 18, keyFingerprint: 19, photo: 20,
-  seq: 21, minReader: 22, gpgKey: 23,
+  seq: 21, minReader: 22, gpgKey: 23, pronouns: 24, title: 25,
 });
 
 export const CustomKind = Object.freeze({ text: 0, url: 1, email: 2, phone: 3, key: 4 });
@@ -497,6 +497,8 @@ export function cardFromMap(map) {
     alias: (raw & FLAG_ALIAS) !== 0n,
     name: text(K.name),
     company: text(K.company),
+    pronouns: text(K.pronouns),
+    title: text(K.title),
     phone: text(K.phone),
     email: text(K.email),
     website: null,
@@ -958,6 +960,7 @@ export function vcardText(v) {
   lines.push('N:' + [v.familyName || '', v.givenName || '', '', '', ''].map(vcardEscape).join(';'));
   lines.push('FN:' + vcardEscape(v.formattedName || ''));
   if (v.organization != null) lines.push('ORG:' + vcardEscape(v.organization));
+  if (v.title != null) lines.push('TITLE:' + vcardEscape(v.title));
   if (v.phone != null) lines.push('TEL;TYPE=CELL:' + vcardEscape(v.phone));
   if (v.email != null) lines.push('EMAIL;TYPE=INTERNET:' + vcardEscape(v.email));
   (v.links || []).forEach((link, i) => {
@@ -966,20 +969,26 @@ export function vcardText(v) {
   });
   if (v.note != null) lines.push('NOTE:' + vcardEscape(v.note));
   if (v.photoJPEG) lines.push('PHOTO;ENCODING=b;TYPE=JPEG:' + base64Encode(v.photoJPEG));
+  if (v.pronouns != null) lines.push('X-PRONOUNS:' + vcardEscape(v.pronouns));
   for (const ext of v.extensions || []) lines.push('X-HATBAND-' + vcardPropertyName(ext.name) + ':' + vcardEscape(ext.value));
   lines.push('END:VCARD');
   return lines.map((line) => vcardFold(line) + '\r\n').join('');
 }
 
 /** A card as Contacts should see it: the channels as labelled links where
-    the allow-list accepts the URI, everything else as text in the note. */
+    the allow-list accepts the URI, everything else as text in the note. The
+    title is `TITLE`; pronouns are `X-PRONOUNS` and the note's first line, for
+    the readers that show no `X-` property. */
 export function cardVCard(card) {
   const name = card.name || '';
   const v = { formattedName: name, ...vcardNameParts(name), links: [], extensions: [] };
   if (card.company) v.organization = card.company;
+  if (card.title) v.title = card.title;
+  if (card.pronouns) v.pronouns = card.pronouns;
   if (card.phone) v.phone = card.phone;
   if (card.email) v.email = card.email;
   const note = [];
+  if (card.pronouns) note.push(`Pronouns: ${card.pronouns}`);
   const link = (label, url, text) => {
     if (url && isVCardLink(url)) v.links.push({ label, url });
     else note.push(`${label}: ${text}`);
