@@ -264,13 +264,18 @@ test('vCard for the maximal vector: http website, Signal, GPG, custom fields sor
   const unfolded = physicalLines(cardVCard(card).replace(/\r\n /g, ''));
   const signal = 'https://signal.me/#eu/' + Buffer.from(card.signal.username).toString('base64url');
   const ssh = sshDisplay(card.ssh);
+  // The generator gives this vector pronouns and a title from 1.1; they lead
+  // the note and add TITLE and X-PRONOUNS, and the rest is unchanged.
+  const pronouns = card.pronouns ? `Pronouns: ${card.pronouns}\\n` : '';
+  if (card.title) assert.ok(unfolded.includes('TITLE:' + card.title));
+  if (card.pronouns) assert.ok(unfolded.includes('X-PRONOUNS:' + card.pronouns));
   for (const expected of [
     'item1.URL:http://example.org/~bloom', 'item1.X-ABLabel:Website',
     'item5.URL:' + signal, 'item5.X-ABLabel:Signal',
     'item6.URL:https://calendly.com/bloom/coffee',
     'item7.URL:OPENPGP4FPR:A0A1A2A3A4A5A6A7A8A9AAABACADAEAFB0B1B2B3', 'item7.X-ABLabel:GPG',
     'item8.URL:https://matrix.to/#/@bloom:example.ie', 'item8.X-ABLabel:Matrix',
-    "NOTE:Pub: Davy Byrne's\\nFax: +35318000000\\n" + ssh,
+    "NOTE:" + pronouns + "Pub: Davy Byrne's\\nFax: +35318000000\\n" + ssh,
     'X-HATBAND-PERSONA:0202020202020202', 'X-HATBAND-SEQ:7',
   ]) assert.ok(unfolded.includes(expected), expected);
   assert.ok(lines.every((l) => utf8(l).length <= 75));
@@ -286,5 +291,6 @@ test('vCard for a photo card embeds the JPEG; a hostile custom URL goes to the n
   const unfolded = physicalLines(cardVCard(card).replace(/\r\n /g, ''));
   assert.ok(unfolded.some((l) => l === 'item8.URL:https://example.com/x'));
   assert.ok(!unfolded.some((l) => l.includes('URL:javascript')));
-  assert.ok(unfolded.some((l) => l.startsWith('NOTE:Evil: javascript:alert(1)\\n')));
+  const pronouns = card.pronouns ? `Pronouns: ${card.pronouns}\\n` : '';
+  assert.ok(unfolded.some((l) => l.startsWith('NOTE:' + pronouns + 'Evil: javascript:alert(1)\\n')));
 });

@@ -36,9 +36,20 @@ jobs:
           magick -version || convert -version
       - run: swift test --package-path Packages/HatbandCore
       - name: vectors are current
+        id: vectors
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           ./scripts/gen-vectors.sh && git diff --exit-code -- spec/vectors
+      # The fix for a drift is this run's copy: a Mac cannot make it, since
+      # CryptoKit randomises Ed25519 signatures. Only when the diff failed, not
+      # when an earlier step did and the file is still the old one.
+      - name: the regenerated vectors, to commit
+        if: failure() && steps.vectors.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spec-vectors
+          path: spec/vectors/
+          if-no-files-found: error
   macos:
     runs-on: xcode-27    # see ios.yml
     timeout-minutes: 30

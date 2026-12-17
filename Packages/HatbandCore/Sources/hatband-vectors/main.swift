@@ -48,6 +48,8 @@ maximal.custom = [
 maximal.website = Website(address: "example.org/~bloom", insecure: true)
 maximal.seq = 7
 maximal.minReader = 1
+maximal.pronouns = "he/him"
+maximal.title = "Advertisement canvasser"
 
 var compact = Card(personaID: id(1), issuedDay: issuedDay)
 compact.flags.insert(.compact)
@@ -86,7 +88,7 @@ let vectors: [Vector] = [
     Vector(name: "compact-name-only", description: "Lock Screen tier as built by default: name, key fingerprint, colour, seq. Unsigned.", card: compact, keyIndex: nil),
     Vector(name: "compact-two-channels", description: "Lock Screen tier with the two optional channels.", card: compactChannels, keyIndex: nil),
     Vector(name: "typical-signed", description: "A signed full card with the common channels.", card: typical, keyIndex: 1),
-    Vector(name: "maximal-qr-signed", description: "Every channel, custom fields, http website, signed; the largest card meant for a QR.", card: maximal, keyIndex: 2),
+    Vector(name: "maximal-qr-signed", description: "Every channel, custom fields, pronouns and title, http website, signed; the largest card meant for a QR.", card: maximal, keyIndex: 2),
     Vector(name: "file-with-photo-and-key", description: "File/URL form carrying a photo and a GPG key; never a QR.", card: file, keyIndex: 3),
     Vector(name: "alias-signed", description: "An alias persona (Henry Flower).", card: alias, keyIndex: 4),
     Vector(name: "unicode-nfc", description: "Precomposed accents, CJK and an emoji ZWJ sequence; bytes are stored as given.", card: nfc, keyIndex: 5),
