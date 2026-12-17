@@ -26,7 +26,7 @@ import SwiftUI
                         Text("8 hours").tag(480)
                     }
                     // Segmented does not reflow; at large text the durations clip.
-            .pickerStyle(.inline)
+                    .pickerStyle(.inline)
                 }
                 Section {
                     Toggle("Show my name", isOn: $showName)
