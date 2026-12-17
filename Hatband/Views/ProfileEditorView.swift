@@ -35,7 +35,6 @@ import UIKit
     /// it: a checkmark can never outlive the value it was about.
     @State private var verified: [String: String] = [:]
     @State private var checking: String?
-    @State private var copied: [String: String] = [:]
 
     init() {
         alias = nil
@@ -260,18 +259,11 @@ import UIKit
     /// be asked, a button that names the host before it is contacted.
     @ViewBuilder private func previewRow(key: String, preview: String, text: String) -> some View {
         HStack(spacing: 6) {
-            Button {
-                Pasteboard.copy(preview)
-                copied[key] = preview
-                // Reverts, because the clipboard clears itself after a minute
-                // and a label reading "Copied" outlives what it copied.
-                Task {
-                    try? await Task.sleep(for: .seconds(1.6))
-                    if copied[key] == preview { copied[key] = nil }
-                }
-            } label: {
+            CopyButton(text: preview,
+                       label: ProfileEditorView.previewLabel(preview, verified: verified[key] == preview, copied: false),
+                       copiedLabel: ProfileEditorView.previewLabel(preview, verified: false, copied: true)) { copied in
                 HStack(spacing: 4) {
-                    Text(copied[key] == preview ? "Copied" : preview)
+                    (copied ? Text("Copied") : Text(preview))
                         .font(.footnote)
                         .foregroundStyle(Theme.tertiary)
                         .lineLimit(1)
@@ -283,9 +275,6 @@ import UIKit
                     }
                 }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(ProfileEditorView.previewLabel(
-                preview, verified: verified[key] == preview, copied: copied[key] == preview))
             Spacer(minLength: 8)
             if let target = ProfileDraft.checkTarget(key: key, text: text), verified[key] != preview {
                 if checking == key {

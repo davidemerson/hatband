@@ -175,13 +175,17 @@ import SwiftUI
     let text: String
     /// The label a reader hears, and sees when the button carries a title.
     let label: String
+    /// What a reader hears for a moment after the copy.
+    let copiedLabel: String
     private let content: (_ copied: Bool) -> Content
     @State private var copied = false
 
     /// A button whose face is `content`, told whether a copy just happened.
-    init(text: String, label: String, @ViewBuilder content: @escaping (_ copied: Bool) -> Content) {
+    init(text: String, label: String, copiedLabel: String = String(localized: "Copied"),
+         @ViewBuilder content: @escaping (_ copied: Bool) -> Content) {
         self.text = text
         self.label = label
+        self.copiedLabel = copiedLabel
         self.content = content
     }
 
@@ -198,7 +202,7 @@ import SwiftUI
         }
         .buttonStyle(.borderless)
         .sensoryFeedback(.success, trigger: copied) { _, now in now }
-        .accessibilityLabel(copied ? "Copied" : label)
+        .accessibilityLabel(copied ? copiedLabel : label)
     }
 }
 
