@@ -19,7 +19,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: JKXH9239G4
     GENERATE_INFOPLIST_FILE: "NO"
-    MARKETING_VERSION: 1.0.1
+    MARKETING_VERSION: 1.1.0
     # A placeholder for local builds only: release.yml passes the real build
     # number on the command line, the commit count raised above App Store
     # Connect's highest. Nothing reads this value on the way to the store.
