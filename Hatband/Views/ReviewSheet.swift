@@ -1,18 +1,18 @@
+import Accessibility
 import HatbandCore
 import SwiftUI
 
 /// What a received card says, before anything is saved: each field with
 /// its warning and a switch, what was left out, the outcome against People,
 /// and the meeting: a coarse location, a place, a note, tags.
+/// Location is asked for once, when Save is tapped with it on, never before.
 @MainActor struct ReviewSheet: View {
     let review: Review
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var items: [Review.Item]
     @State private var useLocation: Bool
-    @State private var fix: Fix?
     @State private var locating = false
-    @State private var wantsAnotherFix = false
     /// Read once when the sheet appears: a refusal cannot change while it is up
     /// without the app going to the background and back.
     @State private var refused = false
@@ -82,9 +82,6 @@ import SwiftUI
         // A swipe down would take the typed place, note and tags with it.
         .interactiveDismissDisabled(hasEdits)
         .onAppear { refused = Location.isRefused }
-        .task(id: useLocation) {
-            await locate()
-        }
     }
 
     // MARK: - Sections
@@ -276,33 +273,18 @@ import SwiftUI
     }
 
     private var locationText: String {
-        guard useLocation else { return "Note where you met" }
-        if refused { return "Location is off for Hatband" }
+        guard useLocation else { return String(localized: "Note where you met") }
+        if refused { return String(localized: "Location is off for Hatband") }
         if locating {
-            return "Finding a rough location…"
+            return String(localized: "Finding a rough location…")
         }
-        guard let fix else { return "No location found" }
-        return "Near " + ReviewSheet.coordinateText(fix)
+        return String(localized: "Roughly where you are, when you save")
     }
 
-    /// Toggling off and on again during the twenty-second window used to be
-    /// dropped: the second call saw `locating` and returned, and when the first
-    /// finished with nothing there was no further attempt for the life of the
-    /// sheet. A request made mid-flight is honoured after it instead.
-    private func locate() async {
-        guard useLocation, fix == nil else { return }
-        if locating {
-            wantsAnotherFix = true
-            return
-        }
-        repeat {
-            wantsAnotherFix = false
-            locating = true
-            fix = await Location.coarseFix()
-            locating = false
-        } while wantsAnotherFix && useLocation && fix == nil
-    }
-
+    /// The fix is asked for here and only here: the README and the location
+    /// prompt both say Hatband notes where you were when you save, and a
+    /// sheet that located itself on appearing had already asked before the
+    /// reader decided anything, a card they then cancelled included.
     private func save() {
         guard !saving else { return }
         saving = true
@@ -311,20 +293,37 @@ import SwiftUI
         var accepted = review
         accepted.items = items
         accepted.updateCard = updateCard
-        let chosenFix = useLocation ? fix : nil
+        let wantsFix = useLocation
         let place = label.trimmingCharacters(in: .whitespacesAndNewlines)
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let chosenTags = tags
         let trustNewKey = acceptNewKey
+        let locate = ReviewSheet.meetingFix
         Task {
+            locating = wantsFix
+            if wantsFix {
+                AccessibilityNotification.Announcement(String(localized: "Finding a rough location")).post()
+            }
+            let fix = await ReviewSheet.fixForSave(useLocation: wantsFix, locate: locate)
+            locating = false
             do {
-                try await model.save(accepted, fix: chosenFix, label: place, note: text, tags: chosenTags,
+                try await model.save(accepted, fix: fix, label: place, note: text, tags: chosenTags,
                                      acceptNewKey: trustNewKey)
             } catch {
                 model.error = AppError(error)
             }
             saving = false
         }
+    }
+
+    /// Where the sheet gets its one coarse fix. A test swaps in a counter to
+    /// see when the sheet asks.
+    static var meetingFix: @MainActor () async -> Fix? = { await Location.coarseFix() }
+
+    /// One fix when the reader chose to note the place, none otherwise.
+    nonisolated static func fixForSave(useLocation: Bool, locate: @MainActor () async -> Fix?) async -> Fix? {
+        guard useLocation else { return nil }
+        return await locate()
     }
 
     // MARK: - Formatting
