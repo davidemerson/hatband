@@ -80,7 +80,7 @@ import SwiftUI
             HStack {
                 Text("Issued")
                 Spacer()
-                Text(ReviewSheet.issuedText(review.card.issuedDay))
+                Text(CivilDay.text(review.card.issuedDay))
                     .font(Theme.mono)
                     .foregroundStyle(Theme.tertiary)
             }
@@ -115,8 +115,8 @@ import SwiftUI
                     Text("Add meeting only").tag(false)
                 }
                 // Not segmented: it does not reflow, and at accessibility sizes a
-            // choice about overwriting someone's stored card became "Upda…".
-            .pickerStyle(.inline)
+                // choice about overwriting someone's stored card became "Upda…".
+                .pickerStyle(.inline)
                 .labelsHidden()
                 if !updateCard {
                     Text("The card you have stays as it is; only this meeting is added.")
@@ -142,9 +142,9 @@ import SwiftUI
                         Text(item.value)
                             .font(ReviewSheet.isMono(item.id) ? Theme.mono : .body)
                             // The mono values are keys and fingerprints, which is what
-                    // this sheet exists to have you approve; three lines of an
-                    // SSH key at large text is fifteen characters.
-                    .lineLimit(ReviewSheet.isMono(item.id) ? nil : 3)
+                            // this sheet exists to have you approve; three lines of an
+                            // SSH key at large text is fifteen characters.
+                            .lineLimit(ReviewSheet.isMono(item.id) ? nil : 3)
                         if case .warning(let warning) = item.verdict {
                             Text(warning)
                                 .font(.caption)
@@ -187,36 +187,7 @@ import SwiftUI
 
     private var tagsSection: some View {
         Section("Tags") {
-            ForEach(tags, id: \.self) { tag in
-                HStack {
-                    Text(tag)
-                    Spacer()
-                    Button {
-                        tags.removeAll { $0 == tag }
-                    } label: {
-                        Image(systemName: "xmark.circle")
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Remove \(tag)")
-                }
-            }
-            TextField("Add a tag", text: $tagText)
-                .onSubmit {
-                    addTag()
-                }
-            let suggestions = model.tagNames.filter { !tags.contains($0) }
-            if !suggestions.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        ForEach(suggestions, id: \.self) { name in
-                            Button("+ " + name) {
-                                tags.append(name)
-                            }
-                            .buttonStyle(.bordered)
-                        }
-                    }
-                }
-            }
+            TagEditor(tags: $tags, text: $tagText, suggestions: model.tagNames)
         }
     }
 
@@ -289,17 +260,11 @@ import SwiftUI
         } while wantsAnotherFix && useLocation && fix == nil
     }
 
-    private func addTag() {
-        let trimmed = tagText.trimmingCharacters(in: .whitespacesAndNewlines)
-        tagText = ""
-        guard !trimmed.isEmpty, !tags.contains(trimmed) else { return }
-        tags.append(trimmed)
-    }
-
     private func save() {
         guard !saving else { return }
         saving = true
-        addTag()
+        tags = TagEditor.adding(tagText, to: tags)
+        tagText = ""
         var accepted = review
         accepted.items = items
         accepted.updateCard = updateCard
@@ -333,21 +298,11 @@ import SwiftUI
         return false
     }
 
-    /// `Day.civil` as yyyy-mm-dd.
-    nonisolated static func issuedText(_ issuedDay: UInt32) -> String {
-        let day = Day.civil(Int(issuedDay))
-        return "\(day.year)-\(twoDigits(day.month))-\(twoDigits(day.day))"
-    }
-
     /// Hundredths of a degree and a kilometre radius.
     nonisolated static func coordinateText(_ fix: Fix) -> String {
         let latitude = Double(fix.latitudeHundredths) / 100
         let longitude = Double(fix.longitudeHundredths) / 100
         let kilometres = max(1, (fix.accuracyMetres + 500) / 1000)
         return "\(latitude), \(longitude) (±\(kilometres) km)"
-    }
-
-    private nonisolated static func twoDigits(_ value: Int) -> String {
-        value < 10 ? "0\(value)" : "\(value)"
     }
 }

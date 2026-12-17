@@ -69,7 +69,7 @@ import SwiftUI
             }
             Section("Envelope") {
                 row("Persona id", Hex.string(card.personaID), mono: true)
-                row("Issued", InspectorView.civil(card.issuedDay), mono: true)
+                row("Issued", CivilDay.text(card.issuedDay), mono: true)
                 row("Sequence", String(card.seq))
                 row("Colour", Palette.color(at: card.color).name)
                 if card.flags.contains(.alias) {
@@ -112,13 +112,5 @@ import SwiftUI
                 Text(value)
             }
         }
-    }
-
-    /// `issuedDay` as `yyyy-mm-dd`.
-    static func civil(_ day: UInt32) -> String {
-        let date = Day.civil(Int(day))
-        let month = date.month < 10 ? "0\(date.month)" : "\(date.month)"
-        let dayText = date.day < 10 ? "0\(date.day)" : "\(date.day)"
-        return "\(date.year)-\(month)-\(dayText)"
     }
 }

@@ -171,13 +171,19 @@ import SwiftUI
 /// somewhere else. The clipboard clears itself after a minute; that is said
 /// once in a footer near the button rather than on the button, which would
 /// be a sentence you read a hundred times.
-@MainActor struct CopyButton: View {
+@MainActor struct CopyButton<Content: View>: View {
     let text: String
     /// The label a reader hears, and sees when the button carries a title.
     let label: String
-    /// Nil for the icon-only form used beside a row.
-    var title: String?
+    private let content: (_ copied: Bool) -> Content
     @State private var copied = false
+
+    /// A button whose face is `content`, told whether a copy just happened.
+    init(text: String, label: String, @ViewBuilder content: @escaping (_ copied: Bool) -> Content) {
+        self.text = text
+        self.label = label
+        self.content = content
+    }
 
     var body: some View {
         Button {
@@ -188,15 +194,107 @@ import SwiftUI
                 copied = false
             }
         } label: {
-            if let title {
-                Text(copied ? "Copied" : title)
-            } else {
-                Image(systemName: copied ? "checkmark" : "doc.on.doc")
-            }
+            content(copied)
         }
         .buttonStyle(.borderless)
         .sensoryFeedback(.success, trigger: copied) { _, now in now }
         .accessibilityLabel(copied ? "Copied" : label)
+    }
+}
+
+extension CopyButton where Content == CopyButtonFace {
+    /// `title` nil gives the icon-only form used beside a row.
+    init(text: String, label: String, title: String? = nil) {
+        self.init(text: text, label: label) { copied in
+            CopyButtonFace(title: title, copied: copied)
+        }
+    }
+}
+
+/// The standard face: a title that reads "Copied" for a moment, or an icon
+/// that turns into a tick.
+@MainActor struct CopyButtonFace: View {
+    let title: String?
+    let copied: Bool
+
+    var body: some View {
+        if let title {
+            Text(copied ? "Copied" : title)
+        } else {
+            Image(systemName: copied ? "checkmark" : "doc.on.doc")
+        }
+    }
+}
+
+/// Tags as rows, each with a remove button, then a field that adds one and,
+/// when given, the tags already in use as one-tap suggestions. The typed
+/// text belongs to the caller, so a Save can take a tag that was typed but
+/// never submitted.
+@MainActor struct TagEditor: View {
+    @Binding var tags: [String]
+    @Binding var text: String
+    var suggestions: [String] = []
+    /// Called after every change to `tags`.
+    var onChange: () -> Void = {}
+
+    var body: some View {
+        ForEach(tags, id: \.self) { tag in
+            HStack {
+                Text(tag)
+                Spacer()
+                Button {
+                    tags.removeAll { $0 == tag }
+                    onChange()
+                } label: {
+                    Image(systemName: "xmark.circle")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Remove \(tag)")
+            }
+        }
+        TextField("Add a tag", text: $text)
+            .onSubmit {
+                let next = TagEditor.adding(text, to: tags)
+                text = ""
+                if next != tags {
+                    tags = next
+                    onChange()
+                }
+            }
+        let offered = suggestions.filter { !tags.contains($0) }
+        if !offered.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ForEach(offered, id: \.self) { name in
+                        Button("+ " + name) {
+                            tags.append(name)
+                            onChange()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+            }
+        }
+    }
+
+    /// `tags` with the typed text trimmed and appended, unless it is empty
+    /// or already there.
+    nonisolated static func adding(_ text: String, to tags: [String]) -> [String] {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !tags.contains(trimmed) else { return tags }
+        return tags + [trimmed]
+    }
+}
+
+/// A card's `issuedDay` as yyyy-mm-dd.
+nonisolated enum CivilDay {
+    static func text(_ issuedDay: UInt32) -> String {
+        let day = Day.civil(Int(issuedDay))
+        return "\(day.year)-\(twoDigits(day.month))-\(twoDigits(day.day))"
+    }
+
+    private static func twoDigits(_ value: Int) -> String {
+        value < 10 ? "0\(value)" : "\(value)"
     }
 }
 

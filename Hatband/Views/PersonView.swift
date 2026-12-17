@@ -176,7 +176,7 @@ import UIKit
                     Text(trustText)
                         .font(Theme.mono)
                         .foregroundStyle(trustIsWarning ? Theme.danger : Theme.tertiary)
-                    Text("Card issued " + ReviewSheet.issuedText(card.issuedDay))
+                    Text("Card issued " + CivilDay.text(card.issuedDay))
                         .font(Theme.mono)
                         .foregroundStyle(Theme.tertiary)
                 }
@@ -365,28 +365,9 @@ import UIKit
                 .onSubmit {
                     commit()
                 }
-            ForEach(edited.tags, id: \.self) { tag in
-                HStack {
-                    Text(tag)
-                    Spacer()
-                    Button {
-                        edited.tags.removeAll { $0 == tag }
-                        commit()
-                    } label: {
-                        Image(systemName: "xmark.circle")
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Remove \(tag)")
-                }
+            TagEditor(tags: $edited.tags, text: $newTag) {
+                commit()
             }
-            TextField("Add a tag", text: $newTag)
-                .onSubmit {
-                    let trimmed = newTag.trimmingCharacters(in: .whitespacesAndNewlines)
-                    newTag = ""
-                    guard !trimmed.isEmpty, !edited.tags.contains(trimmed) else { return }
-                    edited.tags.append(trimmed)
-                    commit()
-                }
         }
     }
 
