@@ -117,7 +117,11 @@ targets:
     # silently dropped and the upload is rejected.
     type: app-extension.messages
     platform: iOS
-    sources: [HatbandMessages, Shared]
+    # Not Shared/Intents: those are the controls' intents, compiled into the
+    # app and the widget extension because a control names its intent by type.
+    sources:
+      - HatbandMessages
+      - { path: Shared, excludes: ["Intents/**"] }
     dependencies:
       - package: HatbandCore
     settings:

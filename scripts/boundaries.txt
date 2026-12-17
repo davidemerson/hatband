@@ -11,7 +11,7 @@ UIScreen|\.brightness	Hatband/Platform/Screen.swift
 CLLocation	Hatband/Platform/Location.swift Hatband/Views/WhereView.swift
 import MapKit	Hatband/Views/WhereView.swift
 containerURL\(forSecurityApplicationGroupIdentifier	Shared/WidgetFeed.swift
-Activity<|import ActivityKit	Hatband/Model/AppModel+Sharing.swift Shared/ HatbandWidgets/
+Activity<|import ActivityKit|LiveActivityIntent	Hatband/Model/AppModel+Sharing.swift Shared/ HatbandWidgets/
 openURL|UIApplication\.shared\.open	Hatband/Views/PersonView.swift Hatband/Views/AboutView.swift
 CNContactStore\(	Hatband/Views/UnknownContactView.swift
 UserDefaults|@AppStorage|@SceneStorage|modificationDate|creationDate|attributesOfItem	-

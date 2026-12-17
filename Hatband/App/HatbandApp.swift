@@ -5,8 +5,16 @@ import SwiftUI
 /// touches the store: that opens inside `AppModel.load()`.
 @main
 struct HatbandApp: App {
-    @State private var model = AppModel.live()
+    @State private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
+
+    /// The intents are connected here, before anything else runs: an intent
+    /// that launches the app, in the foreground or not, runs after this.
+    init() {
+        let model = AppModel.live()
+        _model = State(initialValue: model)
+        IntentTarget.install(model)
+    }
 
     var body: some Scene {
         WindowGroup {
