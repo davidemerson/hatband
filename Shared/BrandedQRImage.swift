@@ -135,7 +135,10 @@ nonisolated enum BrandedQRImage {
     }
 }
 
-private extension CGRect {
+// Shared/ is compiled into the app, which is MainActor by default, and into
+// the extensions. Said here, the helper is callable from the nonisolated
+// renderer above in every one of them.
+nonisolated private extension CGRect {
     init(origin: CGPoint, width: CGFloat, height: CGFloat) {
         self.init(origin: origin, size: CGSize(width: width, height: height))
     }

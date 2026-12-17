@@ -11,6 +11,9 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
+    # Every target, every configuration. A warning nobody is made to read
+    # is one nobody reads.
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: "YES"
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     TARGETED_DEVICE_FAMILY: "1"
     CODE_SIGN_STYLE: Automatic
@@ -93,6 +96,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: link.hatband.ios.widgets
         TARGETED_DEVICE_FAMILY: "1"  # see the app target
         SKIP_INSTALL: "YES"
+        # The same isolation as the app, because Shared/ is compiled into
+        # both: a file must not mean one thing in one target and another here.
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: "YES"
     info:
       path: HatbandWidgets/Info.plist
       properties:
@@ -119,6 +126,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: iMessage App Icon
         TARGETED_DEVICE_FAMILY: "1"  # see the app target
         SKIP_INSTALL: "YES"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor  # see HatbandWidgets
+        SWIFT_APPROACHABLE_CONCURRENCY: "YES"
     info:
       path: HatbandMessages/Info.plist
       properties:
