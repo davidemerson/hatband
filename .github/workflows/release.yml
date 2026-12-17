@@ -143,6 +143,23 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" HATBAND_COMMIT=${GITHUB_SHA::7} \
             -skipPackagePluginValidation 2>&1 \
             | grep -E --line-buffered 'error:|✘|✔ Test run|Expectation failed|\*\* TEST' | cut -c1-400
+      # Automatic signing on a fresh runner makes a new Apple Development
+      # certificate every run, and nothing revoked them: on 2026-12-17 the
+      # account reached its limit and the archive failed with "Choose a
+      # certificate to revoke". A runner's certificate is useless once the
+      # runner is gone, so the ones the API made are revoked before archiving.
+      # A development certificate signs only development builds, so revoking
+      # one never touches the App Store app or TestFlight.
+      - name: development certificates
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          certs=$(scripts/asc.sh GET "/v1/certificates?filter[certificateType]=DEVELOPMENT,IOS_DEVELOPMENT&limit=200&fields[certificates]=name,displayName,certificateType,expirationDate")
+          printf '%s\n' "$certs" | jq -r '.data[] | "\(.attributes.certificateType)  \(.attributes.displayName // "-")  \(.attributes.name // "-")  expires \(.attributes.expirationDate // "-")"'
+          for id in $(printf '%s\n' "$certs" | jq -r '.data[] | select(((.attributes.displayName // "") + " " + (.attributes.name // "")) | test("Created via API")) | .id'); do
+            echo "revoke $id: HTTP $(scripts/asc.sh -i DELETE "/v1/certificates/$id" | head -1)"
+          done
       - name: archive
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
