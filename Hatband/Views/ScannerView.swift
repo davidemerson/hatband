@@ -8,14 +8,18 @@ import VisionKit
 /// `onScan` decides whether a payload ends the scan: a QR that is not a
 /// Hatband card leaves the camera up, so pointing it at a poster or a
 /// Wi-Fi code is not a dead end. An unavailable camera is reported once.
+/// `control` takes a still from the running camera, for a paper card.
 @MainActor struct ScannerView: UIViewControllerRepresentable {
     /// True when the payload is a card and the scan is over.
     let onScan: (String) -> Bool
     let onUnavailable: (any Error) -> Void
+    let control: ScannerControl?
 
-    init(onScan: @escaping (String) -> Bool, onUnavailable: @escaping (any Error) -> Void) {
+    init(onScan: @escaping (String) -> Bool, onUnavailable: @escaping (any Error) -> Void,
+         control: ScannerControl? = nil) {
         self.onScan = onScan
         self.onUnavailable = onUnavailable
+        self.control = control
     }
 
     func makeUIViewController(context: Context) -> ScannerHost {
@@ -30,6 +34,7 @@ import VisionKit
         let coordinator = context.coordinator
         scanner.delegate = coordinator
         coordinator.scanner = scanner
+        control?.scanner = scanner
         let host = ScannerHost(child: scanner)
         host.onAppear = { [weak coordinator, weak scanner] in
             guard let coordinator, let scanner else { return }
@@ -96,6 +101,24 @@ import VisionKit
                          becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable) {
             report(error)
         }
+    }
+}
+
+/// The running scanner, for the one thing the sheet asks of it directly:
+/// a still of what the camera sees. The image is returned in memory and
+/// never written anywhere; the caller reads it and lets it go.
+@MainActor final class ScannerControl {
+    weak var scanner: DataScannerViewController?
+
+    init() {}
+
+    nonisolated enum CaptureError: Error {
+        case notRunning
+    }
+
+    func capturePhoto() async throws -> UIImage {
+        guard let scanner, scanner.isScanning else { throw CaptureError.notRunning }
+        return try await scanner.capturePhoto()
     }
 }
 
