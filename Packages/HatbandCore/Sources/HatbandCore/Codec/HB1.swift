@@ -17,6 +17,13 @@ public enum HB1 {
         case tooLarge(Int)
     }
 
+    /// The `minReader` (key 22) this reader satisfies. A card asking for more
+    /// decodes, so a scanner still knows it found a Hatband card, and is then
+    /// refused where it would be reviewed: `Card.needsNewerReader`. Raised only
+    /// when a card can carry something an older reader would get wrong; a new
+    /// key alone never needs it, since readers carry unknown keys through.
+    public static let readerVersion: UInt8 = 1
+
     /// Hard ceiling on any form, in CBOR bytes. Tiers are checked elsewhere.
     public static let maxBytes = 32_768
 

@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardFromMap, hasPunycodeLabel, hb1DecodeURL, hb1URL, hostOf, HB1_URL_PREFIX, isTappable } from '../src/hb1.js';
+import { cardFromMap, checkReader, hasPunycodeLabel, HB1Error, hb1DecodeURL, hb1URL, hostOf, HB1_READER_VERSION, HB1_URL_PREFIX, isTappable } from '../src/hb1.js';
 import { APP_STORE_URL, badgeText, channelRows, customRows, errorMessage, keyRows, linkNode, main, renderCard, renderEmpty, renderError, vcardFileName } from '../src/page.js';
 import { Document, elements, makeWindow, serialize, texts } from './dom.mjs';
-import { repeat, vector } from './helpers.mjs';
+import { repeat, throwsCode, vector } from './helpers.mjs';
 
 const doc = () => new Document();
 const links = (root) => elements(root).filter((e) => e.tagName === 'A');
@@ -228,6 +228,28 @@ test('error and empty states never echo the fragment', async () => {
   assert.equal(store.getAttribute('rel'), 'noreferrer noopener');
   const { root: onlyHash } = await run({ hash: '#' });
   assert.ok(onlyHash.textContent.startsWith('No fixed abode.'));
+});
+
+/* Key 22, enforced as the app enforces it: the card is well formed, so it is
+   not "not a Hatband card"; it is for a newer reader, and the page says so
+   instead of rendering what it may misread. */
+test('a card made for a newer reader is refused by name, and an equal one is not', async () => {
+  assert.equal(HB1_READER_VERSION, 1);
+  const base = new Map([[1, 'Leopold Bloom'], [16, repeat(9, 8)], [17, 2438]]);
+  for (const floor of [2, 255]) {
+    const map = new Map(base).set(22, floor);
+    throwsCode(() => checkReader(cardFromMap(map)), HB1Error, 'newerReader', { minReader: floor });
+    const { root } = await run({ hash: '#' + hb1URL(map).split('#')[1] });
+    assert.equal(root.textContent, 'This card was made by a newer Hatband than this page reads. Update Hatband and open it there.');
+    assert.ok(!root.textContent.includes('Bloom'));
+  }
+  for (const floor of [0, 1]) {
+    const map = new Map(base).set(22, floor);
+    assert.equal(checkReader(cardFromMap(map)).minReader, floor);
+    const { root } = await run({ hash: '#' + hb1URL(map).split('#')[1] });
+    assert.ok(root.textContent.includes('Leopold Bloom'), `minReader ${floor}`);
+  }
+  assert.equal(checkReader(cardFromMap(base)).minReader, null);
 });
 
 test('main: verifies, fingerprints and renders from location.hash', async () => {

@@ -571,6 +571,18 @@ export function cardFromMap(map) {
   return card;
 }
 
+/** The `minReader` (key 22) this page satisfies; `HB1.readerVersion` in the app. */
+export const HB1_READER_VERSION = 1;
+
+/** Throws `newerReader` for a card made for a newer reader. Separate from
+    `cardFromMap`, as in the app: the card is well formed, only not for us. */
+export function checkReader(card) {
+  if (card.minReader !== null && card.minReader > HB1_READER_VERSION) {
+    throw new HB1Error('newerReader', 'newer reader', { minReader: card.minReader });
+  }
+  return card;
+}
+
 export function isSigned(card) {
   return card.publicKey !== null && card.signature !== null;
 }

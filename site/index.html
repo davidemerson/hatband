@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lvGeO1rU4ZlrQj1M8AGA+84n7xBo6wEKwI3C/vwE2Es='; style-src 'sha256-ofaKv25aBHRzKqMltAH9r1mVSnKMrZQLoHnlfxHzG5k='; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NyEDrHSwJ+Jv7pUw89Zb2QnAA9lzgBdfqd7gNbSsHow='; style-src 'sha256-ofaKv25aBHRzKqMltAH9r1mVSnKMrZQLoHnlfxHzG5k='; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -700,6 +700,18 @@ function cardFromMap(map) {
   const minReader = unsigned(K.minReader, UINT8_MAX);
   card.minReader = minReader === null ? null : Number(minReader);
   card.gpgKey = bytes(K.gpgKey);
+  return card;
+}
+
+/** The `minReader` (key 22) this page satisfies; `HB1.readerVersion` in the app. */
+const HB1_READER_VERSION = 1;
+
+/** Throws `newerReader` for a card made for a newer reader. Separate from
+    `cardFromMap`, as in the app: the card is well formed, only not for us. */
+function checkReader(card) {
+  if (card.minReader !== null && card.minReader > HB1_READER_VERSION) {
+    throw new HB1Error('newerReader', 'newer reader', { minReader: card.minReader });
+  }
   return card;
 }
 
@@ -1668,6 +1680,7 @@ function errorMessage(error) {
       case 'notHatband': return 'Not a Hatband card.';
       case 'unsupportedFormat': return 'This card uses a newer format than this page knows. Open it in the app.';
       case 'tooLarge': return 'This card is too large to be a Hatband card.';
+      case 'newerReader': return 'This card was made by a newer Hatband than this page reads. Update Hatband and open it there.';
       default: break;
     }
   }
@@ -1690,7 +1703,7 @@ async function main(win) {
   let card;
   try {
     map = hb1DecodeURL(hash);
-    card = cardFromMap(map);
+    card = checkReader(cardFromMap(map));
   } catch (error) {
     root.appendChild(renderError(doc, error));
     return;

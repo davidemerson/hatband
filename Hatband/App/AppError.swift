@@ -13,6 +13,8 @@ nonisolated enum AppError: Error, Equatable {
     case storage(String)
     case activitiesDisabled
     case tooBigForLockScreen
+    /// A card whose `minReader` is above `HB1.readerVersion`.
+    case newerCard
     /// A refusal with its reason already written: the editors and the
     /// validators say why better than a case name could.
     case refused(String)
@@ -88,6 +90,7 @@ nonisolated enum AppError: Error, Equatable {
         case .activitiesDisabled:
             return "Live Activities are off for Hatband. Turn them on in Settings › Hatband › Live Activities, then try again."
         case .tooBigForLockScreen: return "The name alone does not fit the Lock Screen card."
+        case .newerCard: return "This card was made by a newer Hatband. Update Hatband to read it."
         case .refused(let reason): return reason
         }
     }

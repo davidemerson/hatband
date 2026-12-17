@@ -126,3 +126,20 @@ func decodesUrlVariants(prefix: String) throws {
         }
     }
 }
+
+/// Key 22 is a floor on the reader. A card that names one above
+/// `readerVersion` still decodes, so the scanner knows it found a Hatband
+/// card; it is `needsNewerReader`, which the review refuses. The site holds
+/// the same number (`HB1_READER_VERSION`).
+@Test func aCardForANewerReaderDecodesAndSaysSo() throws {
+    #expect(HB1.readerVersion == 1)
+    var card = Card(personaID: [UInt8](repeating: 1, count: 8), issuedDay: 2438)
+    card.name = "Leopold Bloom"
+    #expect(!card.needsNewerReader, "no key 22 is any reader")
+    for (floor, newer) in [(UInt8(0), false), (1, false), (2, true), (255, true)] {
+        card.minReader = floor
+        let read = try HB1.decode(url: HB1.url(for: card))
+        #expect(read.minReader == floor)
+        #expect(read.needsNewerReader == newer, "minReader \(floor)")
+    }
+}

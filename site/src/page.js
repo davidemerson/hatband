@@ -3,7 +3,7 @@
    encoded ourselves. Every function takes the document, so node:test can
    drive it with a stub. */
 import {
-  CustomKind, HB1Error, base64Encode, calendlyURI, cardFromMap, cardVCard, dayToCivil, emailURI,
+  CustomKind, HB1Error, base64Encode, calendlyURI, cardFromMap, cardVCard, checkReader, dayToCivil, emailURI,
   githubURI, gpgFingerprintFormatted, hb1DecodeURL, hostOf, isJPEG, isTappable, isoDate, keyFingerprintDisplay,
   linkedinURI, mastodonURI, paletteIndex, phoneURI, sha256, signalURI, signatureStatus, sshDisplay,
   textProblem, textProblemIn, urlVerdict, websiteURI,
@@ -219,6 +219,7 @@ export function errorMessage(error) {
       case 'notHatband': return 'Not a Hatband card.';
       case 'unsupportedFormat': return 'This card uses a newer format than this page knows. Open it in the app.';
       case 'tooLarge': return 'This card is too large to be a Hatband card.';
+      case 'newerReader': return 'This card was made by a newer Hatband than this page reads. Update Hatband and open it there.';
       default: break;
     }
   }
@@ -241,7 +242,7 @@ export async function main(win) {
   let card;
   try {
     map = hb1DecodeURL(hash);
-    card = cardFromMap(map);
+    card = checkReader(cardFromMap(map));
   } catch (error) {
     root.appendChild(renderError(doc, error));
     return;

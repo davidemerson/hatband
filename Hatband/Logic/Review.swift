@@ -181,7 +181,14 @@ nonisolated struct Review: Identifiable, Equatable, Sendable {
     /// `id` is worth passing when a review is rebuilt for a sheet that is
     /// already up: `.sheet(item:)` keys on it, so a fresh one tears the sheet
     /// down and takes the place, note and tags the reader typed with it.
+    /// A card made for a newer reader lists nothing and is `.rejected`, which
+    /// the sheet and `save` both refuse.
     static func make(card: Card, source: CardSource, people: [Person], id: UUID = UUID()) -> Review {
+        let existing = people.first { $0.personaID == card.personaID }
+        if card.needsNewerReader {
+            return Review(id: id, card: card, source: source, items: [], dropped: [], signature: .unsigned,
+                          existing: existing, outcome: .rejected(AppError.newerCard.message), gpgKeyVerified: false)
+        }
         let limits = source.limits
         let customCount = FieldValidator.customCount(card.custom.count, limits: limits)
         var items: [Item] = []
@@ -210,7 +217,6 @@ nonisolated struct Review: Identifiable, Equatable, Sendable {
         } else {
             signature = card.signatureIsValid ? .valid : .invalid
         }
-        let existing = people.first { $0.personaID == card.personaID }
         return Review(id: id, card: card, source: source, items: items, dropped: dropped, signature: signature,
                       existing: existing, outcome: Merge.outcome(existing: existing, incoming: card),
                       gpgKeyVerified: gpgKeyVerified)

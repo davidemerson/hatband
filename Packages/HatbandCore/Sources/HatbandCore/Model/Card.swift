@@ -42,6 +42,9 @@ public struct Card: Sendable, Hashable {
     }
 
     public var isCompact: Bool { flags.contains(.compact) }
+    /// The card names a `minReader` above `HB1.readerVersion`: made by a newer
+    /// Hatband, and not to be read by this one.
+    public var needsNewerReader: Bool { (minReader ?? 0) > HB1.readerVersion }
     public var isSigned: Bool { publicKey != nil && signature != nil }
 }
 
