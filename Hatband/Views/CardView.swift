@@ -244,9 +244,21 @@ import SwiftUI
         var problem: String?
     }
 
-    /// Everything the shown code depends on; nil without a persona.
-    private var renderKey: BudgetKey? {
-        selected.map { model.budgetKey(for: $0) }
+    /// Everything the shown code depends on: the selected persona's card
+    /// content, and the identity that signs it. Without the identity, a seed
+    /// read that failed at launch and succeeded on a later activation left
+    /// the tab on "No identity", since nothing else in the key had changed.
+    nonisolated struct RenderKey: Equatable {
+        var budget: BudgetKey?
+        var identity: Identity?
+    }
+
+    private var renderKey: RenderKey {
+        CardView.renderKey(model)
+    }
+
+    static func renderKey(_ model: AppModel) -> RenderKey {
+        RenderKey(budget: model.selectedPersona.map { model.budgetKey(for: $0) }, identity: model.signingIdentity)
     }
 
     /// The full-QR card of the selected persona and its code, plus the

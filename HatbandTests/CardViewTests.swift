@@ -8,6 +8,27 @@ import Testing
 /// screen: raised again on every return to the foreground, not only on
 /// the first appearance, and let go in the background.
 struct CardViewTests {
+    /// A seed read that fails at launch leaves the card on "No identity".
+    /// When a later activation reads it, the card must be built again, so the
+    /// identity is part of what the card is rebuilt on.
+    @MainActor @Test func theCardIsRebuiltWhenTheIdentityArrives() async throws {
+        let model = try AppModel.inMemory()
+        await model.load()
+        var profile = Profile()
+        profile.name = "Leopold Bloom"
+        try model.finishOnboarding(profile: profile, appLock: false)
+        let identity = try #require(model.signingIdentity)
+        let ready = CardView.renderKey(model)
+
+        model.signingIdentity = nil
+        let missing = CardView.renderKey(model)
+        #expect(missing != ready)
+        #expect(missing.budget == ready.budget, "nothing about the card itself changed")
+
+        model.signingIdentity = identity
+        #expect(CardView.renderKey(model) == ready)
+    }
+
     @Test func backlightFollowsTheSceneWhileVisible() {
         #expect(CardView.backlight(for: .active, visible: true) == .raise)
         #expect(CardView.backlight(for: .background, visible: true) == .restore)
