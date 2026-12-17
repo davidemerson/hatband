@@ -4,13 +4,16 @@ import SwiftUI
 
 /// What a received card says, before anything is saved: each field with
 /// its warning and a switch, what was left out, the outcome against People,
-/// and the meeting: a coarse location, a place, a note, tags.
+/// and the meeting: a coarse location, a place, a note, tags. A card that is
+/// not Hatband's says it is not signed, and its fields are editable text.
 /// Location is asked for once, when Save is tapped with it on, never before.
 @MainActor struct ReviewSheet: View {
     let review: Review
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var items: [Review.Item]
+    /// The editable fields of a card that is not Hatband's.
+    @State private var draft: ForeignDraft
     @State private var useLocation: Bool
     @State private var locating = false
     /// Read once when the sheet appears: a refusal cannot change while it is up
@@ -33,6 +36,7 @@ import SwiftUI
     init(review: Review) {
         self.review = review
         _items = State(initialValue: review.items)
+        _draft = State(initialValue: review.foreign ?? ForeignDraft())
         _useLocation = State(initialValue: review.source.isInPerson)
     }
 
@@ -41,7 +45,11 @@ import SwiftUI
             Form {
                 headerSection
                 outcomeSection
-                fieldsSection
+                if review.foreign != nil {
+                    foreignFieldsSection
+                } else {
+                    fieldsSection
+                }
                 if !review.dropped.isEmpty {
                     droppedSection
                 }
@@ -49,7 +57,7 @@ import SwiftUI
                 tagsSection
             }
             .grounded()
-            .navigationTitle(review.card.name ?? "Card")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -86,7 +94,26 @@ import SwiftUI
 
     // MARK: - Sections
 
-    private var headerSection: some View {
+    @ViewBuilder private var headerSection: some View {
+        if let unsigned = review.source.notSignedText {
+            Section {
+                Label(unsigned, systemImage: "exclamationmark.shield")
+                    .foregroundStyle(Theme.warning)
+                Text("Nobody vouches for these details. Check them, and change anything that was read wrong. Hatband keeps this person apart from anyone whose signed card you scan.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if review.source == .paperCard {
+                    Text("The photo was read on this iPhone and is already gone.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } else {
+            signedHeaderSection
+        }
+    }
+
+    private var signedHeaderSection: some View {
         Section {
             Label(signatureText, systemImage: signatureSymbol)
             if review.signature == .compact {
@@ -125,6 +152,11 @@ import SwiftUI
             case .rejected(let reason):
                 Label(reason, systemImage: "xmark.octagon")
                     .foregroundStyle(Theme.danger)
+            }
+            if !review.lookalikes.isEmpty {
+                Text(ReviewSheet.lookalikeText(review.lookalikes))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             if ReviewSheet.offersMeetingOnly(review.outcome) {
                 Picker("Newer card", selection: $updateCard) {
@@ -170,6 +202,101 @@ import SwiftUI
                     }
                 }
             }
+        }
+    }
+
+    /// Every field of a card that is not Hatband's, as text to correct, with
+    /// what the screening says under it. A paper card's name, title and
+    /// company offer the other lines that could have been them.
+    private var foreignFieldsSection: some View {
+        let judged = draft.judged(limits: review.source.limits)
+        return Section {
+            editRow(.name, String(localized: "Name"), $draft.name, judged)
+            editRow(.pronouns, String(localized: "Pronouns"), $draft.pronouns, judged)
+            editRow(.title, String(localized: "Title"), $draft.title, judged)
+            editRow(.company, String(localized: "Company"), $draft.company, judged)
+            editRow(.phone, String(localized: "Phone"), $draft.phone, judged, entry: .phone)
+            ForEach(draft.otherPhones.indices, id: \.self) { index in
+                editRow(.otherPhone(index), String(localized: "Phone \(index + 2)"), $draft.otherPhones[index], judged,
+                        entry: .phone)
+            }
+            editRow(.email, String(localized: "Email"), $draft.email, judged, entry: .email)
+            ForEach(draft.otherEmails.indices, id: \.self) { index in
+                editRow(.otherEmail(index), String(localized: "Email \(index + 2)"), $draft.otherEmails[index], judged,
+                        entry: .email)
+            }
+            editRow(.website, String(localized: "Website"), $draft.website, judged, entry: .url)
+            ForEach(draft.otherWebsites.indices, id: \.self) { index in
+                editRow(.otherWebsite(index), String(localized: "Website \(index + 2)"), $draft.otherWebsites[index],
+                        judged, entry: .url)
+            }
+            editRow(.note, String(localized: "Note"), $draft.note, judged, entry: .lines)
+        } header: {
+            Text("Card")
+        } footer: {
+            if judged.isEmpty {
+                Text("Nothing here can be saved yet.")
+            } else {
+                Text("A blank field is not saved.")
+            }
+        }
+    }
+
+    private enum Entry {
+        case text, phone, email, url, lines
+    }
+
+    private func editRow(_ key: ForeignDraft.Key, _ label: String, _ text: Binding<String>,
+                         _ judged: ForeignDraft.Judged, entry: Entry = .text) -> some View {
+        let options = ReviewSheet.otherReadings(for: key, current: text.wrappedValue, original: review.foreign)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(label)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Spacer()
+                if !options.isEmpty {
+                    Menu {
+                        ForEach(options, id: \.self) { option in
+                            Button(option) {
+                                text.wrappedValue = option
+                            }
+                        }
+                    } label: {
+                        Label("Other readings", systemImage: "text.line.magnify")
+                            .font(.caption)
+                    }
+                    .accessibilityLabel(String(localized: "Other readings for \(label)"))
+                }
+            }
+            TextField(label, text: text, axis: entry == .lines ? .vertical : .horizontal)
+                .keyboardType(ReviewSheet.keyboard(entry))
+                .textInputAutocapitalization(entry == .text || entry == .lines ? .words : .never)
+                .autocorrectionDisabled()
+            switch judged.messages[key] {
+            case .problem(let reason)?:
+                Text("Not saved: \(reason)")
+                    .font(.caption)
+                    .foregroundStyle(Theme.danger)
+            case .warning(let warning)?:
+                Text(warning)
+                    .font(.caption)
+                    .foregroundStyle(Theme.warning)
+            case nil:
+                EmptyView()
+            }
+        }
+        // The menu is a button; without this the separator starts under it.
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+    }
+
+    private static func keyboard(_ entry: Entry) -> UIKeyboardType {
+        switch entry {
+        case .text, .lines: .default
+        case .phone: .phonePad
+        case .email: .emailAddress
+        case .url: .URL
         }
     }
 
@@ -238,20 +365,31 @@ import SwiftUI
         let typed = EventMode.typed(label: label, tags: tags, over: prefill ?? .none)
         return ReviewSheet.hasEdits(items: items, original: review.items, label: typed.label, note: note,
                                     tagText: tagText, tags: typed.tags, acceptNewKey: acceptNewKey,
-                                    updateCard: updateCard)
+                                    updateCard: updateCard,
+                                    draftChanged: review.foreign.map { $0 != draft } ?? false)
     }
 
     nonisolated static func hasEdits(items: [Review.Item], original: [Review.Item], label: String, note: String,
-                                     tagText: String, tags: [String], acceptNewKey: Bool, updateCard: Bool) -> Bool {
+                                     tagText: String, tags: [String], acceptNewKey: Bool, updateCard: Bool,
+                                     draftChanged: Bool = false) -> Bool {
         let typed = [label, note, tagText].contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        return typed || !tags.isEmpty || items != original || acceptNewKey || !updateCard
+        return typed || !tags.isEmpty || items != original || acceptNewKey || !updateCard || draftChanged
     }
 
     private var canSave: Bool {
         if case .rejected = review.outcome {
             return false
         }
+        if review.foreign != nil, draft.judged(limits: review.source.limits).isEmpty {
+            return false
+        }
         return !saving
+    }
+
+    private var title: String {
+        guard review.foreign != nil else { return review.card.name ?? "Card" }
+        let name = ForeignDraft.trim(draft.name)
+        return name.isEmpty ? String(localized: "Card") : name
     }
 
     private var signatureText: String {
@@ -291,8 +429,13 @@ import SwiftUI
         tags = TagEditor.adding(tagText, to: tags)
         tagText = ""
         var accepted = review
-        accepted.items = items
-        accepted.updateCard = updateCard
+        if review.foreign != nil {
+            accepted = Review.make(foreign: draft, source: review.source, people: model.people,
+                                   personaID: review.card.personaID, issuedDay: review.card.issuedDay, id: review.id)
+        } else {
+            accepted.items = items
+            accepted.updateCard = updateCard
+        }
         let wantsFix = useLocation
         let place = label.trimmingCharacters(in: .whitespacesAndNewlines)
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -330,6 +473,21 @@ import SwiftUI
 
     nonisolated static func isMono(_ id: String) -> Bool {
         id == CardFields.ssh || id == CardFields.gpgFingerprint || id == CardFields.signal
+    }
+
+    /// The hint that someone already in People may be this person, on the
+    /// other side of the signed/unsigned line.
+    nonisolated static func lookalikeText(_ names: [String]) -> String {
+        let list = names.formatted(.list(type: .and))
+        return String(localized: "Looks like \(list), already in People. One of the two is not signed, so Hatband keeps them as separate people.")
+    }
+
+    /// What a field's menu offers: the field's first reading and the
+    /// others, less what it holds now.
+    nonisolated static func otherReadings(for key: ForeignDraft.Key, current: String, original: ForeignDraft?) -> [String] {
+        guard let original, let alternatives = original.alternatives[key] else { return [] }
+        var seen = Set([current])
+        return ([original.text(for: key)] + alternatives).filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
     /// Only a newer card from someone known offers "Add meeting only".

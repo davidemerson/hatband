@@ -263,6 +263,14 @@ import SwiftUI
                             .foregroundStyle(Theme.tertiary)
                             .accessibilityLabel("Alias")
                     }
+                    if person.trust == .unverified {
+                        Text("Not signed")
+                            .font(.caption2)
+                            .foregroundStyle(Theme.warning)
+                            .padding(.horizontal, 5)
+                            .overlay(Capsule().stroke(Theme.warning, lineWidth: 1))
+                            .accessibilityLabel(person.source.notSignedText ?? String(localized: "Not signed"))
+                    }
                 }
                 subtitle(person)
                 if let followUp = person.followUp {

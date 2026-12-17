@@ -253,6 +253,29 @@ extension AppModel {
         return CardForm.allCases.map { unsignedCard(profile: profile, persona: fixed, form: $0, issuedDay: 0) }
     }
 
+    // MARK: - Cards that are not Hatband's
+
+    /// A contact QR or a paper card, read on this phone, goes to the review
+    /// as an unsigned card under a random id no one in People holds, dated
+    /// today. Ignored outside `.ready`: the scan sheet that reads one is
+    /// only reachable there.
+    func receive(foreign draft: ForeignDraft, source: CardSource) {
+        guard source.isForeign, phase == .ready else { return }
+        pendingReview = Review.make(foreign: draft, source: source, people: people,
+                                    personaID: AppModel.unusedPersonID(among: people), issuedDay: issuedDay())
+    }
+
+    /// A random 8-byte id that no stored person has.
+    static func unusedPersonID(among people: [Person],
+                               random: @MainActor () -> [UInt8] = AppModel.randomPersonaID) -> [UInt8] {
+        let taken = Set(people.map(\.personaID))
+        var id = random()
+        while taken.contains(id) {
+            id = random()
+        }
+        return id
+    }
+
     // MARK: - Private
 
     /// `nextPersonaIndex()`, with the counter advanced past it.

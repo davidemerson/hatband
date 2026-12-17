@@ -1,11 +1,15 @@
 import Foundation
 import HatbandCore
 
-/// How a person's key came to be pinned. Wire values 0, 1, 2.
+/// How a person's key came to be pinned. Wire values 0 to 3.
 nonisolated enum Trust: Hashable, Sendable {
     case inPerson
     case byFile
     case keyChanged(previous: [UInt8])
+    /// Nothing is pinned: a card that is not Hatband's (a vCard or MECARD QR,
+    /// a paper card), stored unsigned. Such a person never merges with a
+    /// signed card, in either direction.
+    case unverified
 }
 
 /// A coarse location: hundredths of a degree and whole metres. The only

@@ -40,10 +40,13 @@ import UIKit
                     }
                     Text(trustText)
                         .font(Theme.mono)
-                        .foregroundStyle(trustIsWarning ? Theme.danger : Theme.tertiary)
-                    Text("Card issued " + CivilDay.text(card.issuedDay))
-                        .font(Theme.mono)
-                        .foregroundStyle(Theme.tertiary)
+                        .foregroundStyle(trustColor)
+                    // A card nobody signed was never issued: its day is the day it was read.
+                    if person.trust != .unverified {
+                        Text("Card issued " + CivilDay.text(card.issuedDay))
+                            .font(Theme.mono)
+                            .foregroundStyle(Theme.tertiary)
+                    }
                 }
             }
             .listRowBackground(
@@ -65,14 +68,18 @@ import UIKit
             return "Received as a file or link, " + (person.createdAt.formatted(date: .abbreviated, time: .omitted))
         case .keyChanged:
             return "Key changed and accepted by you"
+        case .unverified:
+            return person.source.notSignedText ?? String(localized: "Not signed")
         }
     }
 
-    private var trustIsWarning: Bool {
-        if case .keyChanged = person.trust {
-            return true
+    /// A changed key in red; a card nobody signed in the warning colour.
+    private var trustColor: Color {
+        switch person.trust {
+        case .keyChanged: Theme.danger
+        case .unverified: Theme.warning
+        case .inPerson, .byFile: Theme.tertiary
         }
-        return false
     }
 }
 

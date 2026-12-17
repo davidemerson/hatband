@@ -7,7 +7,9 @@ import HatbandCore
 /// encounter `{0 uuid 16 bytes, 1 date, 2 latHundredths int?, 3 lonHundredths int?, 4 accuracyMetres uint?,
 /// 5 label, 6 note}`. Dates are whole unix seconds. Key 13 is the photo kept
 /// beside a card that came without one; older bodies lack it. Key 14 is the
-/// follow-up date in seconds, absent for none and in bodies before 1.1.
+/// follow-up date in seconds, absent for none and in bodies before 1.1. Trust 3
+/// is `.unverified` and sources 4 and 5 are a contact QR and a paper card, all
+/// new in 1.1; a body without them reads as it always did.
 nonisolated enum PersonCodec {
     static let version: UInt64 = 1
 
@@ -29,6 +31,8 @@ nonisolated enum PersonCodec {
         case .keyChanged(let previous):
             map[.unsigned(4)] = .unsigned(2)
             map[.unsigned(5)] = .bytes(previous)
+        case .unverified:
+            map[.unsigned(4)] = .unsigned(3)
         }
         map[.unsigned(6)] = .array(person.tags.map { .text($0) })
         map[.unsigned(7)] = .text(person.note)
@@ -75,6 +79,8 @@ nonisolated enum PersonCodec {
         case 2:
             guard let previous = root[5]?.bytesValue else { throw CodecError.malformed }
             trust = .keyChanged(previous: previous)
+        case 3:
+            trust = .unverified
         default:
             throw CodecError.malformed
         }

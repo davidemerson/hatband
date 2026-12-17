@@ -1,18 +1,36 @@
 import Foundation
 import HatbandCore
 
-/// Where a card came from. Wire values 0 to 3.
+/// Where a card came from. Wire values 0 to 5.
 nonisolated enum CardSource: UInt8, Sendable {
     case scan, photo, file, link
+    /// A vCard or MECARD QR code: someone else's app, nothing signed.
+    case vcardQR
+    /// Text recognised in a photograph of a paper card.
+    case paperCard
 
-    /// Scan and photo were read off a screen or paper in the same room.
+    /// Read off a screen or paper in the same room.
     var isInPerson: Bool {
-        self == .scan || self == .photo
+        switch self {
+        case .scan, .photo, .vcardQR, .paperCard: true
+        case .file, .link: false
+        }
     }
 
-    /// What a QR can carry for scan and photo; the 32 KB form otherwise.
+    /// Not a Hatband card: stored unsigned, as `Trust.unverified`.
+    var isForeign: Bool {
+        self == .vcardQR || self == .paperCard
+    }
+
+    /// What a QR can carry for a scanned or photographed Hatband card; the
+    /// 32 KB form otherwise. A card that is not Hatband's is built on this
+    /// phone from what was read, so no QR form constrains it: a contact's
+    /// note runs past the QR form's 128 bytes.
     var limits: Limits {
-        isInPerson ? .qr : .file
+        switch self {
+        case .scan, .photo: .qr
+        case .file, .link, .vcardQR, .paperCard: .file
+        }
     }
 }
 
@@ -166,8 +184,9 @@ nonisolated struct Review: Identifiable, Equatable, Sendable {
     let card: Card
     let source: CardSource
     var items: [Item]
-    /// "Label: reason" for every field screening removed.
-    let dropped: [String]
+    /// "Label: reason" for every field screening removed, and for a card
+    /// that is not Hatband's, every value withheld for hiding a character.
+    var dropped: [String]
     let signature: Signature
     let existing: Person?
     let outcome: Merge.Outcome
@@ -176,6 +195,13 @@ nonisolated struct Review: Identifiable, Equatable, Sendable {
     /// For an `.update` outcome: replace the stored card, or keep it and
     /// add the meeting alone.
     var updateCard = true
+    /// For a card that is not Hatband's: the editable fields it was built
+    /// from. The sheet edits these and rebuilds `card` on Save.
+    var foreign: ForeignDraft?
+    /// The names of people already in People who may be this one, on the
+    /// other side of the signed/unsigned line (`Merge.lookalikes`). Shown as
+    /// a hint; the two are kept apart regardless.
+    var lookalikes: [String] = []
 
     /// The card with excluded and dropped fields removed.
     var acceptedCard: Card {
@@ -224,9 +250,27 @@ nonisolated struct Review: Identifiable, Equatable, Sendable {
         } else {
             signature = card.signatureIsValid ? .valid : .invalid
         }
-        return Review(id: id, card: card, source: source, items: items, dropped: dropped, signature: signature,
-                      existing: existing, outcome: Merge.outcome(existing: existing, incoming: card),
-                      gpgKeyVerified: gpgKeyVerified)
+        let outcome = Merge.outcome(existing: existing, incoming: card, source: source)
+        var review = Review(id: id, card: card, source: source, items: items, dropped: dropped, signature: signature,
+                            existing: existing, outcome: outcome, gpgKeyVerified: gpgKeyVerified)
+        if outcome == .new {
+            review.lookalikes = Merge.lookalikes(of: card, foreign: source.isForeign, among: people)
+                .compactMap { $0.card.name }
+        }
+        return review
+    }
+
+    /// A card that is not Hatband's (`CardSource.isForeign`): the unsigned
+    /// card the draft makes under `personaID`, screened as any card is, with
+    /// the draft kept for the sheet to edit. A rebuild on Save passes the
+    /// same id, day and review id.
+    static func make(foreign draft: ForeignDraft, source: CardSource, people: [Person], personaID: [UInt8],
+                     issuedDay: UInt32, id: UUID = UUID()) -> Review {
+        let card = draft.card(personaID: personaID, issuedDay: issuedDay, limits: source.limits)
+        var review = make(card: card, source: source, people: people, id: id)
+        review.foreign = draft
+        review.dropped = draft.withheld + review.dropped
+        return review
     }
 
     private static func verdict(for field: CardField, in card: Card, limits: Limits) -> Verdict {

@@ -5,6 +5,9 @@ import HatbandCore
 /// persona id (or, from a Lock Screen scan, its fingerprint). Later cards
 /// update the record only under that key with a higher `seq`; a compact
 /// card never updates; any other key is a warning, never a silent swap.
+/// A card that is not Hatband's pins nothing and is stored `.unverified`,
+/// under a random id of its own: it never merges with a signed card, and a
+/// signed card never updates it.
 nonisolated enum Merge {
     nonisolated enum Outcome: Equatable, Sendable {
         case new
@@ -20,11 +23,29 @@ nonisolated enum Merge {
         let new: String?
     }
 
+    /// The outcome for a card from `source`. A card that is not Hatband's
+    /// (`CardSource.isForeign`) is always a person of its own: it carries a
+    /// random id made on this phone, so a person already holding that id is
+    /// someone else, and it may carry no key, fingerprint or signature.
+    static func outcome(existing: Person?, incoming: Card, source: CardSource) -> Outcome {
+        guard source.isForeign else { return outcome(existing: existing, incoming: incoming) }
+        if incoming.publicKey != nil || incoming.signature != nil || incoming.keyFingerprint != nil {
+            return .rejected(String(localized: "A card that is not Hatband's cannot carry a key."))
+        }
+        return existing == nil ? .new : .rejected(Merge.idTaken)
+    }
+
+    /// The outcome for a Hatband card. A person stored unsigned (`.unverified`)
+    /// is never updated or met again by one: its id was made on this phone,
+    /// so a Hatband card that names it is not theirs.
     static func outcome(existing: Person?, incoming: Card) -> Outcome {
         if incoming.publicKey != nil || incoming.signature != nil, !incoming.signatureIsValid {
             return .rejected("The signature does not verify.")
         }
         guard let existing else { return .new }
+        if existing.trust == .unverified {
+            return .rejected(Merge.idTaken)
+        }
         if incoming.isCompact {
             guard let short = incoming.keyFingerprint else { return .encounterOnly }
             if let pinned = existing.publicKey {
@@ -86,7 +107,7 @@ nonisolated enum Merge {
         guard var person = existing else {
             return Person(personaID: card.personaID, cardBytes: card.cbor.encoded, card: card,
                           publicKey: card.publicKey, keyFingerprint: fingerprint(of: card),
-                          trust: review.source.isInPerson ? .inPerson : .byFile, source: review.source,
+                          trust: trust(for: review.source), source: review.source,
                           tags: cleaned(tags), note: "", gpgKey: review.gpgKeyVerified ? card.gpgKey : nil,
                           createdAt: now, updatedAt: now, encounters: [encounter])
         }
@@ -109,7 +130,42 @@ nonisolated enum Merge {
         return person
     }
 
+    /// Someone already in People who may be the same person as `card`, on
+    /// the other side of the signed/unsigned line: an unverified card next
+    /// to signed people, or a signed card next to unverified ones. Matched
+    /// on email, phone or the whole name, ignoring case. A hint only: the
+    /// two are always kept apart.
+    static func lookalikes(of card: Card, foreign: Bool, among people: [Person]) -> [Person] {
+        let emails = Set(addresses(in: card, kind: .email))
+        let phones = Set(addresses(in: card, kind: .phone))
+        let name = card.name.map(folded)
+        return people.filter { person in
+            guard (person.trust == .unverified) != foreign, person.personaID != card.personaID else { return false }
+            if let name, !name.isEmpty, person.card.name.map(folded) == name { return true }
+            return !emails.isDisjoint(with: addresses(in: person.card, kind: .email))
+                || !phones.isDisjoint(with: addresses(in: person.card, kind: .phone))
+        }
+    }
+
     // MARK: - Private
+
+    static let idTaken = String(localized: "Someone in People already has this card's id, and one of the two is not signed. Hatband keeps them apart, so this card cannot be saved.")
+
+    private static func trust(for source: CardSource) -> Trust {
+        if source.isForeign { return .unverified }
+        return source.isInPerson ? .inPerson : .byFile
+    }
+
+    /// The card's email or phone with its custom fields of that kind,
+    /// lowercased.
+    private static func addresses(in card: Card, kind: CustomKind) -> [String] {
+        let main = kind == .email ? card.email : card.phone
+        return ([main].compactMap { $0 } + card.custom.filter { $0.kind == kind }.map(\.value)).map { $0.lowercased() }
+    }
+
+    private static func folded(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
 
     /// The stored bytes are the incoming card's own: writing an earlier
     /// photo into them would put an unsigned key 20 under the signature.
