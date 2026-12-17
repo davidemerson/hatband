@@ -155,17 +155,27 @@ nonisolated enum BackupMerge {
                             encountersAdded: encountersAdded, keyChanges: keyChanges)
     }
 
-    /// The local pin always stays. A full imported card signed by the same
-    /// key with a higher `seq` (or a full card where only a compact one was
-    /// held) replaces the stored card, an earlier photo riding along beside
-    /// it as in `Merge`; a different key is counted and its card ignored.
-    /// Encounters are unioned by uuid, tags unioned, an empty note filled,
-    /// and a photo or verified GPG key taken when there was none.
+    /// The local pin always stays, under the rules a scan follows
+    /// (`Merge.outcome`): an imported card whose signature does not verify is
+    /// ignored, one under a different key is counted and ignored, and an
+    /// unsigned one never displaces a pinned card. A full imported card the
+    /// pin vouches for, with a higher `seq` (or a full card where only a
+    /// compact one was held), replaces the stored card, an earlier photo
+    /// riding along beside it as in `Merge`. Encounters are unioned by uuid,
+    /// tags unioned, an empty note filled — those are the reader's own words,
+    /// whatever the card — and a photo or verified GPG key taken when there
+    /// was none, only from a card the pin vouches for.
     static func merge(local: Person, imported: Person, now: Date) -> Merged {
-        let keyChanged = !keysMatch(local, imported)
+        let outcome = Merge.outcome(existing: local, incoming: imported.card)
+        var rejected = false
+        if case .rejected = outcome {
+            rejected = true
+        }
+        let keyChanged = !rejected && (outcome == .keyChanged || !keysMatch(local, imported))
+        let vouched = !rejected && !keyChanged && vouches(local: local, imported: imported)
         var person = local
         var changed = false
-        if !keyChanged, !imported.card.isCompact,
+        if vouched, !imported.card.isCompact,
            local.card.isCompact || imported.card.seq > local.card.seq {
             person.cardBytes = imported.cardBytes
             person.card = imported.card
@@ -174,7 +184,7 @@ nonisolated enum BackupMerge {
             person.keyFingerprint = imported.keyFingerprint ?? local.keyFingerprint
             changed = true
         }
-        if !keyChanged, person.currentPhoto == nil, let photo = imported.currentPhoto {
+        if vouched, person.currentPhoto == nil, let photo = imported.currentPhoto {
             person.photo = photo
             changed = true
         }
@@ -192,7 +202,7 @@ nonisolated enum BackupMerge {
             person.note = imported.note
             changed = true
         }
-        if !keyChanged, local.gpgKey == nil, let gpgKey = imported.gpgKey {
+        if vouched, local.gpgKey == nil, let gpgKey = imported.gpgKey {
             person.gpgKey = gpgKey
             changed = true
         }
@@ -200,6 +210,17 @@ nonisolated enum BackupMerge {
             person.updatedAt = now
         }
         return Merged(person: person, changed: changed, encountersAdded: fresh.count, keyChanged: keyChanged)
+    }
+
+    /// Whether what the import carries may stand where the local record's
+    /// pin is: the local record has no pin, or the imported card carries key
+    /// material of its own (a key, or a compact card's fingerprint) that
+    /// `keysMatch` has already compared. An unsigned card under a pin has
+    /// nothing to compare, and is not taken at its word.
+    private static func vouches(local: Person, imported: Person) -> Bool {
+        let pinned = local.publicKey != nil || local.keyFingerprint != nil
+        let carries = imported.card.publicKey != nil || imported.card.keyFingerprint != nil
+        return !pinned || carries
     }
 
     /// Whether two records of the same persona vouch for the same key, by

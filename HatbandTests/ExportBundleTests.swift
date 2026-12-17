@@ -339,4 +339,58 @@ struct BackupMergeTests {
         #expect(!BackupMerge.keysMatch(full, stranger))
         #expect(!BackupMerge.keysMatch(compact, stranger))
     }
+
+    /// An imported card whose signature does not verify is not a card: it
+    /// replaces nothing and lends nothing, as `Merge.outcome` rejects it on a
+    /// scan. The reader's own meetings, tags and note still come across.
+    @Test func aTamperedImportedCardIsIgnored() throws {
+        let identity = Identity.generate()
+        let meeting = encounter(1_700_000_000, "Davy Byrne's")
+        let local = try makePerson(identity: identity, personaID: dedalusID, name: "Stephen Dedalus", seq: 2,
+                                   encounters: [])
+        var imported = try makePerson(identity: identity, personaID: dedalusID, name: "Stephen Dedalus", seq: 9,
+                                      photo: [1, 2, 3], encounters: [meeting])
+        imported.card.company = "Forged"
+        imported.cardBytes = imported.card.cbor.encoded
+        imported.gpgKey = [7, 7, 7]
+        #expect(!imported.card.signatureIsValid)
+        #expect(BackupMerge.keysMatch(local, imported), "same key on paper: the signature is the tell")
+
+        let result = BackupMerge.people(local: [local], imported: [imported], now: now)
+        let dedalus = try #require(result.people.first)
+        #expect(dedalus.cardBytes == local.cardBytes)
+        #expect(dedalus.card.seq == 2)
+        #expect(dedalus.currentPhoto == nil)
+        #expect(dedalus.gpgKey == nil)
+        #expect(dedalus.encounters.map { $0.id } == [meeting.id])
+        #expect(result.keyChanges == 0)
+    }
+
+    /// An unsigned card never displaces a pinned one, nor brings a photo or
+    /// a GPG key in under the pin: it has no key to compare.
+    @Test func anUnsignedImportedCardCannotUpdateAPinnedPerson() throws {
+        let identity = Identity.generate()
+        let local = try makePerson(identity: identity, personaID: dedalusID, name: "Stephen Dedalus", seq: 2,
+                                   encounters: [])
+        var imported = try makePerson(identity: identity, personaID: dedalusID, name: "Stephen Dedalus", seq: 9,
+                                      photo: [4, 5, 6], encounters: [])
+        imported.card.publicKey = nil
+        imported.card.signature = nil
+        imported.card.keyFingerprint = nil
+        imported.card.company = "Evening Telegraph"
+        imported.cardBytes = imported.card.cbor.encoded
+        imported.publicKey = nil
+        imported.keyFingerprint = nil
+        imported.gpgKey = [8, 8]
+        #expect(Merge.outcome(existing: local, incoming: imported.card) == .encounterOnly)
+
+        let result = BackupMerge.people(local: [local], imported: [imported], now: now)
+        let dedalus = try #require(result.people.first)
+        #expect(dedalus.cardBytes == local.cardBytes)
+        #expect(dedalus.publicKey == local.publicKey)
+        #expect(dedalus.currentPhoto == nil)
+        #expect(dedalus.gpgKey == nil)
+        #expect(result.updated == 0)
+        #expect(result.keyChanges == 0)
+    }
 }
