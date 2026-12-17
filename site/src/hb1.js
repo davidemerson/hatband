@@ -520,6 +520,10 @@ export function cardFromMap(map) {
     gpgKey: null,
   };
   const website = text(K.website);
+  // Bit 3 is the website's. The app re-encodes a card to verify it, and with no
+  // key 5 it has nowhere to put the bit back, so the same signed card read one
+  // way here and another there: refused in both, by the same name.
+  if (website === null && (raw & FLAG_INSECURE_WEBSITE) !== 0n) fail('notCanonical', K.flags);
   if (website !== null) card.website = { address: website, insecure: (raw & FLAG_INSECURE_WEBSITE) !== 0n };
   card.github = text(K.github);
   card.linkedin = text(K.linkedin);
@@ -545,6 +549,8 @@ export function cardFromMap(map) {
   if (map.has(K.custom)) {
     const items = map.get(K.custom);
     if (!Array.isArray(items)) fail('wrongType', K.custom);
+    // No custom fields is no key 13; the app's encoder drops an empty array.
+    if (items.length === 0) fail('notCanonical', K.custom);
     card.custom = items.map((item) => {
       if (!Array.isArray(item) || item.length !== 3 || typeof item[0] !== 'string'
         || typeof item[1] !== 'string' || !isUnsigned(item[2]) || item[2] > CustomKind.key) {

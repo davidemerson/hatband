@@ -29,6 +29,9 @@
     {"name": "photo is not bytes", "set": {"20": {"text": "x"}}, "error": "wrongType", "key": 20},
     {"name": "gpgKey is not bytes", "set": {"23": {"uint": 1}}, "error": "wrongType", "key": 23},
     {"name": "personaID is absent", "remove": [16], "error": "missing", "key": 16},
-    {"name": "issuedDay is absent", "remove": [17], "error": "missing", "key": 17}
+    {"name": "issuedDay is absent", "remove": [17], "error": "missing", "key": 17},
+    {"name": "http flag beside another flag with no website", "set": {"0": {"uint": 9}}, "remove": [5], "error": "notCanonical", "key": 0},
+    {"name": "http flag alone with no website", "remove": [5], "error": "notCanonical", "key": 0},
+    {"name": "custom is an empty array", "set": {"13": {"array": []}}, "error": "notCanonical", "key": 13}
   ]
 }

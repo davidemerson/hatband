@@ -184,6 +184,17 @@ test('the 32 KB ceiling and non-map payloads', () => {
   throwsCode(() => hb1DecodeURL('#1' + base32Encode(h('ff'))), Error, 'unsupported');
 });
 
+test('a 32 KB card sits exactly on the fragment ceiling, padded or not', () => {
+  const map = new Map([[16, repeat(1, 8)], [17, 2438], [20, new Uint8Array(0)]]);
+  map.set(20, repeat(0x11, HB1_MAX_BYTES - cborEncode(map).length - 2));
+  assert.equal(cborEncode(map).length, HB1_MAX_BYTES);
+  const url = hb1URL(map);
+  assert.equal(url.length - HB1_URL_PREFIX.length - 1, Math.ceil(HB1_MAX_BYTES * 8 / 5));
+  assert.equal(hb1DecodeURL(url).get(20).length, map.get(20).length);
+  assert.equal(hb1DecodeURL(url + '======').get(20).length, map.get(20).length);
+  throwsCode(() => hb1DecodeURL(url + 'A'), HB1Error, 'tooLarge');
+});
+
 test('wrong shapes are errors; unknown keys and flag bits are not', () => {
   const base = hb1DecodeURL(vector('maximal-qr-signed').url);
   const withKey = (key, value) => { const m = new Map(base); m.set(key, value); return m; };

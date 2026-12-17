@@ -52,6 +52,10 @@ public enum CardError: Error, Equatable, Sendable {
     case badCustomField
     case outOfRange(FieldKey)
     case missing(FieldKey)
+    /// A shape the encoder never writes, so re-encoding would move a byte and
+    /// the signature would cover something other than what arrived: flag
+    /// bit 3 with no key 5, or key 13 as an empty array.
+    case notCanonical(FieldKey)
 }
 
 // MARK: - CBOR mapping
@@ -132,6 +136,9 @@ extension Card {
         flags = CardFlags(rawValue: try unsigned(.flags, max: UInt64.max) ?? 0)
         let insecure = flags.contains(.insecureWebsite)
         flags.remove(.insecureWebsite)
+        // Bit 3 belongs to the website; with no key 5 the encoder has nowhere
+        // to put it back, so `{0: 9}` re-encoded as `{0: 1}`.
+        if insecure, map[.unsigned(FieldKey.website.rawValue)] == nil { throw CardError.notCanonical(.flags) }
         name = try text(.name)
         company = try text(.company)
         phone = try text(.phone)
@@ -158,6 +165,8 @@ extension Card {
         gpgFingerprint = try bytes(.gpgFingerprint, length: [20, 32])
         if let v = map[.unsigned(FieldKey.custom.rawValue)] {
             guard let items = v.arrayValue else { throw CardError.wrongType(.custom) }
+            // No custom fields is no key 13, never an empty array.
+            guard !items.isEmpty else { throw CardError.notCanonical(.custom) }
             custom = try items.map { item in
                 guard let triple = item.arrayValue, triple.count == 3,
                       let label = triple[0].textValue, let value = triple[1].textValue,
@@ -189,8 +198,8 @@ extension Card {
             if dropped, let value = map[slot] { unknown[slot] = value }
         }
         // Key 0 is written back only if some flag survives: bit 3 moved into
-        // `website.insecure` on the way in and returns only if there is a
-        // website to carry it.
+        // `website.insecure` on the way in and returns with the website,
+        // which the check above made sure is there.
         keepIfDropped(.flags, flags.rawValue == 0 && website?.insecure != true)
         keepIfDropped(.color, color == 0)
         keepIfDropped(.seq, seq == 0)

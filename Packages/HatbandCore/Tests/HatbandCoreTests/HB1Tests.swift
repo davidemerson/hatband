@@ -99,3 +99,30 @@ func decodesUrlVariants(prefix: String) throws {
     let huge = HB1.urlPrefix + "1" + String(repeating: "A", count: 10 << 20)
     #expect(throws: HB1.Error.self) { try HB1.decode(url: huge) }
 }
+
+/// The ceiling counts what the site counts: Unicode scalars, trailing `=`
+/// excluded. A 32 KB card's fragment sits exactly on it, and padding the page
+/// strips used to push the same card over here; a combining mark, one
+/// `Character` with the letter before it, used to slip a scalar past it.
+@Test func theFragmentCeilingCountsScalarsWithoutPadding() throws {
+    var card = Card(personaID: [UInt8](repeating: 1, count: 8), issuedDay: 2438)
+    card.photo = []
+    card.photo = [UInt8](repeating: 0x11, count: HB1.maxBytes - card.cbor.encoded.count - 2)
+    #expect(card.cbor.encoded.count == HB1.maxBytes)
+    let url = HB1.url(for: card)
+    #expect(url.utf8.count - HB1.urlPrefix.utf8.count - 1 == HB1.maxFragmentCharacters)
+    #expect(try HB1.decode(url: url) == card)
+    #expect(try HB1.decode(url: url + "======") == card, "padding is not part of the count")
+
+    let marked = "#1" + String(repeating: "A\u{301}", count: HB1.maxFragmentCharacters / 2 + 1)
+    #expect(marked.dropFirst(2).count <= HB1.maxFragmentCharacters, "fewer Characters than the ceiling")
+    do {
+        _ = try HB1.decode(url: marked)
+        Issue.record("a fragment over the ceiling in scalars was decoded")
+    } catch let error as HB1.Error {
+        guard case .tooLarge = error else {
+            Issue.record("expected .tooLarge, got \(error)")
+            return
+        }
+    }
+}

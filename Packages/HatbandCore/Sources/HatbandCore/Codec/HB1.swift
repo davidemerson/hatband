@@ -48,8 +48,16 @@ public enum HB1 {
         guard let tag = s.first, possibleTags.contains(tag) else { throw Error.notHatband }
         guard tag == formatTag else { throw Error.unsupportedFormat(tag) }
         let encoded = s.dropFirst()
-        guard encoded.count <= maxFragmentCharacters else {
-            throw Error.tooLarge(encoded.count * 5 / 8)
+        // Unicode scalars less the trailing padding, as the site counts: a
+        // `Character` count let a combining mark hide a scalar from the
+        // ceiling, and counting `=` refused a padded card the page reads.
+        var length = encoded.unicodeScalars.count
+        for scalar in encoded.unicodeScalars.reversed() {
+            guard scalar == "=" else { break }
+            length -= 1
+        }
+        guard length <= maxFragmentCharacters else {
+            throw Error.tooLarge(length * 5 / 8)
         }
         let body: [UInt8]
         do {
