@@ -98,12 +98,11 @@ nonisolated enum Merge {
             replaceCard(of: &person, with: card, review: review, keepPhoto: true)
         case .keyChanged where acceptNewKey:
             person.trust = .keyChanged(previous: person.publicKey ?? person.keyFingerprint ?? [])
-            if card.isCompact {
-                person.publicKey = nil
-                person.keyFingerprint = card.keyFingerprint
-            } else {
-                replaceCard(of: &person, with: card, review: review, keepPhoto: false)
-            }
+            // A compact card becomes the stored card too. Kept, the old one's
+            // `seq` belonged to the old key and outranked every card the new
+            // key would sign, so the full card behind this scan was only ever
+            // an encounter.
+            replaceCard(of: &person, with: card, review: review, keepPhoto: false)
         case .new, .encounterOnly, .update, .keyChanged, .rejected:
             break
         }

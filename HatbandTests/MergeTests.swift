@@ -421,4 +421,48 @@ struct MergeTests {
         #expect(accepted.trust == .keyChanged(previous: card.publicKey ?? []))
         #expect(accepted.keyFingerprint == KeyFingerprint(publicKey: incoming.publicKey ?? [])?.short)
     }
+
+    /// A key change accepted from a Lock Screen scan resets what the stored
+    /// card's `seq` says. Kept, the old key's card outranked every card the
+    /// new key would sign, and the full card behind the scan was only ever
+    /// an encounter.
+    @Test func acceptedCompactKeyChangeLetsTheNewKeysFullCardIn() throws {
+        var profile = Profile()
+        profile.name = "Stephen Dedalus"
+        profile.email = "stephen@example.ie"
+        profile.company = "Evening Telegraph"
+        let id: [UInt8] = [3, 3, 3, 3, 3, 3, 3, 3]
+        let before = Persona(id: id, label: "Personal", keyIndex: 0, color: 1, channels: [.email, .company],
+                             lockScreenChannels: [.email], seq: 9)
+        let oldKey = try Identity(seed: Vectors.seed).personaSigningKey(index: 0)
+        let existing = pinnedPerson(try CardBuilder.card(profile: profile, persona: before, form: .file, issuedDay: 2400)
+            .signed(with: oldKey))
+        var after = before
+        after.seq = 0
+        let key = Identity.generate().personaSigningKey(index: 0)
+        let newKey = Array(key.publicKey.rawRepresentation)
+        let compact = CardBuilder.card(profile: profile, persona: after, form: .lockScreen, issuedDay: 2401)
+            .withKeyFingerprint(of: newKey)
+        let full = try CardBuilder.card(profile: profile, persona: after, form: .file, issuedDay: 2401).signed(with: key)
+        #expect(compact.isCompact)
+
+        let scan = review(compact, people: [existing])
+        #expect(scan.outcome == .keyChanged)
+        let accepted = Merge.apply(existing: existing, review: scan, fix: nil, label: "", note: "", tags: [],
+                                   acceptNewKey: true, now: now)
+        #expect(accepted.keyFingerprint == KeyFingerprint(publicKey: newKey)?.short)
+        #expect(accepted.publicKey == nil)
+        #expect(accepted.trust == .keyChanged(previous: existing.publicKey ?? []))
+
+        let outcome = Merge.outcome(existing: accepted, incoming: full)
+        guard case .update = outcome else {
+            Issue.record("the new key's full card was \(outcome)")
+            return
+        }
+        let updated = Merge.apply(existing: accepted, review: review(full, people: [accepted]), fix: nil, label: "",
+                                  note: "", tags: [], acceptNewKey: false, now: now)
+        #expect(updated.publicKey == newKey)
+        #expect(updated.cardBytes == full.cbor.encoded)
+        #expect(updated.card.signatureIsValid)
+    }
 }
