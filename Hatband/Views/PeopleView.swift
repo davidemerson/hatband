@@ -1,12 +1,27 @@
 import HatbandCore
 import SwiftUI
 
-/// The people you have scanned: search, a tag filter, `+` rows, and the
-/// undo banner after a Forget.
+/// The People list's sort and grouping, kept for the life of the app and
+/// nowhere else: not in the owner blob, whose keys are spoken for, and
+/// never in the defaults database, which the boundaries ban.
+@MainActor @Observable final class PeopleArrangement {
+    static let shared = PeopleArrangement()
+
+    var order: PeopleSort.Order = .recent
+    var grouping: PeopleSort.Grouping = .none
+}
+
+/// The people you have scanned: search, sort and groups, the Due and tag
+/// filters, `+` rows, event mode, the vCard export, and the undo banner
+/// after a Forget.
 @MainActor struct PeopleView: View {
     @Environment(AppModel.self) private var model
+    @Bindable private var arrangement = PeopleArrangement.shared
     @State private var query = ""
     @State private var tag: String?
+    @State private var dueOnly = false
+    @State private var startingEvent = false
+    @State private var exporting = false
 
     init() {}
 
@@ -20,11 +35,26 @@ import SwiftUI
                     .navigationDestination(for: String.self) { id in
                         PersonView(personID: id)
                     }
+                    .toolbar {
+                        if !model.people.isEmpty {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                toolbarMenu
+                            }
+                        }
+                    }
                     .safeAreaInset(edge: .bottom) {
                         if let person = model.undo {
                             undoBanner(person)
                         }
                     }
+            }
+            .sheet(isPresented: $startingEvent) {
+                EventSheet()
+                    .privacyCovered()
+            }
+            .sheet(isPresented: $exporting) {
+                BulkExportSheet(tag: tag)
+                    .privacyCovered()
             }
         }
     }
@@ -44,57 +74,178 @@ import SwiftUI
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Theme.ground)
         } else {
+            let searched = model.people(matching: query)
+            let shown = PeopleSort.filtered(searched, tag: tag, dueOnly: dueOnly, today: Date())
+            let groups = PeopleSort.grouped(PeopleSort.sorted(shown, by: arrangement.order), by: arrangement.grouping)
             List {
-                if !model.tagNames.isEmpty {
-                    tagFilter
+                if showsFilters {
+                    filters
                 }
-                let shown = people
-                if shown.isEmpty {
-                    Text("No one matches.")
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(shown) { person in
-                    NavigationLink(value: person.id) {
-                        row(person)
+                ForEach(groups) { group in
+                    Section {
+                        ForEach(group.people) { person in
+                            NavigationLink(value: person.id) {
+                                row(person)
+                            }
+                        }
+                    } header: {
+                        if let title = group.title {
+                            Text(title)
+                        }
                     }
                 }
             }
             .grounded()
             .searchable(text: $query, prompt: "Name, company, tag, place")
+            .overlay {
+                empty(PeopleSort.emptyState(searched: searched, shown: shown))
+            }
         }
     }
 
-    private var people: [Person] {
-        let matching = model.people(matching: query)
-        guard let tag else { return matching }
-        return matching.filter { $0.tags.contains(tag) }
+    /// Nobody to show: the search found nobody, or a filter hides everyone
+    /// it found. Either way the way out is on screen.
+    @ViewBuilder private func empty(_ state: PeopleSort.Empty) -> some View {
+        switch state {
+        case .none:
+            EmptyView()
+        case .search:
+            VStack(spacing: 0) {
+                ContentUnavailableView.search(text: query)
+                if tag != nil || dueOnly {
+                    clearFilterButton
+                        .padding(.bottom, 40)
+                }
+            }
+        case .filtered:
+            ContentUnavailableView {
+                if dueOnly && tag == nil {
+                    Label("No follow-ups due", systemImage: "clock")
+                } else {
+                    Label("No one here", systemImage: "line.3.horizontal.decrease.circle")
+                }
+            } description: {
+                if let tag {
+                    Text("Nobody you found is tagged \(tag).")
+                } else {
+                    Text("Nobody you found has a follow-up due today or earlier.")
+                }
+            } actions: {
+                clearFilterButton
+            }
+        }
     }
 
-    private var tagFilter: some View {
+    private var clearFilterButton: some View {
+        Button(PeopleView.clearFilterTitle(tag: tag != nil, due: dueOnly)) {
+            tag = nil
+            dueOnly = false
+            AccessibilityNotification.Announcement(String(localized: "Filter cleared")).post()
+        }
+        .buttonStyle(.bordered)
+    }
+
+    /// Says which filter goes.
+    nonisolated static func clearFilterTitle(tag: Bool, due: Bool) -> String {
+        switch (tag, due) {
+        case (true, false): return String(localized: "Clear tag filter")
+        case (false, true): return String(localized: "Clear Due filter")
+        default: return String(localized: "Clear filters")
+        }
+    }
+
+    // MARK: - Toolbar
+
+    private var toolbarMenu: some View {
+        Menu {
+            Picker(selection: $arrangement.order) {
+                ForEach(PeopleSort.Order.allCases) { order in
+                    Text(order.title).tag(order)
+                }
+            } label: {
+                Label("Sort by", systemImage: "arrow.up.arrow.down")
+            }
+            .pickerStyle(.menu)
+            Picker(selection: $arrangement.grouping) {
+                ForEach(PeopleSort.Grouping.allCases) { grouping in
+                    Text(grouping.title).tag(grouping)
+                }
+            } label: {
+                Label("Group by", systemImage: "rectangle.3.group")
+            }
+            .pickerStyle(.menu)
+            Divider()
+            if let event = model.settings.activeEvent {
+                Button {
+                    EventActions.end(model)
+                } label: {
+                    Label("End event mode (\(event.label))", systemImage: "calendar.badge.minus")
+                }
+            } else {
+                Button {
+                    startingEvent = true
+                } label: {
+                    Label("Start event mode…", systemImage: "calendar.badge.plus")
+                }
+            }
+            Button {
+                exporting = true
+            } label: {
+                Label("Export as vCard file…", systemImage: "square.and.arrow.up")
+            }
+        } label: {
+            Label("Sort, group and export", systemImage: "ellipsis.circle")
+        }
+    }
+
+    // MARK: - Filters
+
+    private var showsFilters: Bool {
+        !model.tagNames.isEmpty || model.people.contains { $0.followUp != nil }
+    }
+
+    private var filters: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack {
-                ForEach(model.tagNames, id: \.self) { name in
-                    let on = tag == name
-                    // A checkmark, not a darker grey: greyscale left the two
-                    // states 1.7:1 apart, so a reader could strand themselves
-                    // on "No one matches." with no idea a filter was why. The
-                    // trait says the same thing to VoiceOver, which had nothing.
-                    Button {
-                        tag = on ? nil : name
+                if model.people.contains(where: { $0.followUp != nil }) {
+                    chip(on: dueOnly, systemImage: "clock") {
+                        dueOnly.toggle()
                     } label: {
-                        if on {
-                            Label(name, systemImage: "checkmark")
-                        } else {
-                            Text(name)
-                        }
+                        Text("Due")
                     }
-                    .buttonStyle(.bordered)
-                    .tint(on ? Theme.ink : Theme.tertiary)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityLabel(Text("Due follow-ups"))
+                }
+                ForEach(model.tagNames, id: \.self) { name in
+                    chip(on: tag == name, systemImage: nil) {
+                        tag = tag == name ? nil : name
+                    } label: {
+                        Text(name)
+                    }
                 }
             }
         }
         .listRowSeparator(.hidden)
+    }
+
+    /// A checkmark, not a darker grey: greyscale left the two states 1.7:1
+    /// apart, so a reader could strand themselves on an empty list with no
+    /// idea a filter was why. The trait says the same thing to VoiceOver,
+    /// which had nothing.
+    private func chip(on: Bool, systemImage: String?, action: @escaping () -> Void,
+                      @ViewBuilder label: () -> Text) -> some View {
+        let text = label()
+        return Button(action: action) {
+            if on {
+                Label { text } icon: { Image(systemName: "checkmark") }
+            } else if let systemImage {
+                Label { text } icon: { Image(systemName: systemImage) }
+            } else {
+                text
+            }
+        }
+        .buttonStyle(.bordered)
+        .tint(on ? Theme.ink : Theme.tertiary)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func row(_ person: Person) -> some View {
@@ -114,8 +265,34 @@ import SwiftUI
                     }
                 }
                 subtitle(person)
+                if let followUp = person.followUp {
+                    followUpLine(followUp, due: PeopleSort.isDue(person, today: Date()))
+                }
             }
         }
+    }
+
+    /// The follow-up day; a due one in the warning colour and said so in
+    /// words, since colour alone says nothing to some readers.
+    @ViewBuilder private func followUpLine(_ day: Date, due: Bool) -> some View {
+        Group {
+            if due {
+                Label {
+                    Text("Follow up, due \(day, format: .dateTime.day().month(.abbreviated))")
+                } icon: {
+                    Image(systemName: "clock.badge.exclamationmark")
+                }
+                .foregroundStyle(Theme.warning)
+            } else {
+                Label {
+                    Text("Follow up \(day, format: .dateTime.day().month(.abbreviated))")
+                } icon: {
+                    Image(systemName: "clock")
+                }
+                .foregroundStyle(Theme.tertiary)
+            }
+        }
+        .font(.caption)
     }
 
     /// The company in the caption face; a meeting is a timestamp, so mono.
