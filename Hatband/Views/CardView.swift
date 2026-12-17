@@ -183,12 +183,16 @@ import SwiftUI
     /// in `rendered()`. The preview is given rather than left to the system:
     /// without one the share sheet fetches the page for metadata, and this
     /// app asks nothing of the network it has not been told to.
+    /// Disabled while there is nothing to offer: without a file card the
+    /// menu used to open empty.
     private var shareMenu: some View {
         Menu {
-            if let persona = selected, let url = shown?.fileURL, let bytes = shown?.fileBytes {
+            if let url = shown?.fileURL {
                 ShareLink(item: url, preview: SharePreview(shown?.card?.name ?? "Hatband card")) {
                     Label("Share as link", systemImage: "link")
                 }
+            }
+            if let persona = selected, let bytes = shown?.fileBytes {
                 ShareLink(item: CardFile(bytes: bytes, name: CardView.fileBase(shown?.card?.name ?? persona.label) + ".hatband"),
                           preview: SharePreview("Hatband card")) {
                     Label("Share as file", systemImage: "doc")
@@ -197,6 +201,12 @@ import SwiftUI
         } label: {
             Label("Share", systemImage: "square.and.arrow.up")
         }
+        .disabled(!CardView.canShare(shown, persona: selected))
+    }
+
+    /// Whether the share menu has anything in it.
+    nonisolated static func canShare(_ shown: Rendered?, persona: Persona?) -> Bool {
+        shown?.fileURL != nil || (persona != nil && shown?.fileBytes != nil)
     }
 
     @ViewBuilder private func presented(_ sheet: Sheet) -> some View {

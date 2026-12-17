@@ -61,6 +61,17 @@ struct CardViewTests {
         #expect(text.count > 52_000)
     }
 
+    /// Without a file card the Share menu opened empty; it is disabled then.
+    @Test func theShareMenuIsOffWithNothingToShare() throws {
+        let persona = Persona(id: Array(repeating: 7, count: 8), label: "Work", keyIndex: 0)
+        #expect(!CardView.canShare(nil, persona: persona))
+        #expect(!CardView.canShare(CardView.Rendered(problem: "No identity"), persona: persona))
+        let url = try #require(URL(string: try Vectors.url("typical-signed")))
+        #expect(CardView.canShare(CardView.Rendered(fileURL: url), persona: persona))
+        #expect(CardView.canShare(CardView.Rendered(fileBytes: [1]), persona: persona))
+        #expect(!CardView.canShare(CardView.Rendered(fileBytes: [1]), persona: nil), "the file is named for the persona")
+    }
+
     @Test func backlightLeftAloneWhileAnotherTabShows() {
         for phase in [ScenePhase.active, .inactive, .background] {
             #expect(CardView.backlight(for: phase, visible: false) == nil)
