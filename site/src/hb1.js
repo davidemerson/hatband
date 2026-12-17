@@ -607,10 +607,42 @@ export async function ed25519Supported(subtle = defaultSubtle()) {
   }
 }
 
+/** p = 2^255 - 19, little-endian. */
+const ED25519_P = Uint8Array.of(0xed, ...new Array(30).fill(0xff), 0x7f);
+
+/* y-coordinates of the eight points of order dividing 8, sign bit clear:
+   libsodium's blocklist less p and p + 1, which fail the y < p test.
+   `CardSignature.smallOrderY`, derived in Tests/Fixtures/ed25519_small_order.py. */
+const ED25519_SMALL_ORDER_Y = [
+  '0000000000000000000000000000000000000000000000000000000000000000',
+  '0100000000000000000000000000000000000000000000000000000000000000',
+  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05',
+  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a',
+  'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
+].map(hexDecode);
+
+/** `CardSignature.isAcceptablePublicKey`: a canonical encoding (y < p) of a
+    point outside the torsion subgroup. RFC 8032 leaves small-order keys to
+    the caller and WebCrypto, like BoringSSL, accepts them; under one,
+    S = 0 with R in the same subgroup verifies for every message. */
+export function isAcceptablePublicKey(publicKey) {
+  if (publicKey.length !== 32) return false;
+  const y = Uint8Array.from(publicKey);
+  y[31] &= 0x7f;
+  let below = false;
+  for (let i = 31; i >= 0; i--) {
+    if (y[i] !== ED25519_P[i]) {
+      below = y[i] < ED25519_P[i];
+      break;
+    }
+  }
+  return below && !ED25519_SMALL_ORDER_Y.some((bad) => bytesEqual(bad, y));
+}
+
 /** False for anything malformed; never throws, so a hostile card cannot
     make verification fail differently from a forged one. */
 export async function verifySignature(publicKey, signature, bytes, subtle = defaultSubtle()) {
-  if (!subtle || publicKey.length !== 32 || signature.length !== 64) return false;
+  if (!subtle || !isAcceptablePublicKey(publicKey) || signature.length !== 64) return false;
   try {
     const key = await subtle.importKey('raw', publicKey, { name: 'Ed25519' }, false, ['verify']);
     return await subtle.verify({ name: 'Ed25519' }, key, signature, concatBytes(SIGNING_DOMAIN, bytes));
@@ -660,8 +692,11 @@ export function linkedinURI(slug) {
   return slug.startsWith('company/') ? 'https://www.linkedin.com/' + slug : 'https://www.linkedin.com/in/' + slug;
 }
 
-/** The WebFinger account URI and the profile page; null without an `@`. */
+/** The WebFinger account URI and the profile page; null without an `@`.
+    One leading `@` is tolerated, as `CanonicalURI.mastodon` does, so `@@host`
+    has no user and is no link. */
 export function mastodonURI(handle) {
+  if (handle.startsWith('@')) handle = handle.slice(1);
   const at = handle.lastIndexOf('@');
   if (at <= 0 || at === handle.length - 1) return null;
   return { account: 'acct:' + handle, profile: `https://${handle.slice(at + 1)}/@${handle.slice(0, at)}` };
@@ -713,13 +748,48 @@ function sshString(bytes, out) {
   for (const b of bytes) out.push(b);
 }
 
+/* SEC 2 short Weierstrass curves y² = x³ - 3x + b over GF(p). */
+const NIST_CURVES = {
+  nistp256: {
+    p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,
+    b: 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn,
+  },
+  nistp384: {
+    p: 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000ffffffffn,
+    b: 0xb3312fa7e23ee7e4988e056be3f82d19181d9c6efe8141120314088f5013875ac656398d8a2ed19d2a85c8edd3ec2aefn,
+  },
+  nistp521: {
+    p: (1n << 521n) - 1n,
+    b: 0x0051953eb9618e1c9a1f929a21a0b68540eea2da725b99b315f3b8b489918ef109e156193951ec7e937b1652c0bd3bb1bf073573df883d2c34f1ef451fd46b503f00n,
+  },
+};
+
+function bigFromBytes(bytes) {
+  let v = 0n;
+  for (const b of bytes) v = (v << 8n) | BigInt(b);
+  return v;
+}
+
+/** An uncompressed SEC 1 point (`04 || x || y`) that lies on the named curve,
+    with both coordinates below p: what `SSHKey.checkPoint` asks of CryptoKit. */
+export function isOnCurve(curve, point) {
+  const c = NIST_CURVES[curve];
+  if (!c || point.length % 2 !== 1 || point[0] !== 0x04) return false;
+  const n = (point.length - 1) / 2;
+  const x = bigFromBytes(point.subarray(1, 1 + n));
+  const y = bigFromBytes(point.subarray(1 + n));
+  if (x >= c.p || y >= c.p) return false;
+  return (y * y - (x * x * x - 3n * x + c.b)) % c.p === 0n;
+}
+
 /** `<type> <base64>` rebuilt from the material a card carries (RFC 4253
-    §6.6 blob), or null for RSA, unknown kinds and malformed material. The
-    point is checked for shape, not for lying on the curve. */
+    §6.6 blob), or null for RSA, unknown kinds and malformed material. An
+    ECDSA point must lie on its curve, as the app's `SSHPublicKey` requires,
+    so the two vCards and the two displays agree. */
 export function sshAuthorizedKeysLine(kind, bytes) {
   const info = SSH_KINDS[kind];
   if (!info || !info.inlineLength || bytes.length !== info.inlineLength) return null;
-  if (info.curve && bytes[0] !== 0x04) return null;
+  if (info.curve && !isOnCurve(info.curve, bytes)) return null;
   const blob = [];
   sshString(utf8.encode(info.typeName), blob);
   if (info.curve) sshString(utf8.encode(info.curve), blob);
@@ -807,7 +877,9 @@ export function paletteColor(index) {
 export const VCARD_FOLD_WIDTH = 75;
 
 /** RFC 2426 §2.4.2 on code points: backslash, comma and semicolon get a
-    backslash; every line break becomes the two characters `\n`. */
+    backslash; every line break becomes the two characters `\n`. The other
+    C0 controls except tab, and DEL, are dropped, as `VCard.escape` drops
+    them: they are not VALUE-CHARs and some readers break lines on them. */
 export function vcardEscape(value) {
   let out = '';
   const chars = [...value];
@@ -822,7 +894,11 @@ export function vcardEscape(value) {
         out += '\\n';
         break;
       case '\n': case '\u0085': case '\u2028': case '\u2029': out += '\\n'; break;
-      default: out += ch;
+      default: {
+        const cp = ch.codePointAt(0);
+        if ((cp < 0x20 && cp !== 0x09) || cp === 0x7f) break;
+        out += ch;
+      }
     }
   }
   return out;
@@ -893,7 +969,7 @@ export function cardVCard(card) {
   if (card.email) v.email = card.email;
   const note = [];
   const link = (label, url, text) => {
-    if (url && urlVerdict(url).kind !== 'reject') v.links.push({ label, url });
+    if (url && isVCardLink(url)) v.links.push({ label, url });
     else note.push(`${label}: ${text}`);
   };
   if (card.website) link('Website', websiteURI(card.website.address, card.website.insecure), card.website.address);
@@ -1016,13 +1092,22 @@ export function domainVerdict(host) {
     return reject(skeleton ? `non-ASCII host, looks like “${skeleton}”` : 'non-ASCII host');
   }
   let punycode = false;
-  for (const label of host.split('.')) {
+  const labels = host.split('.');
+  for (const label of labels) {
     if (label.length === 0 || label.length > 63 || label.startsWith('-') || label.endsWith('-') || !LABEL_BYTE.test(label)) {
       return reject('invalid host label');
     }
     if (label.length > 4 && label.slice(0, 4).toLowerCase() === 'xn--') punycode = true;
   }
+  if (isNumberLabel(labels[labels.length - 1])) return reject('IP address');
   return punycode ? warning('punycode host label') : OK;
+}
+
+/** `Confusables.isNumber`: RFC 3696 §2 (a top-level label is never all
+    digits) and the WHATWG "ends in a number" rule, so `127.0.0.1`,
+    `2130706433`, `0x7f000001` and `0177.0.0.1` are all an IP address. */
+function isNumberLabel(label) {
+  return /^[0-9]*$/.test(label) || /^0[xX][0-9A-Fa-f]*$/.test(label);
 }
 
 export const URL_MAX_BYTES = 2048;
@@ -1071,8 +1156,12 @@ export function hostOf(uri) {
   if (web) return web[1].toLowerCase();
   const mail = /^mailto:([^?]*)/i.exec(uri);
   if (mail) {
-    const at = mail[1].lastIndexOf('@');
-    return at < 0 ? '' : mail[1].slice(at + 1).toLowerCase();
+    // The address is percent-encoded (RFC 6068 §2), and the host is judged as
+    // the address it spells: `a@%78n--…` is an `xn--` host.
+    const address = percentDecoded(mail[1]);
+    if (address === null) return '';
+    const at = address.lastIndexOf('@');
+    return at < 0 ? '' : address.slice(at + 1).toLowerCase();
   }
   return '';
 }
@@ -1097,6 +1186,14 @@ export function isTappable(url) {
   const scheme = urlScheme(url);
   if (scheme === null || !TAPPABLE_SCHEMES.has(scheme)) return false;
   return !hasPunycodeLabel(hostOf(url));
+}
+
+/** What the vCard may carry as a labelled URL: accepted, and under
+    `isTappable`'s punycode rule, so an `xn--` host lands in the note as text
+    and never becomes a link in Contacts. Not its scheme rule: a GPG
+    fingerprint stays an `OPENPGP4FPR:` link, as the app's vCard writes it. */
+export function isVCardLink(url) {
+  return isAccepted(urlVerdict(url)) && !hasPunycodeLabel(hostOf(url));
 }
 
 function webVerdict(rest) {
@@ -1154,20 +1251,34 @@ function encodedAddressVerdict(text, failure) {
   return addressVerdict(decoded, failure);
 }
 
-/** Percent triplets to their characters; null for a `%` that starts none. */
+const utf8Lenient = new TextDecoder('utf-8', { ignoreBOM: true });
+
+/** Each `%XX` replaced by its octet and the octets read as UTF-8, as Swift's
+    `String(decoding:as:)` reads them: `%E2%80%AE` is U+202E, not three
+    Latin-1 letters. Null for a `%` that starts no triplet. */
 function percentDecoded(text) {
-  let out = '';
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] !== '%') {
-      out += text[i];
+  const bytes = utf8.encode(text);
+  const out = new Uint8Array(bytes.length);
+  let n = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] !== 0x25) {
+      out[n++] = bytes[i];
       continue;
     }
-    const hex = text.slice(i + 1, i + 3);
-    if (!/^[0-9A-Fa-f]{2}$/.test(hex)) return null;
-    out += String.fromCharCode(parseInt(hex, 16));
+    const high = hexValue(bytes[i + 1]);
+    const low = hexValue(bytes[i + 2]);
+    if (high < 0 || low < 0) return null;
+    out[n++] = (high << 4) | low;
     i += 2;
   }
-  return out;
+  return utf8Lenient.decode(out.subarray(0, n));
+}
+
+function hexValue(b) {
+  if (b >= 0x30 && b <= 0x39) return b - 0x30;
+  if (b >= 0x41 && b <= 0x46) return b - 0x41 + 10;
+  if (b >= 0x61 && b <= 0x66) return b - 0x61 + 10;
+  return -1;
 }
 
 /** `local@host`: an RFC 5322 dot-atom of at most 64 bytes and a host that
@@ -1190,7 +1301,9 @@ export function isE164(text) {
 }
 
 /** Path, query and fragment: RFC 3986 characters, valid percent triplets,
-    and any non-ASCII that passed the scan (an IRI). */
+    and any non-ASCII that passed the scan (an IRI). What the triplets encode
+    gets the scan the raw text had, as `URLPolicy.tail` gives it: `%00`,
+    `%0D%0A` and `%E2%80%AE` hide the same things. */
 function tailVerdict(text) {
   const chars = [...text];
   for (let i = 0; i < chars.length; i++) {
@@ -1204,5 +1317,6 @@ function tailVerdict(text) {
     }
     if (ch.codePointAt(0) < 0x80 && !TAIL_BYTE.test(ch)) return reject('invalid character in URL');
   }
-  return OK;
+  const problem = textProblemIn(percentDecoded(text));
+  return problem ? reject(problem) : OK;
 }

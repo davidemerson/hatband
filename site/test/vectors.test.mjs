@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   CBORError, CardError, CustomKind, HB1Error, HB1_FILE_MAGIC, HB1_MAX_BYTES, HB1_URL_PREFIX, base32Encode, cardFromMap, cborEncode,
   cborToJSON, hb1DecodeCBOR, hb1DecodeFile, hb1DecodeURL, hb1Fragment, hb1URL, hexEncode, isJPEG, isSigned, signatureStatus,
-  signingBytes, verifySignature,
+  isAcceptablePublicKey, signingBytes, verifySignature,
 } from '../src/hb1.js';
 import { h, repeat, throwsCode, vector, vectorFile, vectors } from './helpers.mjs';
 
@@ -226,4 +226,54 @@ test('wrong shapes are errors; unknown keys and flag bits are not', () => {
   assert.equal(hugeCard.compact, true);
   assert.equal(hugeCard.website.insecure, true);
   assert.equal(hugeCard.flags, 2n ** 63n | 1n);
+});
+
+/* `CardSignature.isAcceptablePublicKey`, ported. Under a key of small order,
+   S = 0 with R in the same subgroup satisfies [S]B = R + [k]A for every
+   message, and WebCrypto, like BoringSSL, does not refuse such a key: the page
+   would have shown "signature verified" on a card anyone could have written. */
+const smallOrderPoints = [
+  '0100000000000000000000000000000000000000000000000000000000000000',
+  'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
+  '0000000000000000000000000000000000000000000000000000000000000000',
+  '0000000000000000000000000000000000000000000000000000000000000080',
+  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05',
+  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85',
+  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a',
+  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa',
+].map(h);
+
+test('small-order public keys never verify', async () => {
+  const messages = [new TextEncoder().encode('Henry Flower'), new Uint8Array(0), Uint8Array.of(0xff)];
+  for (const publicKey of smallOrderPoints) {
+    assert.equal(isAcceptablePublicKey(publicKey), false, hexEncode(publicKey));
+    for (const message of messages) {
+      for (const r of smallOrderPoints) {
+        const signature = new Uint8Array(64);
+        signature.set(r);
+        assert.equal(await verifySignature(publicKey, signature, message), false, `${hexEncode(publicKey)} with R ${hexEncode(r.subarray(0, 2))}`);
+      }
+    }
+  }
+});
+
+test('non-canonical public keys are refused, honest ones are not', async () => {
+  const p = h('edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f');
+  for (let offset = 0; offset <= 18; offset++) {
+    for (const sign of [0, 0x80]) {
+      const key = Uint8Array.from(p);
+      key[0] += offset;
+      key[31] |= sign;
+      assert.equal(isAcceptablePublicKey(key), false, hexEncode(key));
+    }
+  }
+  const top = Uint8Array.from({ length: 32 }, (_, i) => (i === 31 ? 0x7f : 0xff));
+  assert.equal(isAcceptablePublicKey(top), false);
+  assert.equal(isAcceptablePublicKey(Uint8Array.from([...top.subarray(0, 31), 0xff])), false);
+  assert.equal(isAcceptablePublicKey(top.subarray(1)), false);
+  for (const v of vectors) {
+    if (v.publicKey) assert.equal(isAcceptablePublicKey(h(v.publicKey)), true, v.name);
+  }
+  const card = cardFromMap(hb1DecodeURL(vector('typical-signed').url));
+  assert.equal(await verifySignature(card.publicKey, card.signature, signingBytes(hb1DecodeURL(vector('typical-signed').url))), true);
 });

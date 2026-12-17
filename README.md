@@ -187,7 +187,7 @@ Questions: d@nnix.com.
 
 ## Site
 
-hatband.link is two static pages, the card reader and `contribute`. The reader decodes the card from the URL fragment, which browsers never send, verifies the signature with WebCrypto and offers Add to contacts as a vCard. It loads nothing from anywhere: the script, the styles and the Jost typeface are all in the file, and the Content-Security-Policy admits the first two by hash and the rest only as `data:`. The host sees a request's address, user agent and time, never the card.
+hatband.link is two static pages, the card reader and `contribute`. The reader decodes the card from the URL fragment, which browsers never send, verifies the signature with WebCrypto and offers Add to contacts as a vCard. It is a port of the core's rules, not a looser cousin: it refuses the same malformed maps (`spec/vectors/invalid.json`), small-order and non-canonical Ed25519 keys, IP-address hosts in any spelling, and anything hidden behind percent-encoding, and it shows an ECDSA SSH key only when the point is on its curve. Its vCard is the app's, less one thing: an `xn--` host goes into the note as text rather than becoming a link. It loads nothing from anywhere: the script, the styles and the Jost typeface are all in the file, and the Content-Security-Policy admits the first two by hash and the rest only as `data:`. The host sees a request's address, user agent and time, never the card.
 
 Hosting is a private S3 bucket behind CloudFront with logging off, described in `infra/site.yaml`.
 

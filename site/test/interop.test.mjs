@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   Base64Error, base64Decode, base64Encode, calendlyURI, cardFromMap, cardVCard, civilToDay, dayToCivil, emailURI, githubURI,
   gpgFingerprintFormatted, gpgFingerprintURI, hb1DecodeURL, isoDate, keyFingerprintDisplay, linkedinURI, mastodonURI,
-  paletteColor, PALETTE, phoneURI, sha256, signalURI, sshAuthorizedKeysLine, sshDisplay, sshFingerprintText, vcardEscape,
+  isOnCurve, paletteColor, PALETTE, phoneURI, sha256, signalURI, sshAuthorizedKeysLine, sshDisplay, sshFingerprintText, vcardEscape,
   vcardFold, vcardNameParts, vcardText, websiteURI,
 } from '../src/hb1.js';
 import { h, repeat, throwsCode, vector } from './helpers.mjs';
@@ -49,6 +49,11 @@ test('canonical URIs match Interop/CanonicalURI.swift', () => {
   assert.equal(mastodonURI('bloom'), null);
   assert.equal(mastodonURI('@merveilles.town'), null);
   assert.equal(mastodonURI('bloom@'), null);
+  // One leading `@` is tolerated, as `CanonicalURI.mastodon` tolerates it; a second leaves no user.
+  assert.deepEqual(mastodonURI('@bloom@merveilles.town'), { account: 'acct:bloom@merveilles.town', profile: 'https://merveilles.town/@bloom' });
+  assert.equal(mastodonURI('@@merveilles.town'), null);
+  assert.equal(mastodonURI('@'), null);
+  assert.equal(mastodonURI('@@'), null);
   const username = Uint8Array.from({ length: 48 }, (_, i) => (i * 5 + 3) & 0xff);
   assert.equal(signalURI({ username }), 'https://signal.me/#eu/' + Buffer.from(username).toString('base64url'));
   assert.equal(signalURI({ username }).length, 'https://signal.me/#eu/'.length + 64);
@@ -80,7 +85,10 @@ test('SSH lines rebuild from the stored material', () => {
   assert.equal(sshAuthorizedKeysLine(1, key), line);
   assert.equal(sshDisplay({ kind: 1, bytes: key }), line);
   assert.equal(sshAuthorizedKeysLine(1, key.subarray(1)), null);
-  const point = Uint8Array.from([4, ...repeat(0xab, 64)]);
+  // Each curve's base point G, which lies on it by definition.
+  const point = h('046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5');
+  const p384 = h('04aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab73617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f');
+  const p521 = h('0400c6858e06b70404e9cd9e3ecb662395b4429c648139053fb521f828af606b4d3dbaa14b5e77efe75928fe1dc127a2ffa8de3348b3c1856a429bf97e7e31c2e5bd66011839296a789a3bc0045c8a5fb42c7d1bd998f54449579b446817afbd17273e662c97ee72995ef42640c550b9013fad0761353c7086a272c24088be94769fd16650');
   const ecdsa = sshAuthorizedKeysLine(2, point);
   assert.match(ecdsa, /^ecdsa-sha2-nistp256 /);
   const decoded = Buffer.from(ecdsa.split(' ')[1], 'base64');
@@ -89,10 +97,31 @@ test('SSH lines rebuild from the stored material', () => {
     Buffer.from([0, 0, 0, 65]), Buffer.from(point),
   ]);
   assert.deepEqual(decoded, expected);
-  assert.equal(sshAuthorizedKeysLine(2, Uint8Array.from([5, ...repeat(0xab, 64)])), null);
+  assert.equal(sshAuthorizedKeysLine(2, Uint8Array.from([5, ...point.subarray(1)])), null);
   assert.equal(sshAuthorizedKeysLine(3, point), null);
-  assert.match(sshAuthorizedKeysLine(3, Uint8Array.from([4, ...repeat(1, 96)])), /^ecdsa-sha2-nistp384 /);
-  assert.match(sshAuthorizedKeysLine(4, Uint8Array.from([4, ...repeat(1, 132)])), /^ecdsa-sha2-nistp521 /);
+  assert.match(sshAuthorizedKeysLine(3, p384), /^ecdsa-sha2-nistp384 /);
+  assert.match(sshAuthorizedKeysLine(4, p521), /^ecdsa-sha2-nistp521 /);
+  // Shaped like a point and not on the curve: the app's `SSHPublicKey` refuses
+  // these, so the page shows no line for them either.
+  assert.equal(sshAuthorizedKeysLine(2, Uint8Array.from([4, ...repeat(0xab, 64)])), null);
+  assert.equal(sshAuthorizedKeysLine(3, Uint8Array.from([4, ...repeat(1, 96)])), null);
+  assert.equal(sshAuthorizedKeysLine(4, Uint8Array.from([4, ...repeat(1, 132)])), null);
+  for (const [kind, g] of [[2, point], [3, p384], [4, p521]]) {
+    const flipped = Uint8Array.from(g);
+    flipped[flipped.length - 1] ^= 1;
+    assert.equal(sshAuthorizedKeysLine(kind, flipped), null, `kind ${kind}, y off by one bit`);
+    assert.equal(sshDisplay({ kind, bytes: flipped }), null);
+  }
+  // A coordinate at or above p is not a field element, whatever it reduces to.
+  // P-521's 66-byte coordinates have room for G's x plus p, which satisfies the
+  // equation modulo p.
+  const gx = BigInt('0x' + Buffer.from(p521.subarray(1, 67)).toString('hex'));
+  const aliased = Uint8Array.from(p521);
+  aliased.set(Buffer.from((gx + (1n << 521n) - 1n).toString(16).padStart(132, '0'), 'hex'), 1);
+  assert.equal(isOnCurve('nistp521', aliased), false);
+  assert.equal(sshAuthorizedKeysLine(4, aliased), null);
+  assert.equal(isOnCurve('nistp256', point), true);
+  assert.equal(isOnCurve('nistp999', point), false);
   const digest = repeat(0x2a, 32);
   assert.equal(sshFingerprintText(digest), 'SHA256:' + Buffer.from(digest).toString('base64').replace(/=+$/, ''));
   assert.equal(sshDisplay({ kind: 0x10, bytes: digest }), sshFingerprintText(digest));

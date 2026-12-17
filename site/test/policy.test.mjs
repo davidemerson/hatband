@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { domainVerdict, hasPunycodeLabel, isE164, isTappable, looksLikeASCII, OK, reject, textProblem, URL_MAX_BYTES, urlScheme, urlVerdict, warning } from '../src/hb1.js';
+import { domainVerdict, hasPunycodeLabel, hostOf, isE164, isTappable, looksLikeASCII, OK, reject, textProblem, URL_MAX_BYTES, urlScheme, urlVerdict, warning } from '../src/hb1.js';
 
 const fp40 = 'D8692E4DD0D4B4C7A1E30A1F3F1B2C4D5E6F7A8B';
 const fp64 = fp40 + '0123456789ABCDEF01234567';
@@ -8,7 +8,7 @@ const check = (cases) => { for (const [url, verdict] of cases) assert.deepEqual(
 
 test('accepts web links, http with a warning', () => check([
   ['https://github.com', OK], ['https://github.com/', OK], ['https://github.com/lbloom?tab=repositories#top', OK],
-  ['HTTPS://GitHub.com', OK], ['https://host:443', OK], ['https://host:1', OK], ['https://host:65535/x', OK], ['https://127.0.0.1', OK],
+  ['HTTPS://GitHub.com', OK], ['https://host:443', OK], ['https://host:1', OK], ['https://host:65535/x', OK],
   ['https://example.com/a%2Fb%20c', OK], ['https://example.com/Straße', OK], ["https://example.com/~bloom/(1),2;3=4&5+6*7!8$9'", OK],
   ['https://de.wikipedia.org/wiki/Ulysses_(Roman)', OK], ['https://signal.me/#p/+1555', OK], ['https://signal.me/#eu/abc-_=', OK],
   ['https://matrix.to/#/@bloom:example.ie', OK],
@@ -48,6 +48,48 @@ test('rejects bad authorities', () => check([
   ['https://ex_ample.com', reject('invalid host label')], ['https://example.com\\evil', reject('invalid host label')],
   ['https://' + 'a'.repeat(254), reject('host over 253 bytes')], ['https://' + 'a'.repeat(64) + '.com', reject('invalid host label')],
 ]));
+
+/* `Confusables.isNumber`: a last label that is all digits, or `0x` and hex, is
+   an address a browser resolves, whatever the other labels say. The page used
+   to link `https://127.0.0.1` while the app refused it. */
+test('refuses an IP address in any spelling', () => {
+  for (const host of ['127.0.0.1', '2130706433', '0x7f000001', '0X7F000001', '0177.0.0.1', '256.256.256.256', 'example.123', '10.0.0.0x1', 'a.0x']) {
+    assert.deepEqual(urlVerdict('https://' + host), reject('IP address'), host);
+    assert.deepEqual(urlVerdict('http://' + host + ':8080/path'), reject('IP address'), host);
+    assert.deepEqual(urlVerdict('mailto:a@' + host), reject('IP address'), host);
+    assert.deepEqual(urlVerdict('acct:a@' + host), reject('IP address'), host);
+    assert.deepEqual(domainVerdict(host), reject('IP address'), host);
+    assert.equal(isTappable('https://' + host), false, host);
+  }
+  // A number anywhere but the last label is an ordinary name.
+  for (const host of ['127.0.0.1.example', '0x7f.example', '1password.com', 'example.c0m', '0xfg']) {
+    assert.deepEqual(domainVerdict(host), OK, host);
+  }
+});
+
+/* `URLPolicy.tail`: the triplets are decoded and scanned like the raw text, so
+   an escaped override or NUL hides nothing. Decoding is UTF-8, so `%E2%80%AE`
+   is named for what it is. */
+test('judges what percent-encoding spells in a path or query', () => check([
+  ['https://example.com/%E2%80%AE', reject('bidirectional control character')],
+  ['https://example.com/a?b=%E2%80%AEfdp.exe', reject('bidirectional control character')],
+  ['https://example.com/%00', reject('control character')], ['https://example.com/#%7F', reject('control character')],
+  ['https://example.com/%e2%80%8b', reject('invisible character')], ['https://example.com/%C2%85', reject('control character')],
+  ['mailto:a@b.ie?body=x%0D%0ABcc:%20evil@x', reject('control character')], ['mailto:a@b.ie?subject=%E2%80%AE', reject('bidirectional control character')],
+  ['https://example.com/a%20b', OK], ['https://example.com/a%2Fb', OK], ['https://example.com/caf%C3%A9', OK],
+  ['https://example.com/%FF', OK], ['mailto:a@b.ie?body=one%20line', OK],
+]));
+
+/* The host beside a mailto link is the host of the address it spells (RFC 6068
+   §2). Read raw, `%78n--` was not `xn--`, so a punycode host became a link. */
+test('the host of a mailto link is read decoded', () => {
+  assert.equal(hostOf('mailto:a@%78n--80ak6aa92e.com'), 'xn--80ak6aa92e.com');
+  assert.equal(isTappable('mailto:a@%78n--80ak6aa92e.com'), false);
+  assert.equal(isTappable('mailto:a@%58N--80ak6aa92e.com'), false);
+  assert.equal(hostOf('mailto:first%2Blast@Example.IE?subject=x'), 'example.ie');
+  assert.equal(isTappable('mailto:first%2Blast@example.ie'), true);
+  assert.equal(hostOf('mailto:a@b%zz'), '');
+});
 
 test('rejects bad paths', () => check([
   ['https://example.com/<script>', reject('invalid character in URL')], ['https://example.com/"', reject('invalid character in URL')],

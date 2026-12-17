@@ -3,7 +3,7 @@
    that must recover every value. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CustomKind, base64Decode, cardFromMap, cardVCard, hb1DecodeURL, hb1URL, urlVerdict, vcardEscape, vcardFold, vcardNameParts, vcardPropertyName, vcardText } from '../src/hb1.js';
+import { CustomKind, base64Decode, cardFromMap, cardVCard, hasPunycodeLabel, hb1DecodeURL, hb1URL, hostOf, urlVerdict, vcardEscape, vcardFold, vcardNameParts, vcardPropertyName, vcardText } from '../src/hb1.js';
 import { repeat, vector } from './helpers.mjs';
 import { SplitMix64, hostileText, hostileURLs } from './review-helpers.mjs';
 
@@ -63,7 +63,9 @@ function parse(text) {
   card.links = urls.map(([group, url]) => ({ label: labels[group] ?? '', url }));
   return card;
 }
-const normalizedBreaks = (s) => s.replace(/\r\n|[\r\n\u0085\u2028\u2029]/g, '\n');
+/** What a value reads back as: every line break one `\n`, then the other C0
+    controls but tab, and DEL, gone, as `vcardEscape` drops them. */
+const normalizedBreaks = (s) => s.replace(/\r\n|[\r\n\u0085\u2028\u2029]/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '');
 
 test('escaping is on code points, so a reserved character followed by a combining mark is still escaped', () => {
   // Swift's `escape` switches on Characters (grapheme clusters) and misses these; the page does not.
@@ -73,7 +75,9 @@ test('escaping is on code points, so a reserved character followed by a combinin
   assert.equal(vcardEscape('a\\b,c;d'), 'a\\\\b\\,c\\;d');
   assert.equal(vcardEscape('\r\n\n\r\u0085\u2028\u2029'), '\\n'.repeat(6));
   assert.equal(vcardEscape('\r\r\n'), '\\n\\n');
-  assert.equal(vcardEscape('\u000b\u000c'), '\u000b\u000c', 'VT and FF are not line breaks to vCard');
+  assert.equal(vcardEscape('\u000b\u000c'), '', 'VT and FF are not VALUE-CHARs, and some readers break lines on them');
+  assert.equal(vcardEscape('a\u0000b\u0001c\u001fd\u007fe\tf'), 'abcde\tf', 'C0 and DEL dropped, tab kept, as VCard.escape does');
+  assert.equal(vcardEscape('\r\u000b\n'), '\\n\\n', 'a dropped control still separates CR from LF');
   assert.equal(vcardEscape(''), '');
   assert.equal(vcardEscape('plain text 水'), 'plain text 水');
   assert.equal(vcardPropertyName('a:b;c.d,e f\r\ng'), 'ABCDEFG');
@@ -192,12 +196,21 @@ test('cardVCard: a rejected channel goes to the note as text, every URL line pas
   const parsed = parse(text);
   for (const link of parsed.links) {
     assert.notEqual(urlVerdict(link.url).kind, 'reject', link.url);
+    assert.ok(!hasPunycodeLabel(hostOf(link.url)), link.url);
     assert.ok(!/^(javascript|data|vbscript|file):/i.test(link.url));
   }
   assert.ok(parsed.note.includes('Website: evil.example/"><script>'));
   assert.ok(parsed.note.includes('LinkedIn: leopold\u202e'));
   assert.ok(parsed.note.includes('ssh-ed25519 '));
   assert.ok(parsed.note.includes('Link 0: javascript:alert(1)'));
+  // The page never links an `xn--` host, and its vCard does not hand Contacts one either.
+  const idn = cardFromMap(hb1DecodeURL(hb1URL(new Map([[16, repeat(3, 8)], [17, 2438], [5, 'xn--mnchen-3ya.de'], [8, 'bloom@xn--80ak6aa92e.com'],
+    [13, [['Shop', 'https://xn--80ak6aa92e.com/', CustomKind.url], ['Home', 'https://example.org/', CustomKind.url]]]]))));
+  const idnParsed = parse(cardVCard(idn));
+  assert.deepEqual(idnParsed.links.map((l) => l.url), ['https://example.org/']);
+  assert.ok(idnParsed.note.includes('Website: xn--mnchen-3ya.de'));
+  assert.ok(idnParsed.note.includes('Mastodon: bloom@xn--80ak6aa92e.com'));
+  assert.ok(idnParsed.note.includes('Shop: https://xn--80ak6aa92e.com/'));
   assert.ok(parsed.links.some((l) => l.url === 'https://github.com/lbloom' && l.label === 'GitHub'));
   assert.ok(parsed.links.some((l) => l.url === 'OPENPGP4FPR:' + 'AB'.repeat(20) && l.label === 'GPG'));
   assert.deepEqual(parsed.photoJPEG, card.photo);
