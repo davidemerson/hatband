@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Phase switch, the four tabs, the privacy cover, and the review, import,
-/// changing-phones and error presentations.
+/// Phase switch, the four tabs and the Scan accessory, the privacy cover, and
+/// the review, import, changing-phones and error presentations.
 @MainActor struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var discarding = false
@@ -74,6 +74,15 @@ import SwiftUI
                         SettingsView()
                     }
                 }
+                // Scanning is the one thing done in a hurry, with someone
+                // waiting: one tap from every tab.
+                .tabViewBottomAccessory {
+                    ScanAccessory()
+                }
+                // A launch during a Focus shows that Focus's persona.
+                .task {
+                    await model.applyCurrentFocus()
+                }
                 .sheet(isPresented: $model.changingPhonesPrompt, onDismiss: {
                     model.dismissChangingPhonesPrompt()
                 }) {
@@ -124,5 +133,30 @@ import SwiftUI
                     model.error = nil
                 }
             })
+    }
+}
+
+/// The Scan button above the tab bar. It reads "Scan a card" while the
+/// accessory has room and "Scan" when the tab bar has shrunk around it.
+@MainActor struct ScanAccessory: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    var body: some View {
+        Button {
+            model.route.scan()
+        } label: {
+            Group {
+                if placement == .inline {
+                    Label("Scan", systemImage: "qrcode.viewfinder")
+                } else {
+                    Label("Scan a card", systemImage: "qrcode.viewfinder")
+                }
+            }
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+        }
+        .accessibilityLabel("Scan a card")
+        .accessibilityHint("Opens the camera to read someone's card.")
     }
 }

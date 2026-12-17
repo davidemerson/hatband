@@ -28,21 +28,11 @@ import SwiftUI
             .background(Theme.ground)
             .eventBanner()
             .navigationTitle("Card")
+            // Scan is the accessory above the tab bar (`RootView`), so the
+            // toolbar keeps the two things done often and folds the rest.
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        model.route.sheet = .scan
-                    } label: {
-                        Label("Scan", systemImage: "qrcode.viewfinder")
-                    }
-                }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     shareMenu
-                    Button {
-                        model.route.sheet = .print
-                    } label: {
-                        Label("Print", systemImage: "printer")
-                    }
                     Button {
                         model.route.sheet = .sharing
                     } label: {
@@ -51,10 +41,19 @@ import SwiftUI
                         Label(model.sharing == nil ? "Lock Screen" : "Lock Screen, sharing",
                               systemImage: model.sharing == nil ? "lock.iphone" : "lock.iphone.open")
                     }
-                    Button {
-                        model.route.sheet = .inspector
+                    Menu {
+                        Button {
+                            model.route.sheet = .print
+                        } label: {
+                            Label("Print", systemImage: "printer")
+                        }
+                        Button {
+                            model.route.sheet = .inspector
+                        } label: {
+                            Label("Inspector", systemImage: "info.circle")
+                        }
                     } label: {
-                        Label("Inspector", systemImage: "info.circle")
+                        Label("More", systemImage: "ellipsis")
                     }
                 }
             }

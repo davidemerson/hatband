@@ -21,3 +21,11 @@ nonisolated struct Route: Equatable {
     /// Pushed from `PersonaListView`.
     var editingPersona: [UInt8]?
 }
+
+extension Route {
+    /// The scan sheet. The Card tab presents it, so the tab moves there.
+    mutating func scan() {
+        tab = .card
+        sheet = .scan
+    }
+}

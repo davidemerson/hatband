@@ -141,6 +141,11 @@ final class ScreenshotTests: XCTestCase {
         // The print sheet, over the card: SVG, PNG and a PDF business card.
         try tap(app.tabBars.buttons["Card"], "Card tab")
         settle()
+        // Print is in the "More" menu.
+        let more = app.buttons["More"]
+        if more.waitForExistence(timeout: 5) {
+            more.tap()
+        }
         let printer = app.buttons["Print"]
         if printer.waitForExistence(timeout: 5) {
             printer.tap()
