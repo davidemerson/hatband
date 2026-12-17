@@ -17,7 +17,10 @@ import UIKit
     private let alias: Profile?
     private let onDone: ((Profile) -> Void)?
     @State private var draft = ProfileDraft()
+    /// The draft as loaded, to tell an edit from none.
+    @State private var loadedDraft = ProfileDraft()
     @State private var loaded = false
+    @State private var confirmingDiscard = false
     /// Row id to label as loaded, so a rename can be told from a delete.
     @State private var originalCustomLabels: [UUID: String] = [:]
     @State private var problems: [String: String] = [:]
@@ -64,7 +67,18 @@ import UIKit
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
-                    dismiss()
+                    if hasEdits {
+                        confirmingDiscard = true
+                    } else {
+                        dismiss()
+                    }
+                }
+                .confirmationDialog("Discard your changes?", isPresented: $confirmingDiscard,
+                                    titleVisibility: .visible) {
+                    Button("Discard Changes", role: .destructive) {
+                        dismiss()
+                    }
+                    Button("Keep Editing", role: .cancel) {}
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
@@ -74,9 +88,14 @@ import UIKit
                 .disabled(saving)
             }
         }
+        // Cancel asks before an edited draft goes; a swipe down, or the Back
+        // chevron of the pushed alias editor, would not have asked.
+        .interactiveDismissDisabled(hasEdits)
+        .navigationBarBackButtonHidden(alias != nil && hasEdits)
         .onAppear {
             if !loaded {
                 draft = ProfileDraft(profile: alias ?? model.profile)
+                loadedDraft = draft
                 originalCustomLabels = Dictionary(uniqueKeysWithValues: draft.custom.map { ($0.id, $0.label) })
                 loaded = true
             }
@@ -196,6 +215,10 @@ import UIKit
         } footer: {
             Text("Up to \(Limits.file.customFields) fields, labels to 24 bytes. A QR code carries values to 128 bytes; files and links to 1024.")
         }
+    }
+
+    private var hasEdits: Bool {
+        loaded && draft != loadedDraft
     }
 
     // MARK: - Pieces

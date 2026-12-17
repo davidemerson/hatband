@@ -175,4 +175,27 @@ import Testing
         #expect(kept.encounters.count == 1)
         #expect(kept.updatedAt == now)
     }
+
+    /// Cancel and a swipe down threw away a scanned card with the place,
+    /// note and tags typed for it. The sheet now knows when something was
+    /// chosen or typed: then Cancel asks and the swipe is refused.
+    @Test func theSheetKnowsWhenSomethingWasTypedOrChosen() {
+        let items = [Review.Item(id: "name", label: "Name", value: "Leopold Bloom", verdict: .ok, included: true)]
+        func edits(items changed: [Review.Item]? = nil, label: String = "", note: String = "", tagText: String = "",
+                   tags: [String] = [], acceptNewKey: Bool = false, updateCard: Bool = true) -> Bool {
+            ReviewSheet.hasEdits(items: changed ?? items, original: items, label: label, note: note, tagText: tagText,
+                                 tags: tags, acceptNewKey: acceptNewKey, updateCard: updateCard)
+        }
+        #expect(!edits(), "untouched: Cancel goes at once")
+        #expect(!edits(label: "   "), "whitespace is not a place")
+        #expect(edits(label: "Ormond"))
+        #expect(edits(note: "sings"))
+        #expect(edits(tagText: "pub"), "a tag typed and not yet submitted")
+        #expect(edits(tags: ["pub"]))
+        #expect(edits(acceptNewKey: true))
+        #expect(edits(updateCard: false))
+        var excluded = items
+        excluded[0].included = false
+        #expect(edits(items: excluded))
+    }
 }

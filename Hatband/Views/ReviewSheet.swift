@@ -25,6 +25,7 @@ import SwiftUI
     /// keep it and add the meeting alone.
     @State private var updateCard = true
     @State private var saving = false
+    @State private var confirmingDiscard = false
 
     init(review: Review) {
         self.review = review
@@ -50,7 +51,20 @@ import SwiftUI
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
-                        dismiss()
+                        if hasEdits {
+                            confirmingDiscard = true
+                        } else {
+                            dismiss()
+                        }
+                    }
+                    .confirmationDialog("Discard this card?", isPresented: $confirmingDiscard,
+                                        titleVisibility: .visible) {
+                        Button("Discard", role: .destructive) {
+                            dismiss()
+                        }
+                        Button("Keep Editing", role: .cancel) {}
+                    } message: {
+                        Text("The card is not saved, and nor is what you typed for this meeting.")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -61,6 +75,8 @@ import SwiftUI
                 }
             }
         }
+        // A swipe down would take the typed place, note and tags with it.
+        .interactiveDismissDisabled(hasEdits)
         .onAppear { refused = Location.isRefused }
         .task(id: useLocation) {
             await locate()
@@ -206,6 +222,19 @@ import SwiftUI
     }
 
     // MARK: - State
+
+    /// Anything the reader has chosen or typed. Cancel asks before throwing
+    /// it away, and a swipe down is refused; an untouched sheet goes at once.
+    private var hasEdits: Bool {
+        ReviewSheet.hasEdits(items: items, original: review.items, label: label, note: note,
+                             tagText: tagText, tags: tags, acceptNewKey: acceptNewKey, updateCard: updateCard)
+    }
+
+    nonisolated static func hasEdits(items: [Review.Item], original: [Review.Item], label: String, note: String,
+                                     tagText: String, tags: [String], acceptNewKey: Bool, updateCard: Bool) -> Bool {
+        let typed = [label, note, tagText].contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return typed || !tags.isEmpty || items != original || acceptNewKey || !updateCard
+    }
 
     private var canSave: Bool {
         if case .rejected = review.outcome {
