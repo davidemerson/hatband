@@ -392,6 +392,8 @@ import Testing
         var profile = Profile()
         profile.name = "Leopold Bloom"
         profile.company = "Freeman's Journal"
+        profile.pronouns = "he/him"
+        profile.title = "Advertisement canvasser"
         profile.phone = "+353871234567"
         profile.email = "henry.flower@example.ie"
         profile.website = Website(address: "example.org/~bloom", insecure: true)

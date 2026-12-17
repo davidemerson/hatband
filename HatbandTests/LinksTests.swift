@@ -200,7 +200,7 @@ struct LinksTests {
         let parsed = try VCard.parseBasic(vcard.text)
         let sshField = try #require(card.ssh)
         let ssh = try #require(Links.sshDisplay(sshField))
-        #expect(parsed.note == [met, "Website: evil.example/\"><script>", "Pub: Davy Byrne's", "Fax: +35318000000",
+        #expect(parsed.note == [met, "Pronouns: he/him", "Website: evil.example/\"><script>", "Pub: Davy Byrne's", "Fax: +35318000000",
                                 "Work: bloom@example.ie", "Script: javascript:alert(1)", ssh].joined(separator: "\n"))
         #expect(parsed.links.map { $0.label } == ["GitHub", "LinkedIn", "Mastodon", "Signal", "Calendly", "GPG", "Matrix"])
         #expect(parsed.links.allSatisfy { URLPolicy.verdict(for: $0.url).isAccepted })
@@ -208,7 +208,7 @@ struct LinksTests {
         #expect(!vcard.text.contains("URL:https://evil.example"))
         #expect(parsed.extensions.map { $0.name } == ["PERSONA", "KEY", "ISSUED-DAY", "SEQ"])
         #expect(parsed.extensions.last?.value == "7")
-        #expect(Links.vcard(for: person, met: nil).note?.hasPrefix("Website: ") == true)
+        #expect(Links.vcard(for: person, met: nil).note?.hasPrefix("Pronouns: he/him\nWebsite: ") == true)
 
         var pictured = card
         pictured.photo = [0x89, 0x50, 0x4E, 0x47]
