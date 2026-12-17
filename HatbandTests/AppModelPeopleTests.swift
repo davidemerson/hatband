@@ -408,6 +408,29 @@ import Testing
         #expect(scanner.people.count == 1)
     }
 
+    /// Saved again inside the undo window — the same card scanned — the
+    /// person has a newer record, and Undo must not put the old one over it.
+    @Test func undoNeverOverwritesAPersonSavedAgain() async throws {
+        let sharer = try await onboarded()
+        let scanner = try await onboarded(name: "Henry Flower", email: "henry@flower.ie")
+        scanner.undoWindow = .seconds(5)
+        try await scanAndSave(scanner, try signedURL(from: sharer), label: "Dublin")
+        let forgotten = try #require(scanner.people.first)
+        try scanner.forget(forgotten)
+        try await scanAndSave(scanner, try signedURL(from: sharer), label: "Sandymount")
+        let again = try #require(scanner.people.first)
+        #expect(again.encounters.map { $0.label } == ["Sandymount"])
+
+        #expect(throws: AppError.self) {
+            try scanner.restoreForgotten()
+        }
+        #expect(scanner.undo == nil)
+        #expect(scanner.people == [again])
+        scanner.lock()
+        #expect(await scanner.unlock())
+        #expect(scanner.people.first?.encounters.map { $0.label } == ["Sandymount"])
+    }
+
     @Test func forgetExpiresAfterWindow() async throws {
         let sharer = try await onboarded()
         let scanner = try await onboarded(name: "Henry Flower", email: "henry@flower.ie")

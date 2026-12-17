@@ -139,9 +139,17 @@ extension AppModel {
         }
     }
 
+    /// Puts the forgotten person back. Refused when they were saved again
+    /// inside the window — a scan of the same card — since the record now
+    /// holds a newer meeting that the old copy would overwrite.
     func restoreForgotten() throws {
         guard let person = undo else { return }
         guard let key = dbKey else { throw AppError.storage("Unlock first.") }
+        if people.contains(where: { $0.personaID == person.personaID }) {
+            undo = nil
+            undoGeneration += 1
+            throw AppError.refused(String(localized: "They were saved again since, so the newer copy stays."))
+        }
         try persist(person, key: key)
         replace(person)
         undo = nil
