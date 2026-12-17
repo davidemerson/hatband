@@ -107,9 +107,8 @@ import UIKit
         return components
     }
 
-    /// `CNContactViewControllerDelegate` is not main-actor annotated, so the
-    /// method is `nonisolated` and hops back; the controller calls it on
-    /// the main thread.
+    /// The controller calls its delegate on the main thread, and the method
+    /// is main-actor isolated with the class, so no hop is needed.
     @MainActor final class Coordinator: NSObject, CNContactViewControllerDelegate {
         private let onDone: () -> Void
 
@@ -122,10 +121,8 @@ import UIKit
             onDone()
         }
 
-        nonisolated func contactViewController(_ viewController: CNContactViewController, didCompleteWith contact: CNContact?) {
-            MainActor.assumeIsolated {
-                self.onDone()
-            }
+        func contactViewController(_ viewController: CNContactViewController, didCompleteWith contact: CNContact?) {
+            onDone()
         }
     }
 }

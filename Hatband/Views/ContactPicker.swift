@@ -25,9 +25,9 @@ import UIKit
         Coordinator(onPick: onPick, onDone: { dismiss() })
     }
 
-    /// `CNContactPickerDelegate` is not main-actor annotated, so its methods
-    /// are `nonisolated` here and hop back explicitly; the picker calls them
-    /// on the main thread.
+    /// The picker calls its delegate on the main thread, and the delegate
+    /// methods are main-actor isolated with the class under approachable
+    /// concurrency, so no hop is needed.
     @MainActor final class Coordinator: NSObject, CNContactPickerDelegate {
         private let onPick: (CNContact) -> Void
         private let onDone: () -> Void
@@ -37,19 +37,13 @@ import UIKit
             self.onDone = onDone
         }
 
-        nonisolated func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {
-            // Delivered on the main thread; CNContact is immutable but not Sendable.
-            nonisolated(unsafe) let picked = contact
-            MainActor.assumeIsolated {
-                self.onPick(picked)
-                self.onDone()
-            }
+        func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {
+            onPick(contact)
+            onDone()
         }
 
-        nonisolated func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
-            MainActor.assumeIsolated {
-                self.onDone()
-            }
+        func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
+            onDone()
         }
     }
 }
