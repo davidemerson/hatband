@@ -35,12 +35,17 @@ extension AppModel {
         return personaIndexCounter
     }
 
+    /// Under the seed's access, so it travels wherever the seed does.
     func storePersonaIndex(_ next: UInt32) throws {
-        let data = Data([UInt8(next >> 24 & 0xFF), UInt8(next >> 16 & 0xFF),
-                         UInt8(next >> 8 & 0xFF), UInt8(next & 0xFF)])
-        try keys.write(AppModel.personaIndexKey, data, access: .seed)
+        try keys.write(AppModel.personaIndexKey, AppModel.personaIndexData(next),
+                       access: .seed(includeInBackup: settings.includeInBackup))
         personaIndexCounter = next
         personaIndexKnown = true
+    }
+
+    /// Four big-endian bytes.
+    nonisolated static func personaIndexData(_ next: UInt32) -> Data {
+        Data([UInt8(next >> 24 & 0xFF), UInt8(next >> 16 & 0xFF), UInt8(next >> 8 & 0xFF), UInt8(next & 0xFF)])
     }
 
     /// One past the highest index in use or ever handed out: what the next

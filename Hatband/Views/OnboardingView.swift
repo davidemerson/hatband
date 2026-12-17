@@ -3,8 +3,9 @@ import HatbandCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// "Name and address?": type it in, pick from Contacts, or restore from an
-/// export. Continue calls `finishOnboarding`.
+/// "Name and address?": continue as the identity iCloud Keychain holds, type
+/// it in, pick from Contacts, or restore from an export; then how Hatband
+/// should move to a new phone. Continue calls `finishOnboarding`.
 @MainActor struct OnboardingView: View {
     private enum Door {
         case type
@@ -22,6 +23,8 @@ import UniformTypeIdentifiers
     @State private var lockAvailable = false
     @State private var pickingContact = false
     @State private var importing = false
+    @State private var includeInBackup = false
+    @State private var iCloudKeychain = false
 
     var body: some View {
         NavigationStack {
@@ -31,6 +34,15 @@ import UniformTypeIdentifiers
                         .font(.title2.bold())
                     Text("Only what you choose goes on your card, and it stays on this iPhone.")
                         .foregroundStyle(.secondary)
+                }
+                if let synced = model.syncedIdentity {
+                    Section {
+                        Button("Continue as \(synced.name)") {
+                            continueAsSynced()
+                        }
+                    } footer: {
+                        Text("Your card, personas and signing seed from iCloud Keychain, with the same keys, so the people who have your card see no change. The people you had scanned come only from a backup or an export.")
+                    }
                 }
                 Section("Start with") {
                     Button("Type it in") {
@@ -65,6 +77,24 @@ import UniformTypeIdentifiers
                     Text(lockAvailable
                          ? "Showing your own card never asks."
                          : "Set a passcode on this iPhone first. Showing your own card never asks.")
+                }
+                Section {
+                    Toggle("Include in backup", isOn: $includeInBackup)
+                } header: {
+                    Text("When you change phones")
+                } footer: {
+                    Text(ChangingPhonesText.backup)
+                }
+                Section {
+                    Toggle("Keep my identity in iCloud Keychain", isOn: $iCloudKeychain)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(ChangingPhonesText.iCloudKeychain)
+                        if iCloudKeychain, let synced = model.syncedIdentity {
+                            Text("This replaces the identity of \(synced.name) in iCloud Keychain. An iPhone still using it keeps working.")
+                                .foregroundStyle(Theme.warning)
+                        }
+                    }
                 }
                 Section {
                     Button("Continue") {
@@ -105,7 +135,16 @@ import UniformTypeIdentifiers
     private func finish() {
         guard let committed = committedProfile() else { return }
         do {
-            try model.finishOnboarding(profile: committed, appLock: appLock)
+            try model.finishOnboarding(profile: committed, appLock: appLock, includeInBackup: includeInBackup,
+                                       iCloudKeychain: iCloudKeychain)
+        } catch {
+            model.error = AppError(error)
+        }
+    }
+
+    private func continueAsSynced() {
+        do {
+            try model.continueAsSyncedIdentity()
         } catch {
             model.error = AppError(error)
         }

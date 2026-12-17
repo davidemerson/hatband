@@ -56,29 +56,38 @@ nonisolated private final class AuthContext: @unchecked Sendable {
     /// it when absent. An update the Keychain refuses, or one that leaves
     /// other protection than asked for (an access control it will not
     /// drop), ends in a replacement: delete, then an add whose attributes
-    /// were built before anything was touched.
+    /// were built before anything was touched. So does a change of
+    /// `synchronizable`, which is part of what names an item rather than an
+    /// attribute an update can move: the item is either in iCloud Keychain
+    /// or it is not.
     func write(_ name: String, _ data: Data, access: KeyAccess) throws {
         let protection = try KeychainStore.protectionAttributes(access)
-        let adding = KeychainStore.addAttributes(name: name, data: data, protection: protection)
-        var changes = protection
-        changes[kSecValueData as String] = data
-        let auth = authenticated ?? AuthContext(prompt: nil, silent: true)
-        authenticated = nil
-        // On the main thread a context that has not authenticated must
-        // fail rather than prompt; the item is then replaced instead.
-        auth.context.interactionNotAllowed = true
-        var query = KeychainStore.baseAttributes(name: name)
-        query[kSecUseAuthenticationContext as String] = auth.context
-        switch SecItemUpdate(query as CFDictionary, changes as CFDictionary) {
-        case errSecSuccess:
-            if let stored = KeychainStore.storedAttributes(name: name), KeychainStore.protectionMatches(stored, access) {
+        let adding = KeychainStore.addAttributes(name: name, data: data, protection: protection,
+                                                 synchronizable: access.synchronizable)
+        let existing = KeychainStore.storedAttributes(name: name)
+        if existing.map({ KeychainStore.isSynchronizable($0) == access.synchronizable }) ?? true {
+            var changes = protection
+            changes[kSecValueData as String] = data
+            let auth = authenticated ?? AuthContext(prompt: nil, silent: true)
+            authenticated = nil
+            // On the main thread a context that has not authenticated must
+            // fail rather than prompt; the item is then replaced instead.
+            auth.context.interactionNotAllowed = true
+            var query = KeychainStore.baseAttributes(name: name)
+            query[kSecUseAuthenticationContext as String] = auth.context
+            switch SecItemUpdate(query as CFDictionary, changes as CFDictionary) {
+            case errSecSuccess:
+                if let stored = KeychainStore.storedAttributes(name: name), KeychainStore.protectionMatches(stored, access) {
+                    return
+                }
+            case errSecItemNotFound:
+                try KeychainStore.add(adding)
                 return
+            default:
+                break
             }
-        case errSecItemNotFound:
-            try KeychainStore.add(adding)
-            return
-        default:
-            break
+        } else {
+            authenticated = nil
         }
         // A replacement is the one path that is briefly empty. Take down what
         // protects the item first, so a refused add can put it back as it was
@@ -105,13 +114,28 @@ nonisolated private final class AuthContext: @unchecked Sendable {
 
     // MARK: - Attributes
 
-    /// Class, service and account: what names the item in every call.
+    /// Class, service and account, and `kSecAttrSynchronizableAny`: what
+    /// names the item in every read, update and delete, so it is found
+    /// whether it was written to this phone alone or to iCloud Keychain.
     nonisolated static func baseAttributes(name: String) -> [String: Any] {
+        var attributes = itemAttributes(name: name)
+        attributes[kSecAttrSynchronizable as String] = kSecAttrSynchronizableAny
+        return attributes
+    }
+
+    /// Class, service and account. An add says which of the two the item
+    /// is instead of matching either.
+    nonisolated private static func itemAttributes(name: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service,
          kSecAttrAccount as String: name,
-         kSecUseDataProtectionKeychain as String: true,
-         kSecAttrSynchronizable as String: false]
+         kSecUseDataProtectionKeychain as String: true]
+    }
+
+    /// Whether stored attributes describe an item in iCloud Keychain. Absent
+    /// reads as no: every item before 1.1 was written with `false`.
+    nonisolated static func isSynchronizable(_ attributes: [String: Any]) -> Bool {
+        attributes[kSecAttrSynchronizable as String] as? Bool ?? false
     }
 
     /// `kSecAttrAccessControl` with user presence, `kSecAttrAccessible`
@@ -128,8 +152,10 @@ nonisolated private final class AuthContext: @unchecked Sendable {
     }
 
     /// Everything `SecItemAdd` needs.
-    nonisolated static func addAttributes(name: String, data: Data, protection: [String: Any]) -> [String: Any] {
-        var attributes = baseAttributes(name: name)
+    nonisolated static func addAttributes(name: String, data: Data, protection: [String: Any],
+                                          synchronizable: Bool) -> [String: Any] {
+        var attributes = itemAttributes(name: name)
+        attributes[kSecAttrSynchronizable as String] = synchronizable
         attributes.merge(protection) { _, new in new }
         attributes[kSecValueData as String] = data
         return attributes
@@ -148,12 +174,12 @@ nonisolated private final class AuthContext: @unchecked Sendable {
         } else {
             return nil
         }
-        return addAttributes(name: name, data: data, protection: protection)
+        return addAttributes(name: name, data: data, protection: protection, synchronizable: isSynchronizable(stored))
     }
 
     /// Whether stored attributes carry exactly the protection `access` asks
-    /// for: its accessibility constant, and constraints only where user
-    /// presence was asked for.
+    /// for: in iCloud Keychain or not as asked, its accessibility constant,
+    /// and constraints only where user presence was asked for.
     ///
     /// The presence of an access control is not the test. iOS 26 hands one
     /// back for every item, constrained or not — a plain seed reads as
@@ -162,6 +188,7 @@ nonisolated private final class AuthContext: @unchecked Sendable {
     /// sent every write down the replace path, which is the one path that
     /// leaves the item briefly absent.
     nonisolated static func protectionMatches(_ attributes: [String: Any], _ access: KeyAccess) -> Bool {
+        guard isSynchronizable(attributes) == access.synchronizable else { return false }
         guard attributes[kSecAttrAccessible as String] as? String == access.accessible as String else {
             return false
         }

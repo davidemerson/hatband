@@ -41,7 +41,7 @@ import UIKit
         let (model, keys) = try await onboarded()
         let seed = try #require(keys.items[KeyName.seed])
         #expect(seed.data.count == 32)
-        #expect(seed.access == .seed)
+        #expect(seed.access == .seed(includeInBackup: false))
         let database = try #require(keys.items[KeyName.database])
         #expect(database.data.count == 32)
         #expect(database.access == .database(appLock: true, includeInBackup: false))

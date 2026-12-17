@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import HatbandCore
 
-/// Export, import, the three settings toggles, and erase.
+/// Export, import, the backup and app lock toggles, and erase.
 extension AppModel {
     nonisolated enum ImportMode {
         case restore, merge
@@ -27,10 +27,14 @@ extension AppModel {
 
     /// Seed, owner blob, every person body and the persona-index counter,
     /// sealed under the passphrase off the main actor. Unlocks first, so
-    /// app lock prompts.
+    /// app lock prompts. Settings shows when this last ran.
     func exportData(passphrase: String) async throws -> Data {
         guard phase == .ready else { throw AppError.storage("Nothing to export yet.") }
         _ = try await requireKey()
+        // Recorded inside the export as well, so a phone restored from it says
+        // when the copy it came from was made. Put back if sealing fails.
+        let previousExport = settings.lastExport
+        settings.lastExport = AppModel.wholeSecondsNow()
         let bundle: ExportBundle
         do {
             let seed = try identity().seed
@@ -39,6 +43,7 @@ extension AppModel {
             bundle = ExportBundle(seed: seed, owner: owner, people: people.map { PersonCodec.encode($0) },
                                   nextKeyIndex: nextKeyIndex)
         } catch {
+            settings.lastExport = previousExport
             throw AppError(error)
         }
         let iterations = AppModel.exportIterations
@@ -47,16 +52,23 @@ extension AppModel {
                 try ExportBundle.seal(bundle, passphrase: passphrase, iterations: iterations)
             }.value
             Log.event("export sealed")
+            do {
+                try saveOwner()
+            } catch {
+                Log.failure("save last export", error)
+            }
             return Data(sealed)
         } catch {
+            settings.lastExport = previousExport
             throw AppError(error)
         }
     }
 
     // MARK: - Import
 
-    /// Opens the container off the main actor, then restores or merges.
-    /// Every error comes back as an `AppError`.
+    /// Opens the container off the main actor, then restores or merges; in
+    /// `.recovery`, whichever was asked for, recovers the identity the
+    /// export holds. Every error comes back as an `AppError`.
     func importData(_ data: Data, passphrase: String, mode: ImportMode) async throws -> ImportSummary {
         let container = Array(data)
         let bundle: ExportBundle
@@ -70,11 +82,15 @@ extension AppModel {
         do {
             let owner = try OwnerCodec.decode(bundle.owner)
             let imported = try bundle.people.map { try PersonCodec.decode($0) }
+            if phase == .recovery {
+                return try await recover(bundle, owner: owner, people: imported)
+            }
             switch mode {
             case .restore:
                 return try restore(seed: bundle.seed, owner: owner, people: imported, nextKeyIndex: bundle.nextKeyIndex)
             case .merge:
-                return try await merge(seed: bundle.seed, owner: owner, people: imported, nextKeyIndex: bundle.nextKeyIndex)
+                return try await mergeImported(seed: bundle.seed, owner: owner, people: imported,
+                                               nextKeyIndex: bundle.nextKeyIndex)
             }
         } catch {
             throw AppError(error)
@@ -84,19 +100,22 @@ extension AppModel {
     /// Onto a fresh Hatband: the seed, a fresh database key and the
     /// persona-index counter go into the Keychain, the owner is replaced,
     /// every person is sealed under the new key, and the model comes up
-    /// ready and unlocked.
-    private func restore(seed: [UInt8], owner: (profile: Profile, personas: [Persona], settings: Settings),
-                         people imported: [Person], nextKeyIndex: UInt32?) throws -> ImportSummary {
+    /// ready and unlocked. "Continue as" is this with no people.
+    func restore(seed: [UInt8], owner: (profile: Profile, personas: [Persona], settings: Settings),
+                 people imported: [Person], nextKeyIndex: UInt32?) throws -> ImportSummary {
         guard phase == .onboarding else {
             throw AppError.storage("Restore only into a fresh Hatband. Erase everything first, or merge instead.")
         }
         let identity = try Identity(seed: seed)
         let key = SymmetricKey(size: .bits256)
         let keyData = key.withUnsafeBytes { Data($0) }
-        try keys.write(KeyName.seed, Data(identity.seed), access: .seed)
+        // Settings first: the seed and the counter follow its backup choice.
+        settings = owner.settings
+        try keys.write(KeyName.seed, Data(identity.seed), access: .seed(includeInBackup: settings.includeInBackup))
         signingIdentity = identity
+        seedAbsent = false
         try keys.write(KeyName.database, keyData,
-                       access: .database(appLock: owner.settings.appLock, includeInBackup: owner.settings.includeInBackup))
+                       access: .database(appLock: settings.appLock, includeInBackup: settings.includeInBackup))
         // The counter travels with the seed, so an index a deleted persona
         // held is never derived again here; an older export starts past
         // the highest index it carries, and a counter left behind is kept.
@@ -105,8 +124,16 @@ extension AppModel {
         try storePersonaIndex(max(carried, leftBehind))
         profile = owner.profile
         personas = owner.personas
-        settings = owner.settings
         selectedPersonaID = personas.first { $0.id == settings.lastPersonaID }?.id ?? personas.first?.id
+        // iCloud Keychain's copy is this phone's to keep only if it holds this
+        // seed or nothing: onboarding read it, and an export of one identity
+        // never silently replaces a copy of another. The option can be turned
+        // on again in Settings, which asks.
+        ownsSyncedIdentity = syncedIdentity.map { $0.bundle.seed == seed } ?? true
+        if !ownsSyncedIdentity {
+            settings.iCloudKeychainIdentity = false
+        }
+        syncedIdentity = nil
         try saveOwner()
         let store = try openedStore()
         for record in try store.people() {
@@ -122,6 +149,7 @@ extension AppModel {
         people = imported
         locked = false
         phase = .ready
+        changingPhonesPrompt = !settings.askedAboutChangingPhones
         refreshFeeds()
         performDeferredOpen()
         Log.event("restore")
@@ -134,7 +162,7 @@ extension AppModel {
     /// of the two, and everything is re-sealed under this device's key.
     /// Personas from another seed take fresh indices: theirs name no key
     /// under this one, and one may be an index a deleted persona held here.
-    private func merge(seed: [UInt8], owner: (profile: Profile, personas: [Persona], settings: Settings),
+    func mergeImported(seed: [UInt8], owner: (profile: Profile, personas: [Persona], settings: Settings),
                        people imported: [Person], nextKeyIndex: UInt32?) async throws -> ImportSummary {
         guard phase == .ready else { throw AppError.storage("Set up Hatband before merging an export.") }
         let key = try await requireKey()
@@ -188,11 +216,29 @@ extension AppModel {
         }
     }
 
-    /// As `setAppLock`, and the store follows the choice.
+    /// As `setAppLock`, and the store follows the choice, and so do the
+    /// seed and the persona-index counter: before 1.1 they stayed behind
+    /// whatever this said, and a restored backup came up without its identity.
+    /// A failure part way puts back what had already moved.
     func setIncludeInBackup(_ on: Bool) async throws {
         do {
             let data = try await readDatabaseKeyWithPrompt()
-            try keys.write(KeyName.database, data, access: .database(appLock: settings.appLock, includeInBackup: on))
+            let seed = Data(try identity().seed)
+            let counter = try storedPersonaIndex()
+            let appLock = settings.appLock
+            let before = settings.includeInBackup
+            try keys.write(KeyName.database, data, access: .database(appLock: appLock, includeInBackup: on))
+            do {
+                try keys.write(KeyName.seed, seed, access: .seed(includeInBackup: on))
+                if let counter {
+                    try keys.write(KeyName.personaIndex, AppModel.personaIndexData(counter),
+                                   access: .seed(includeInBackup: on))
+                }
+            } catch {
+                try? keys.write(KeyName.seed, seed, access: .seed(includeInBackup: before))
+                try? keys.write(KeyName.database, data, access: .database(appLock: appLock, includeInBackup: before))
+                throw error
+            }
             settings.includeInBackup = on
             try saveOwner()
             try store?.setExcludedFromBackup(!on)
@@ -227,12 +273,18 @@ extension AppModel {
     func eraseEverything() async {
         // Keys failing is the one failure worth telling the reader about: the
         // promise that the rows are unreadable even if the rest fails is a
-        // promise about these three items.
+        // promise about these items. The iCloud Keychain copy goes too when it
+        // is this phone's, which removes it from every device signed in to the
+        // account.
+        var names = [KeyName.database, KeyName.seed, KeyName.personaIndex]
+        if settings.iCloudKeychainIdentity, ownsSyncedIdentity {
+            names.append(KeyName.identity)
+        }
         var keyFailure: (any Error)?
         do {
-            try keys.delete(KeyName.database)
-            try keys.delete(KeyName.seed)
-            try keys.delete(KeyName.personaIndex)
+            for name in names {
+                try keys.delete(name)
+            }
         } catch {
             Log.failure("erase keys", error)
             keyFailure = error

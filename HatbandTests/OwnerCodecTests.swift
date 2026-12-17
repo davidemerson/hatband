@@ -48,6 +48,9 @@ private func fullSettings() -> Settings {
     settings.alwaysOnQR = true
     settings.durationMinutes = 30
     settings.lastPersonaID = work.id
+    settings.iCloudKeychainIdentity = true
+    settings.askedAboutChangingPhones = true
+    settings.lastExport = Date(timeIntervalSince1970: 1_800_000_123)
     return settings
 }
 
@@ -142,5 +145,51 @@ struct OwnerCodecTests {
         #expect(card.gpgKey == profile.gpgKey)
         #expect(card.custom == profile.custom)
         #expect(OwnerCodec.profile(from: card) == profile)
+    }
+
+    /// Key 7 is the iCloud Keychain choice, and its presence is the record
+    /// that the user was asked; key 9 is the last export, in whole seconds.
+    @Test func changingPhonesKeys() throws {
+        var settings = Settings()
+        let bytes = OwnerCodec.encode(profile: Profile(), personas: [], settings: settings)
+        let raw = try #require(CBOR.decode(bytes)[3]?.mapValue)
+        #expect(raw[.unsigned(7)] == nil, "not asked writes nothing a 1.0 blob lacks")
+        #expect(raw[.unsigned(9)] == nil)
+
+        settings.askedAboutChangingPhones = true
+        settings.lastExport = Date(timeIntervalSince1970: 1_800_000_000.75)
+        let asked = OwnerCodec.encode(profile: Profile(), personas: [], settings: settings)
+        let askedRaw = try #require(CBOR.decode(asked)[3]?.mapValue)
+        #expect(askedRaw[.unsigned(7)] == .bool(false))
+        #expect(askedRaw[.unsigned(9)] == .unsigned(1_800_000_000))
+        let decoded = try OwnerCodec.decode(asked).settings
+        #expect(decoded.askedAboutChangingPhones)
+        #expect(!decoded.iCloudKeychainIdentity)
+        #expect(decoded.lastExport == Date(timeIntervalSince1970: 1_800_000_000))
+        #expect(askedRaw[.unsigned(8)] == nil, "key 8 is event mode's")
+    }
+
+    /// A 1.0 blob has no key 7 or 9: not asked, never exported, nothing on.
+    /// One from a later version carrying key 8 and others reads the same.
+    @Test func olderAndNewerBlobsDecode() throws {
+        var legacy = try #require(CBOR.decode(OwnerCodec.encode(profile: fullProfile(), personas: [work],
+                                                                settings: fullSettings())).mapValue)
+        var settings = try #require(legacy[.unsigned(3)]?.mapValue)
+        settings[.unsigned(7)] = nil
+        settings[.unsigned(9)] = nil
+        legacy[.unsigned(3)] = .map(settings)
+        let old = try OwnerCodec.decode(CBOR.map(legacy).encoded).settings
+        #expect(!old.askedAboutChangingPhones)
+        #expect(!old.iCloudKeychainIdentity)
+        #expect(old.lastExport == nil)
+        #expect(old.durationMinutes == 30)
+
+        settings[.unsigned(7)] = .bool(true)
+        settings[.unsigned(8)] = .map([.unsigned(0): .text("Web Summit"), .unsigned(1): .text("websummit")])
+        settings[.unsigned(12)] = .text("later")
+        legacy[.unsigned(3)] = .map(settings)
+        let newer = try OwnerCodec.decode(CBOR.map(legacy).encoded).settings
+        #expect(newer.iCloudKeychainIdentity)
+        #expect(newer.askedAboutChangingPhones)
     }
 }

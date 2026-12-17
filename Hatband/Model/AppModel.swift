@@ -10,6 +10,10 @@ import UIKit
 @MainActor @Observable final class AppModel {
     nonisolated enum Phase: Equatable {
         case loading, protectedDataUnavailable, storeUnavailable, onboarding, ready
+        /// The owner is here and the seed that signs its card is not: a backup
+        /// restored from a phone that kept the seed to itself. `RecoveryView`
+        /// offers an export, or a new identity that keeps the people.
+        case recovery
     }
 
     nonisolated struct Sharing: Equatable {
@@ -67,9 +71,33 @@ import UIKit
     /// has succeeded, so an index is never allotted on a guess.
     var personaIndexCounter: UInt32?
     var personaIndexKnown = false
+    /// The last seed read succeeded and found nothing. Distinct from a read
+    /// that failed, which `activate()` retries: this one is `.recovery` when
+    /// an owner is here.
+    var seedAbsent = false
+    /// What iCloud Keychain holds, found while onboarding: offered as
+    /// "Continue as".
+    var syncedIdentity: SyncedIdentity?
+    /// Whether the `identity` item in iCloud Keychain is this phone's to keep
+    /// current and to delete. False until a read has shown it absent or
+    /// holding this seed: another phone on the same Apple Account may have
+    /// put its own identity there, and that one is never overwritten
+    /// unasked, nor deleted.
+    var ownsSyncedIdentity = false
+    /// The name on the other identity iCloud Keychain holds, while the
+    /// setting is on and this phone cannot keep its own there.
+    var syncedIdentityConflict: SyncedIdentityConflict?
+    /// The one-time "Keep Hatband when you change phones" sheet: for an
+    /// owner whose blob predates the question.
+    var changingPhonesPrompt = false
+    /// The database key read succeeded and found nothing: the people stored
+    /// here can never be opened. Settings then offers to remove them.
+    var databaseKeyMissing = false
+
     /// Nil means the App Group container.
     var widgetDirectory: URL?
     var undoWindow: Duration = .seconds(10)
+
 
     let keys: any KeyStore
     private(set) var store: Store?
@@ -191,6 +219,22 @@ import UIKit
         if (phase == .ready && signingIdentity == nil) || !personaIndexKnown {
             await loadKeychainState()
         }
+        switch phase {
+        case .ready where seedAbsent:
+            // The read that failed at load has now found nothing at all.
+            if await !recoverIdentityFromICloudKeychain() {
+                phase = .recovery
+            }
+        case .ready:
+            await refreshSyncedIdentity()
+        case .recovery:
+            // iCloud Keychain can arrive minutes after a new phone is set up.
+            await checkRecoveryAgain()
+        case .onboarding where syncedIdentity == nil:
+            await lookForSyncedIdentity()
+        default:
+            break
+        }
         await reconcileActivities()
         // The share feed's cards are signed for a day, and the signature
         // covers it, so the Messages extension cannot correct one that has
@@ -224,17 +268,9 @@ import UIKit
             Log.failure("load", error)
             return
         }
+        let owner: (profile: Profile, personas: [Persona], settings: Settings)?
         do {
-            if let record = try store.owner() {
-                let owner = try OwnerCodec.decode(Array(record.blob))
-                profile = owner.profile
-                personas = owner.personas
-                settings = owner.settings
-                selectedPersonaID = personas.first { $0.id == settings.lastPersonaID }?.id ?? personas.first?.id
-                phase = .ready
-            } else {
-                phase = .onboarding
-            }
+            owner = try store.owner().map { try OwnerCodec.decode(Array($0.blob)) }
         } catch {
             // The store opened; what it holds cannot be read. `AppError` already
             // says whether that is a newer version or damage, and the screen
@@ -244,6 +280,12 @@ import UIKit
             Log.failure("load", error)
             return
         }
+        if let owner {
+            profile = owner.profile
+            personas = owner.personas
+            settings = owner.settings
+            selectedPersonaID = personas.first { $0.id == settings.lastPersonaID }?.id ?? personas.first?.id
+        }
         // Not fatal: a read-only volume or a full disk is no reason to send a
         // loaded app back to the error screen, and this used to run after
         // `phase = .ready` and undo it.
@@ -252,12 +294,31 @@ import UIKit
         } catch {
             Log.failure("excludeFromBackup", error)
         }
-        if phase == .ready, !settings.appLock {
-            _ = await unlock()
+        if owner == nil {
+            await lookForSyncedIdentity()
+            phase = .onboarding
+        } else if seedAbsent, await !recoverIdentityFromICloudKeychain() {
+            // Before 1.1 this came up `.ready` with no identity: no card, no
+            // export, restore refused, and Erase the only way out.
+            phase = .recovery
+        } else {
+            await enterReady()
         }
         await reconcileActivities()
         refreshFeeds()
         performDeferredOpen()
+    }
+
+    /// `.ready`, and what follows it on every path there: the iCloud Keychain
+    /// copy checked, the one-time question queued, and an unlock when app lock
+    /// is off.
+    func enterReady() async {
+        phase = .ready
+        await refreshSyncedIdentity()
+        changingPhonesPrompt = !settings.askedAboutChangingPhones
+        if !settings.appLock {
+            _ = await unlock()
+        }
     }
 
     /// Reads the seed and the persona-index counter into memory. A failed
@@ -267,6 +328,7 @@ import UIKit
         do {
             let data = try await keys.read(KeyName.seed, prompt: nil)
             signingIdentity = try data.map { try Identity(seed: Array($0)) }
+            seedAbsent = data == nil
         } catch {
             Log.failure("read seed", error)
         }
@@ -296,7 +358,8 @@ import UIKit
     private func performUnlock() async -> Bool {
         do {
             guard let data = try await keys.read(KeyName.database, prompt: "Unlock the people you have scanned.") else {
-                throw AppError.storage("No database key")
+                databaseKeyMissing = true
+                throw AppError.storage(String(localized: "The key that opens the people you have scanned is not on this iPhone. Restore them from an export, or remove them in Settings."))
             }
             let key = SymmetricKey(data: data)
             var loaded: [Person] = []
@@ -307,6 +370,7 @@ import UIKit
                     loaded.append(try PersonCodec.decode(bytes))
                 }
             }
+            databaseKeyMissing = false
             dbKey = key
             // Oldest first, so `people(matching:)` can break timestamp ties by position.
             people = loaded.sorted { ($0.updatedAt, $0.createdAt) < ($1.updatedAt, $1.createdAt) }
@@ -334,24 +398,40 @@ import UIKit
     }
 
     /// Generates the identity and database key, writes both, creates the
-    /// first persona and saves the owner. Leaves the model unlocked.
-    func finishOnboarding(profile: Profile, appLock: Bool) throws {
+    /// first persona and saves the owner. Leaves the model unlocked. The two
+    /// "When you change phones" answers decide where the seed and the key
+    /// may go; onboarding asked, so the one-time sheet never follows.
+    func finishOnboarding(profile: Profile, appLock: Bool, includeInBackup: Bool = false,
+                          iCloudKeychain: Bool = false) throws {
         let identity = Identity.generate()
-        try keys.write(KeyName.seed, Data(identity.seed), access: .seed)
+        try keys.write(KeyName.seed, Data(identity.seed), access: .seed(includeInBackup: includeInBackup))
         let key = SymmetricKey(size: .bits256)
         let keyData = key.withUnsafeBytes { Data($0) }
-        try keys.write(KeyName.database, keyData, access: .database(appLock: appLock, includeInBackup: false))
+        try keys.write(KeyName.database, keyData, access: .database(appLock: appLock, includeInBackup: includeInBackup))
         signingIdentity = identity
+        seedAbsent = false
         let persona = Persona(id: AppModel.randomPersonaID(), label: "Personal", keyIndex: 0, color: 1,
                               channels: profile.presentChannels)
         var settings = Settings()
         settings.appLock = appLock
+        settings.includeInBackup = includeInBackup
+        settings.iCloudKeychainIdentity = iCloudKeychain
+        settings.askedAboutChangingPhones = true
         settings.lastPersonaID = persona.id
         self.profile = profile
         self.personas = [persona]
         self.settings = settings
         self.selectedPersonaID = persona.id
+        // Onboarding showed any identity iCloud Keychain held and offered to
+        // continue as it; starting afresh with the option on replaces it.
+        ownsSyncedIdentity = iCloudKeychain
+        syncedIdentity = nil
         try saveOwner()
+        do {
+            try store?.setExcludedFromBackup(!includeInBackup)
+        } catch {
+            Log.failure("excludeFromBackup", error)
+        }
         dbKey = key
         people = []
         locked = false
@@ -359,8 +439,23 @@ import UIKit
         performDeferredOpen()
     }
 
-    /// Encodes the owner blob into the single `OwnerRecord` and saves.
+    /// Encodes the owner blob into the single `OwnerRecord` and saves; with
+    /// the iCloud Keychain option on, the synced copy follows. That copy
+    /// failing is logged rather than thrown — the owner is saved, and
+    /// `activate()` writes the copy again — so a toggle that must know uses
+    /// `writeSyncedIdentity()` itself.
     func saveOwner() throws {
+        try saveOwnerRecord()
+        guard settings.iCloudKeychainIdentity, ownsSyncedIdentity else { return }
+        do {
+            try writeSyncedIdentity()
+        } catch {
+            Log.failure("write identity", error)
+        }
+    }
+
+    /// The owner blob into the store, and nothing else.
+    func saveOwnerRecord() throws {
         let store = try openStore()
         let blob = Data(OwnerCodec.encode(profile: profile, personas: personas, settings: settings))
         if let record = try store.owner() {
@@ -417,6 +512,12 @@ import UIKit
         signingIdentity = nil
         personaIndexCounter = nil
         personaIndexKnown = true
+        seedAbsent = true
+        syncedIdentity = nil
+        ownsSyncedIdentity = false
+        syncedIdentityConflict = nil
+        changingPhonesPrompt = false
+        databaseKeyMissing = false
         phase = .onboarding
     }
 

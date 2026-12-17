@@ -147,7 +147,11 @@ nonisolated enum OwnerCodec {
     // MARK: - Settings
 
     /// `{0 appLock, 1 includeInBackup, 2 homeWidget, 3 showNameOnLockScreen, 4 alwaysOnQR,
-    /// 5 durationMinutes, 6 lastPersonaID?}`
+    /// 5 durationMinutes, 6 lastPersonaID?, 7 iCloudKeychainIdentity?, 9 lastExport seconds?}`.
+    /// Key 8 belongs to event mode. Key 7 is written once the user has been
+    /// asked how to change phones, and its absence is how a 1.0 blob is told
+    /// apart. Keys this version does not know are ignored on the way in; a
+    /// newer version reading this blob does the same with ours.
     static func encode(_ settings: Settings) -> CBOR {
         var map: [CBOR: CBOR] = [:]
         map[.unsigned(0)] = .bool(settings.appLock)
@@ -158,6 +162,12 @@ nonisolated enum OwnerCodec {
         map[.unsigned(5)] = .unsigned(UInt64(max(0, settings.durationMinutes)))
         if let last = settings.lastPersonaID {
             map[.unsigned(6)] = .bytes(last)
+        }
+        if settings.askedAboutChangingPhones || settings.iCloudKeychainIdentity {
+            map[.unsigned(7)] = .bool(settings.iCloudKeychainIdentity)
+        }
+        if let exported = settings.lastExport {
+            map[.unsigned(9)] = .unsigned(UInt64(max(0, exported.timeIntervalSince1970.rounded(.down))))
         }
         return .map(map)
     }
@@ -173,6 +183,13 @@ nonisolated enum OwnerCodec {
         if let flag = value[4]?.boolValue { settings.alwaysOnQR = flag }
         if let minutes = value[5]?.intValue { settings.durationMinutes = minutes }
         if let last = value[6]?.bytesValue { settings.lastPersonaID = last }
+        if let flag = value[7]?.boolValue {
+            settings.iCloudKeychainIdentity = flag
+            settings.askedAboutChangingPhones = true
+        }
+        if let seconds = value[9]?.unsignedValue {
+            settings.lastExport = Date(timeIntervalSince1970: TimeInterval(seconds))
+        }
         return settings
     }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Phase switch, the four tabs, the privacy cover, and the review, import
-/// and error presentations.
+/// Phase switch, the four tabs, the privacy cover, and the review, import,
+/// changing-phones and error presentations.
 @MainActor struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var discarding = false
@@ -47,6 +47,8 @@ import SwiftUI
                 }
             case .onboarding:
                 OnboardingView()
+            case .recovery:
+                RecoveryView()
             case .ready:
                 TabView(selection: $model.route.tab) {
                     SwiftUI.Tab("Card", systemImage: Theme.hat, value: Tab.card) {
@@ -66,13 +68,17 @@ import SwiftUI
                             WhereView()
                         }
                     }
+                    // Settings decides for itself what it shows while locked:
+                    // Erase has to be reachable when the key never will be.
                     SwiftUI.Tab("Settings", systemImage: "gearshape", value: Tab.settings) {
-                        if model.locked {
-                            LockedView()
-                        } else {
-                            SettingsView()
-                        }
+                        SettingsView()
                     }
+                }
+                .sheet(isPresented: $model.changingPhonesPrompt, onDismiss: {
+                    model.dismissChangingPhonesPrompt()
+                }) {
+                    ChangingPhonesSheet()
+                        .privacyCovered()
                 }
             }
             if model.covered {

@@ -3,8 +3,9 @@ import HatbandCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Protection, the card, export and import, erase, trust and about.
-/// `LockedView` while locked.
+/// Protection, the card, export and import, erase, trust and about. While
+/// locked, the unlock button and Erase, and a way to drop people whose key is
+/// gone: neither may depend on a key that can never be read.
 @MainActor struct SettingsView: View {
     private enum Page: Hashable {
         case export, trust, about
@@ -19,7 +20,7 @@ import UniformTypeIdentifiers
 
     var body: some View {
         if model.locked {
-            LockedView()
+            LockedSettings()
         } else {
             NavigationStack(path: $path) {
                 List {
@@ -34,6 +35,7 @@ import UniformTypeIdentifiers
                     }
                     Section {
                         NavigationLink("Export", value: Page.export)
+                        LabeledContent("Last export", value: LastExport.text(model.settings.lastExport))
                         Button("Import from an export…") {
                             importing = true
                         }
@@ -114,8 +116,79 @@ import UniformTypeIdentifiers
     }
 }
 
-/// App lock, backup and the widget, each a toggle that goes through the
-/// model and reports a refusal.
+/// "Last export: <date>" or "Never".
+nonisolated enum LastExport {
+    static func text(_ date: Date?) -> String {
+        guard let date else { return String(localized: "Never") }
+        return date.formatted(date: .abbreviated, time: .shortened)
+    }
+}
+
+/// Settings while locked. The unlock button; when the database key is gone
+/// for good, a way to remove the people it sealed and carry on; and Erase,
+/// which never needed the key.
+@MainActor private struct LockedSettings: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirmingErase = false
+    @State private var confirmingDiscard = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Button("Unlock") {
+                        Task {
+                            _ = await model.unlock()
+                        }
+                    }
+                } footer: {
+                    Text("The people you have scanned stay behind Face ID or your passcode.")
+                }
+                if model.databaseKeyMissing {
+                    Section {
+                        Button("Remove the people that cannot be opened", role: .destructive) {
+                            confirmingDiscard = true
+                        }
+                    } footer: {
+                        Text("The key that opens them is not on this iPhone, so they can never be read here. Your card and personas stay. Restore an export afterwards to bring people back.")
+                    }
+                }
+                Section {
+                    Button("Erase everything", role: .destructive) {
+                        confirmingErase = true
+                    }
+                }
+            }
+            .grounded()
+            .navigationTitle("Settings")
+            .confirmationDialog("Remove them?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                Button("Remove", role: .destructive) {
+                    do {
+                        try model.discardUnreadablePeople()
+                    } catch {
+                        model.error = AppError(error)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Every person stored on this iPhone is removed, with where you met them.")
+            }
+            .confirmationDialog("Erase everything?", isPresented: $confirmingErase, titleVisibility: .visible) {
+                Button("Erase", role: .destructive) {
+                    Task {
+                        await model.eraseEverything()
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Your card, personas, signing seed and every person you have scanned leave this iPhone. People who scanned you keep their copy. There is no way back but an export made first.")
+            }
+        }
+    }
+}
+
+/// App lock, the two ways to a new phone, and the widget, each a toggle that
+/// goes through the model and reports a refusal.
 @MainActor private struct ProtectionSections: View {
     @Environment(AppModel.self) private var model
 
@@ -129,11 +202,7 @@ import UniformTypeIdentifiers
                 Text("Face ID or your passcode before the people you have scanned. Showing your own card never asks.")
             }
         }
-        Section {
-            Toggle("Include in backup", isOn: includeInBackup)
-        } footer: {
-            Text("Puts the people you have scanned, and the key that opens them, into iCloud and computer backups. Apple can read an iCloud backup unless Advanced Data Protection is on for your account. Off, they exist on this iPhone alone.")
-        }
+        ChangingPhonesSections()
         Section {
             Toggle("Home Screen widget", isOn: homeWidget)
         } footer: {
@@ -148,18 +217,6 @@ import UniformTypeIdentifiers
                 Task {
                     await apply {
                         try await model.setAppLock(on)
-                    }
-                }
-            })
-    }
-
-    private var includeInBackup: Binding<Bool> {
-        Binding(
-            get: { model.settings.includeInBackup },
-            set: { on in
-                Task {
-                    await apply {
-                        try await model.setIncludeInBackup(on)
                     }
                 }
             })

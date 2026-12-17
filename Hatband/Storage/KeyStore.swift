@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where the two secrets live. `KeychainStore` in the app, `MemoryKeyStore` in tests.
+/// Where the secrets live. `KeychainStore` in the app, `MemoryKeyStore` in tests.
 @MainActor protocol KeyStore: AnyObject {
     /// Nil when absent. `prompt` is shown when the item needs user presence;
     /// the call suspends until the prompt is answered and never blocks the
@@ -25,4 +25,8 @@ nonisolated enum KeyName {
     static let database = "dbkey"
     /// Next persona key index; indices are never reused.
     static let personaIndex = "persona-index"
+    /// The identity kept in iCloud Keychain, when the user turns that on:
+    /// an `ExportBundle` with no people — seed, owner blob and counter — the
+    /// one synchronizable item. See `AppModel+Identity.swift`.
+    static let identity = "identity"
 }
