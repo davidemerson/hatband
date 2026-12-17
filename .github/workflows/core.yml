@@ -1,6 +1,10 @@
 name: core
 on:
   workflow_dispatch:
+  # Weekly, so a runner image or toolchain that moves underneath an idle
+  # repository is found by CI rather than by the next release.
+  schedule:
+    - cron: "41 5 * * 1"
   push:
     branches: [main]    # not tags: a v* tag re-runs this for a commit main already gated
     paths: ["Packages/**", "spec/**", "Hatband/**", "Shared/**", "HatbandWidgets/**", "HatbandMessages/**", "scripts/**", ".github/workflows/core.yml"]
@@ -18,7 +22,9 @@ jobs:
     timeout-minutes: 30
     container: swift:6.3.3-noble
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: apt-get update -q && apt-get install -y -q zbar-tools imagemagick
       # Both cross-check suites are `.enabled(if:)`, so without this a green run
       # could mean every test passed and the independent decoder never ran. The
@@ -34,16 +40,25 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           ./scripts/gen-vectors.sh && git diff --exit-code -- spec/vectors
   macos:
-    runs-on: macos-26
+    runs-on: xcode-27    # see ios.yml
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # See ios.yml.
+      - name: Xcode 27.3
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.3.app
+          xcodebuild -version
       - run: swift test --package-path Packages/HatbandCore
   lint:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: scripts/lint-boundaries.sh --self-test
       # No secrets, a second on Linux, and it guards the one edit that has to
       # touch two files at once.

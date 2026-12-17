@@ -29,14 +29,15 @@ env:
 
 jobs:
   testflight:
-    runs-on: macos-26
+    runs-on: xcode-27    # the toolchain ios.yml tests with, pinned the same way
     timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
       build: ${{ steps.buildnum.outputs.build }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       # Everything that can refuse the run costs seconds and goes first. A tag
@@ -66,7 +67,11 @@ jobs:
           echo "VERSION=$v" >> "$GITHUB_ENV"
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
-      - run: xcodebuild -version
+      # See ios.yml. What is archived here is what ios.yml tested.
+      - name: Xcode 27.3
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.3.app
+          xcodebuild -version
       - run: brew install xcodegen
       - name: App Store Connect key
         env:
@@ -157,21 +162,23 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
       # v0.5.0 archived and exported green and was then rejected at upload for
       # a missing iMessage icon. Validation asks the same questions without
-      # spending a build number, so it goes first.
+      # spending a build number, so it goes first. --api-key and --api-issuer
+      # are the spellings altool documents from Xcode 27; it still reads the
+      # old camel-case ones, but no longer says so.
       - name: validate
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           xcrun altool --validate-app -f build/export/Hatband.ipa -t ios \
-            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+            --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
       - name: upload to TestFlight
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           xcrun altool --upload-app -f build/export/Hatband.ipa -t ios \
-            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+            --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
       - name: remove the key from the runner
         if: always()
         run: rm -f ~/private_keys/AuthKey_*.p8
@@ -185,8 +192,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false    # a public repository: the fetch below needs no token
           fetch-depth: 0    # the tag's message body is the release note
       # fetch-depth: 0 is not enough: checkout can still leave refs/tags/X
       # pointing at the commit, and %(contents:body) then silently reads the

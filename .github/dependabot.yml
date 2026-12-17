@@ -1,0 +1,22 @@
+# Actions only. Every `uses:` is pinned to a full commit SHA with its tag in a
+# comment, and Dependabot moves both. The Swift packages are not listed here:
+# the allow-list in ios.yml and release.yml is the gate on what the app links,
+# and a new dependency is a decision, not an update.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Etc/UTC
+    # A release has to have been out a week before it is proposed, so a
+    # compromised tag has time to be noticed and pulled first.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"

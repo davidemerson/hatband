@@ -5,7 +5,7 @@ name: Hatband
 options:
   bundleIdPrefix: link.hatband
   deploymentTarget: { iOS: "26.0" }
-  xcodeVersion: "26.0"
+  xcodeVersion: "27.3"
   createIntermediateGroups: true
 settings:
   base:

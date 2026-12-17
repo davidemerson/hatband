@@ -1,6 +1,10 @@
 name: ios
 on:
   workflow_dispatch:
+  # Weekly, so a runner image or toolchain that moves underneath an idle
+  # repository is found by CI rather than by the next release.
+  schedule:
+    - cron: "17 6 * * 1"
   push:
     branches: [main]    # not tags: a v* tag re-runs this for a commit main already gated
     paths: [project.yml, "Hatband/**", "HatbandWidgets/**", "HatbandMessages/**", "Shared/**", "HatbandTests/**", "Packages/**", "spec/vectors/**", "scripts/**", ".github/workflows/ios.yml"]
@@ -14,11 +18,19 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-26
+    # macos-26 carries Xcode 26 only; Xcode 27 ships on its own image.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - run: xcodebuild -version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The image's default Xcode is not the one this project is developed on,
+      # and it moves when the image does. Say which, and print it.
+      - name: Xcode 27.3
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.3.app
+          xcodebuild -version
       - run: brew install xcodegen
       - run: scripts/lint-boundaries.sh --no-stubs
       - run: xcodegen generate --spec project.yml
