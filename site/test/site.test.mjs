@@ -105,7 +105,12 @@ test('.well-known files', () => {
   const security = read('.well-known/security.txt');
   const field = (name) => new RegExp(`^${name}: (.*)$`, 'm').exec(security)[1];
   assert.equal(field('Contact'), 'mailto:d@nnix.com');
-  assert.equal(field('Expires'), '2027-09-04T00:00:00.000Z');
+  // RFC 9116 §2.5.5: a security.txt past its Expires is to be ignored. Pinning
+  // the string only proved someone had typed it; this fails a quarter ahead.
+  const expires = field('Expires');
+  assert.match(expires, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+  const daysLeft = (Date.parse(expires) - Date.now()) / 86_400_000;
+  assert.ok(daysLeft >= 90, `security.txt expires in ${Math.floor(daysLeft)} days; move Expires on`);
   assert.equal(field('Canonical'), 'https://hatband.link/.well-known/security.txt');
   assert.equal(field('Policy'), 'https://github.com/davidemerson/hatband#security');
   assert.ok(security.endsWith('\n'));
