@@ -14,8 +14,8 @@ import UIKit
     /// Exactly 64 bytes, with spaces so it wraps onto a second line.
     private let twoLineName = "Leopold Paula Bloom of 7 Eccles Street, advertisement canvasser."
 
-    private func height(of presentation: Presentation) throws -> CGFloat {
-        let view = LockScreenCardView(presentation: presentation, color: 2)
+    private func height(of presentation: Presentation, endsAt: Date? = nil) throws -> CGFloat {
+        let view = LockScreenCardView(presentation: presentation, color: 2, endsAt: endsAt)
             .frame(width: width)
         let renderer = ImageRenderer(content: view)
         renderer.proposedSize = ProposedViewSize(width: width, height: nil)
@@ -32,6 +32,13 @@ import UIKit
         let height = try height(of: .card(try code(), name: twoLineName))
         #expect(height <= cap)
         #expect(height >= LockScreenCardView.panelSide)
+    }
+
+    /// The countdown is one more line under the two-line name.
+    @Test func cardWithCountdownUnder160() throws {
+        let endsAt = Date().addingTimeInterval(2 * 60 * 60)
+        let height = try height(of: .card(try code(), name: twoLineName), endsAt: endsAt)
+        #expect(height <= cap)
     }
 
     @Test func cardWithoutNameUnder160() throws {

@@ -3,11 +3,13 @@ import SwiftUI
 
 /// The Lock Screen (`.medium`) presentation of the Live Activity, at most
 /// 156 pt tall: a 136 pt white panel with the QR, the hat glyph in the
-/// persona colour, the name when shown, and "Scan to get my card". The
-/// other branches carry a line of text and no QR.
+/// persona colour, the name when shown, "Scan to get my card" and the time
+/// left. The other branches carry a line of text and no QR.
 nonisolated struct LockScreenCardView: View {
     let presentation: Presentation
     let color: UInt8
+    /// When the card leaves the Lock Screen; the card counts down to it.
+    var endsAt: Date?
 
     static let panelSide: CGFloat = 136
 
@@ -28,6 +30,11 @@ nonisolated struct LockScreenCardView: View {
                     Text("Scan to get my card")
                         .font(.subheadline)
                         .foregroundStyle(Theme.tertiary)
+                    if let endsAt {
+                        CountdownText(endsAt: endsAt)
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(Theme.tertiary)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             case .dimmed:
@@ -45,6 +52,14 @@ nonisolated struct LockScreenCardView: View {
         // showing, dimmed, expired and unavailable were indistinguishable.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LockScreenCardView.spoken(presentation))
+        .accessibilityValue(spokenEnd)
+    }
+
+    private var spokenEnd: Text {
+        if case .card = presentation, let endsAt {
+            return Text("Ends at \(endsAt, style: .time)")
+        }
+        return Text(verbatim: "")
     }
 
     /// What VoiceOver says for each presentation. A name is read out because
