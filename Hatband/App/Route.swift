@@ -8,7 +8,7 @@ nonisolated enum Tab: Hashable {
 /// Sheets presented over the tabs. Review and import sheets are driven by
 /// `AppModel.pendingReview` and `pendingImport`, not by this.
 nonisolated enum Sheet: String, Identifiable, Hashable {
-    case scan, sharing, inspector, print, profile, personas, about, importFile
+    case scan, sharing, inspector, print, profile, personas
     var id: String { rawValue }
 }
 

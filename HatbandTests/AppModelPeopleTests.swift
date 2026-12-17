@@ -295,7 +295,7 @@ import Testing
         let persona = try #require(scanner.personas.first)
 
         scanner.route.tab = .settings
-        scanner.route.sheet = .about
+        scanner.route.sheet = .inspector
         scanner.handle(url: try #require(URL(string: "hatband://show?persona=" + Hex.string(persona.id))))
         #expect(scanner.route.tab == .card)
         #expect(scanner.route.sheet == nil)

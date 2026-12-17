@@ -223,8 +223,6 @@ import SwiftUI
             ProfileEditorView()
         case .personas:
             PersonaListView()
-        case .about, .importFile:
-            EmptyView()
         }
     }
 
