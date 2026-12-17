@@ -25,4 +25,17 @@ struct PersonViewTests {
         #expect(!PersonView.keepsFetchResult(locked: false, people: [], personID: person.id), "forgotten meanwhile")
         #expect(!PersonView.keepsFetchResult(locked: true, people: [], personID: person.id))
     }
+
+    /// A verify button tapped twice gave two rows with the same text, and
+    /// `ForEach(id: \.self)` cannot tell them apart. Each button now has one
+    /// line, replaced by its next answer.
+    @Test func aSecondAnswerFromOneButtonReplacesItsFirst() {
+        var results = PersonView.recording("github.com lists this SSH key.", for: .githubKeys, in: [])
+        results = PersonView.recording("keys.openpgp.org: no response.", for: .keysOpenPGP, in: results)
+        results = PersonView.recording("github.com lists this SSH key.", for: .githubKeys, in: results)
+        #expect(results.map(\.id) == [.githubKeys, .keysOpenPGP])
+        results = PersonView.recording("github.com: could not be reached.", for: .githubKeys, in: results)
+        #expect(results.map(\.text) == ["github.com: could not be reached.", "keys.openpgp.org: no response."])
+        #expect(Set(results.map(\.id)).count == results.count)
+    }
 }

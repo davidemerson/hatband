@@ -38,6 +38,30 @@ import UIKit
     nonisolated static func keepsFetchResult(locked: Bool, people: [Person], personID: String) -> Bool {
         !locked && people.contains { $0.id == personID }
     }
+
+    /// What one button's fetch said. Keyed on the button, which is one per
+    /// kind on this screen: tapping it again replaces its line rather than
+    /// adding a second, and two identical answers no longer share an id.
+    nonisolated struct FetchResult: Identifiable, Equatable {
+        let id: FetchTarget.Kind
+        var text: String
+    }
+
+    /// `results` with `text` as the answer for `kind`, in place when that
+    /// button has answered before, else at the end.
+    nonisolated static func recording(_ text: String, for kind: FetchTarget.Kind,
+                                      in results: [FetchResult]) -> [FetchResult] {
+        var next = results
+        if let index = next.firstIndex(where: { $0.id == kind }) {
+            next[index].text = text
+        } else {
+            next.append(FetchResult(id: kind, text: text))
+        }
+        return next
+    }
+
+    /// The key fetches answer in the Keys section; the rest under Verify.
+    nonisolated static let keyFetchKinds: Set<FetchTarget.Kind> = [.wkdAdvanced, .wkdDirect, .keysOpenPGP]
 }
 
 /// Holds the editable copy; commits on submit, on leaving, when the scene
@@ -54,7 +78,7 @@ import UIKit
     @State private var edited: Person
     @State private var newTag = ""
     @State private var busy: FetchTarget.Kind?
-    @State private var messages: [String] = []
+    @State private var results: [PersonView.FetchResult] = []
     @State private var showingContact = false
     @State private var confirmingForget = false
     /// Held until confirmed. The person has a dialog and ten seconds of undo;
@@ -259,11 +283,7 @@ import UIKit
                 }
                 fetchKeyButton(.keysOpenPGP(fingerprint: fingerprint), fingerprint: fingerprint)
             }
-            ForEach(messages, id: \.self) { message in
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            resultRows(keys: true)
         }
     }
 
@@ -300,6 +320,15 @@ import UIKit
                     return verified ? "\(target.host) verified the website link." : "\(target.host) has not verified the website."
                 }
             }
+            resultRows(keys: false)
+        }
+    }
+
+    private func resultRows(keys: Bool) -> some View {
+        ForEach(results.filter { PersonView.keyFetchKinds.contains($0.id) == keys }) { result in
+            Text(result.text)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -424,13 +453,20 @@ import UIKit
             do {
                 let data = try await ExplicitFetch.get(target)
                 if PersonView.keepsFetchResult(locked: model.locked, people: model.people, personID: person.id) {
-                    messages.append(check(data))
+                    report(check(data), for: target.kind)
                 }
             } catch {
-                messages.append("\(target.host): \(PersonDetail.describe(error))")
+                report("\(target.host): \(PersonDetail.describe(error))", for: target.kind)
             }
             busy = nil
         }
+    }
+
+    /// Shown under its button and read out: the answer arrives seconds
+    /// after the tap, when VoiceOver focus has moved on.
+    private func report(_ text: String, for kind: FetchTarget.Kind) {
+        results = PersonView.recording(text, for: kind, in: results)
+        AccessibilityNotification.Announcement(text).post()
     }
 
     /// Only onto the person as they are now: still on the phone, still
