@@ -21,6 +21,9 @@ import UIKit
     @State private var loadedDraft = ProfileDraft()
     @State private var loaded = false
     @State private var confirmingDiscard = false
+    /// Advances on every Done refused for a problem: the error haptic, and
+    /// the scroll to the first problem, which may be a screen away.
+    @State private var refusals = 0
     /// Row id to label as loaded, so a rename can be told from a delete.
     @State private var originalCustomLabels: [UUID: String] = [:]
     @State private var problems: [String: String] = [:]
@@ -55,12 +58,22 @@ import UIKit
     }
 
     private var editor: some View {
-        Form {
-            identitySection
-            channelsSection
-            keysSection
-            customSection
+        ScrollViewReader { proxy in
+            Form {
+                identitySection
+                channelsSection
+                keysSection
+                customSection
+            }
+            .onChange(of: refusals) { _, _ in
+                if let first = ProfileEditorView.firstProblem(in: problems, custom: draft.custom) {
+                    withAnimation {
+                        proxy.scrollTo(first, anchor: .center)
+                    }
+                }
+            }
         }
+        .sensoryFeedback(.error, trigger: refusals)
         .grounded()
         .navigationTitle(alias == nil ? "Profile" : "Alias")
         .navigationBarTitleDisplayMode(.inline)
@@ -136,6 +149,7 @@ import UIKit
     private var keysSection: some View {
         Section {
             TextField("SSH public key line", text: $draft.ssh, axis: .vertical)
+                .id("ssh")
                 .font(Theme.mono)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -153,11 +167,13 @@ import UIKit
                 }
             }
             TextField("GPG fingerprint", text: $draft.gpgFingerprint)
+                .id("gpgFingerprint")
                 .font(Theme.mono)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             note(for: "gpgFingerprint")
             TextField("GPG public key, armored", text: $draft.gpgKey, axis: .vertical)
+                .id("gpgKey")
                 .font(Theme.mono)
                 .lineLimit(2...6)
                 .textInputAutocapitalization(.never)
@@ -200,6 +216,7 @@ import UIKit
                         .autocorrectionDisabled(item.kind != .text)
                     note(for: "custom-\(item.id.uuidString)")
                 }
+                .id("custom-\(item.id.uuidString)")
             }
             .onDelete { offsets in
                 draft.custom.remove(atOffsets: offsets)
@@ -209,6 +226,7 @@ import UIKit
             } label: {
                 Label("Add field", systemImage: "plus")
             }
+            .id("custom")
             note(for: "custom")
         } header: {
             Text("Custom fields")
@@ -227,6 +245,7 @@ import UIKit
                                     content: UITextContentType? = nil, keyboard: UIKeyboardType = .default,
                                     lowercase: Bool = false) -> some View {
         TextField(title, text: text)
+            .id(key)
             .textContentType(content)
             .keyboardType(keyboard)
             .textInputAutocapitalization(lowercase ? TextInputAutocapitalization.never : nil)
@@ -330,6 +349,7 @@ import UIKit
             PhotosPicker(selection: $pickedPhoto, matching: .images) {
                 Label(photoTitle, systemImage: "person.crop.square")
             }
+            .id("photo")
             .buttonStyle(.borderless)
             if draft.photo != nil {
                 Spacer()
@@ -351,6 +371,17 @@ import UIKit
     private var signalWarning: String? {
         guard let link = try? SignalLink.parse(draft.signal), link.disclosesPhoneNumber else { return nil }
         return "This Signal link contains your phone number. Anyone who scans the card gets it, even when the phone field is left out."
+    }
+
+    /// The problem keys in the order the form shows them.
+    nonisolated static let fieldOrder = ["name", "company", "photo", "phone", "email", "website", "github",
+                                         "linkedin", "mastodon", "signal", "calendly", "ssh", "gpgFingerprint",
+                                         "gpgKey"]
+
+    /// The first field, top to bottom, with a problem: where Done scrolls.
+    nonisolated static func firstProblem(in problems: [String: String], custom: [ProfileDraft.CustomDraft]) -> String? {
+        let order = fieldOrder + custom.map { "custom-\($0.id.uuidString)" } + ["custom"]
+        return order.first { problems[$0] != nil } ?? problems.keys.sorted().first
     }
 
     static func kindName(_ kind: CustomKind) -> String {
@@ -394,7 +425,10 @@ import UIKit
         let result = draft.commit()
         problems = result.problems
         warnings = result.warnings
-        guard let profile = result.profile else { return }
+        guard let profile = result.profile else {
+            refusals += 1
+            return
+        }
         if let onDone {
             onDone(profile)
             dismiss()

@@ -26,21 +26,37 @@ import SwiftUI
     /// The two meters, rebuilt when `meterKey` changes and never in `body`:
     /// measuring reads the seed and signs.
     @State private var meters: [CardForm: MeasuredCard] = [:]
+    /// Advances on every Done refused: the error haptic and the scroll.
+    @State private var refusals = 0
 
     var body: some View {
-        Form {
-            if let bound = Binding($draft) {
-                sections(bound)
-            } else {
-                Text("This persona is gone.")
+        ScrollViewReader { proxy in
+            Form {
+                // At the top, where Done scrolls: at the foot of a long form it
+                // sat out of sight, and Done seemed to do nothing.
+                if let problem {
+                    Section {
+                        Text(problem)
+                            .foregroundStyle(Theme.danger)
+                    }
+                    .id(PersonaEditorView.problemRow)
+                }
+                if let bound = Binding($draft) {
+                    sections(bound)
+                } else {
+                    Text("This persona is gone.")
+                }
             }
-            if let problem {
-                Section {
-                    Text(problem)
-                        .foregroundStyle(Theme.danger)
+            .onChange(of: refusals) { _, _ in
+                // A turn later, so the row just inserted is there to scroll to.
+                Task {
+                    withAnimation {
+                        proxy.scrollTo(PersonaEditorView.problemRow, anchor: .top)
+                    }
                 }
             }
         }
+        .sensoryFeedback(.error, trigger: refusals)
         .grounded()
         .navigationTitle(draft?.label ?? "Persona")
         .navigationBarTitleDisplayMode(.inline)
@@ -70,6 +86,9 @@ import SwiftUI
             measure()
         }
     }
+
+    /// The scroll target of the problem row.
+    nonisolated static let problemRow = "problem"
 
     // MARK: - Sections
 
@@ -324,6 +343,7 @@ import SwiftUI
         switch PersonaEditorView.committed(draft) {
         case .refused(let reason):
             problem = reason
+            refusals += 1
         case .ready(let committed):
             saving = true
             problem = nil
@@ -334,6 +354,7 @@ import SwiftUI
                     dismiss()
                 } catch {
                     problem = AppError(error).message
+                    refusals += 1
                 }
                 saving = false
             }
@@ -349,7 +370,15 @@ import SwiftUI
         guard !saved, !saving, let draft, let original, draft != original else { return }
         switch PersonaEditorView.committed(draft) {
         case .ready(let committed):
-            Task { try? await model.update(committed) }
+            // The screen is going, so the failure goes where every other
+            // screen's does: the app's alert.
+            Task {
+                do {
+                    try await model.update(committed)
+                } catch {
+                    model.error = AppError(error)
+                }
+            }
         case .refused(let reason):
             model.error = .refused(reason + " Your changes to this persona were not saved.")
         }
