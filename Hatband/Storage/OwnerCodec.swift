@@ -44,6 +44,8 @@ nonisolated enum OwnerCodec {
         var card = Card(personaID: [UInt8](repeating: 0, count: 8), issuedDay: 0)
         card.name = profile.name
         card.company = profile.company
+        card.pronouns = profile.pronouns
+        card.title = profile.title
         card.phone = profile.phone
         card.email = profile.email
         card.website = profile.website
@@ -64,6 +66,8 @@ nonisolated enum OwnerCodec {
         var profile = Profile()
         profile.name = card.name
         profile.company = card.company
+        profile.pronouns = card.pronouns
+        profile.title = card.title
         profile.phone = card.phone
         profile.email = card.email
         profile.website = card.website

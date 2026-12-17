@@ -46,6 +46,12 @@ import SwiftUI
                 if let name = card.name {
                     row("Name", name)
                 }
+                if let pronouns = card.pronouns {
+                    row("Pronouns", pronouns)
+                }
+                if let title = card.title {
+                    row("Title", title)
+                }
                 if let company = card.company {
                     row("Company", company)
                 }

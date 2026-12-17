@@ -114,9 +114,10 @@ import SwiftUI
             Text("An alias carries a name and details of its own; nothing from your profile goes on its card.")
         }
         if !persona.wrappedValue.isAlias {
-            Section("From your profile") {
-                if model.profile.company != nil {
-                    Toggle("Company", isOn: persona.includeCompany)
+            Section {
+                if let label = PersonaEditorView.companyToggleLabel(company: model.profile.company,
+                                                                    title: model.profile.title) {
+                    Toggle(label, isOn: persona.includeCompany)
                 }
                 if model.profile.photo != nil {
                     Toggle("Photo, in file and link shares", isOn: persona.includePhoto)
@@ -126,6 +127,12 @@ import SwiftUI
                 }
                 ForEach(model.profile.custom, id: \.label) { field in
                     Toggle(field.label, isOn: customBinding(persona, field.label))
+                }
+            } header: {
+                Text("From your profile")
+            } footer: {
+                if let pronouns = model.profile.pronouns {
+                    Text("Your pronouns, \(pronouns), go with your name on this card.")
                 }
             }
         }
@@ -173,6 +180,17 @@ import SwiftUI
             }
         }
         .padding(.vertical, 4)
+    }
+
+    /// The company toggle carries the title too, as `CardBuilder` does: a
+    /// title is a role at the company. Nil when the profile has neither.
+    nonisolated static func companyToggleLabel(company: String?, title: String?) -> String? {
+        switch (company != nil, title != nil) {
+        case (true, true): return String(localized: "Company and title")
+        case (true, false): return String(localized: "Company")
+        case (false, true): return String(localized: "Title")
+        case (false, false): return nil
+        }
     }
 
     /// The VoiceOver name of a swatch: the palette colour's name.

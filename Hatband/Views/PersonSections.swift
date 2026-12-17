@@ -33,6 +33,7 @@ import UIKit
                                 .accessibilityLabel("Alias")
                         }
                     }
+                    PersonRoleLines(card: card)
                     if let company = card.company {
                         Text(company)
                             .foregroundStyle(.secondary)
@@ -72,6 +73,25 @@ import UIKit
             return true
         }
         return false
+    }
+}
+
+/// Pronouns and title, under the name in the header, when the card has
+/// them.
+@MainActor struct PersonRoleLines: View {
+    let card: Card
+
+    var body: some View {
+        if let pronouns = card.pronouns {
+            Text(pronouns)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(Text("Pronouns: \(pronouns)"))
+        }
+        if let title = card.title {
+            Text(title)
+                .accessibilityLabel(Text("Title: \(title)"))
+        }
     }
 }
 

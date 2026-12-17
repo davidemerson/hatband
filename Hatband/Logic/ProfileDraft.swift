@@ -18,6 +18,8 @@ nonisolated struct ProfileDraft: Equatable {
     }
 
     var name = ""
+    var pronouns = ""
+    var title = ""
     var company = ""
     var phone = ""
     var email = ""
@@ -41,6 +43,8 @@ nonisolated struct ProfileDraft: Equatable {
 
     init(profile: Profile) {
         name = profile.name ?? ""
+        pronouns = profile.pronouns ?? ""
+        title = profile.title ?? ""
         company = profile.company ?? ""
         phone = profile.phone ?? ""
         email = profile.email ?? ""
@@ -106,6 +110,16 @@ nonisolated struct ProfileDraft: Equatable {
             problems["name"] = "A name is needed."
         } else if apply(FieldValidator.name(trimmedName, limits: .file), "name") {
             profile.name = trimmedName
+        }
+        // The same caps and character checks a recipient's phone applies, so
+        // nothing typed here lands in their "Left out" list.
+        let trimmedPronouns = ProfileDraft.trim(pronouns)
+        if !trimmedPronouns.isEmpty, apply(FieldValidator.pronouns(trimmedPronouns, limits: .file), "pronouns") {
+            profile.pronouns = trimmedPronouns
+        }
+        let trimmedTitle = ProfileDraft.trim(title)
+        if !trimmedTitle.isEmpty, apply(FieldValidator.title(trimmedTitle, limits: .file), "title") {
+            profile.title = trimmedTitle
         }
         let trimmedCompany = ProfileDraft.trim(company)
         if !trimmedCompany.isEmpty, apply(FieldValidator.company(trimmedCompany, limits: .file), "company") {

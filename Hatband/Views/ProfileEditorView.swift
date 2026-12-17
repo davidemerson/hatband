@@ -120,10 +120,16 @@ import UIKit
     // MARK: - Sections
 
     private var identitySection: some View {
-        Section("Name") {
+        Section {
             field("Name", text: $draft.name, key: "name", content: .name)
+            field("Pronouns, e.g. she/her", text: $draft.pronouns, key: "pronouns")
+            field("Title or role", text: $draft.title, key: "title", content: .jobTitle)
             field("Company", text: $draft.company, key: "company", content: .organizationName)
             photoRow
+        } header: {
+            Text("Name")
+        } footer: {
+            Text("Pronouns travel with your name on every card but the Lock Screen one. A title goes wherever the company does.")
         }
     }
 
@@ -363,9 +369,9 @@ import UIKit
     }
 
     /// The problem keys in the order the form shows them.
-    nonisolated static let fieldOrder = ["name", "company", "photo", "phone", "email", "website", "github",
-                                         "linkedin", "mastodon", "signal", "calendly", "ssh", "gpgFingerprint",
-                                         "gpgKey"]
+    nonisolated static let fieldOrder = ["name", "pronouns", "title", "company", "photo", "phone", "email",
+                                         "website", "github", "linkedin", "mastodon", "signal", "calendly", "ssh",
+                                         "gpgFingerprint", "gpgKey"]
 
     /// The first field, top to bottom, with a problem: where Done scrolls.
     nonisolated static func firstProblem(in problems: [String: String], custom: [ProfileDraft.CustomDraft]) -> String? {
