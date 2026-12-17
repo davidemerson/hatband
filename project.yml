@@ -59,7 +59,7 @@ targets:
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
         NSSupportsLiveActivities: true
         NSSupportsLiveActivitiesFrequentUpdates: false
-        NSCameraUsageDescription: Hatband uses the camera only to read a card's QR code.
+        NSCameraUsageDescription: "Hatband uses the camera only to read a card: its QR code, or the text of a paper card. Nothing it sees is kept."
         NSLocationWhenInUseUsageDescription: When you save a scanned card, Hatband notes roughly where you were. It stays on this phone.
         NSLocationDefaultAccuracyReduced: true
         NSFaceIDUsageDescription: Unlock the people you have scanned.
