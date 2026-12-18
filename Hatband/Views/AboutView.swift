@@ -2,13 +2,12 @@ import Foundation
 import SwiftUI
 
 /// Version and commit, the proofs, the license, MetricKit diagnostics kept
-/// on the phone, and the Bloomsday line. With `PersonView`, the only place
-/// that opens a URL.
+/// on the phone, and the Bloomsday line. Each address is a `Link`: the
+/// system opens it, and VoiceOver calls it a link.
 @MainActor struct AboutView: View {
     static let repository = "https://github.com/davidemerson/hatband"
     static let bloomsday = String(localized: "A card in the hatband, as on 16 June 1904.")
 
-    @Environment(\.openURL) private var openURL
     @State private var diagnostics: [URL] = []
 
     var body: some View {
@@ -29,15 +28,15 @@ import SwiftUI
                     .foregroundStyle(.secondary)
             }
             Section("Source and proofs, on github.com") {
-                link("Source code", AboutView.repository)
-                link("Wire format, in the README", AboutView.repository + "#wire-format-hb1")
-                link("Security and threat model, in the README", AboutView.repository + "#security")
-                link("Report a vulnerability privately", AboutView.repository + "/security/advisories/new")
-                link("Support the work", "https://ko-fi.com/davidemerson")
+                link("Source Code", AboutView.repository)
+                link("Wire Format, in the README", AboutView.repository + "#wire-format-hb1")
+                link("Security and Threat Model, in the README", AboutView.repository + "#security")
+                link("Report a Vulnerability Privately", AboutView.repository + "/security/advisories/new")
+                link("Support the Work", "https://ko-fi.com/davidemerson")
             }
             Section("License") {
                 Text("GPL-3.0-or-later, with permission to distribute through the App Store (COPYING.iOS). The format library is Apache-2.0; the wire format is CC-BY-4.0.")
-                link("Read the license on github.com", AboutView.repository + "/blob/main/LICENSE")
+                link("Read the License on github.com", AboutView.repository + "/blob/main/LICENSE")
             }
             Section {
                 if diagnostics.isEmpty {
@@ -85,13 +84,11 @@ import SwiftUI
         }
     }
 
-    private func link(_ title: LocalizedStringKey, _ address: String) -> some View {
-        Button {
-            if let url = URL(string: address) {
-                openURL(url)
+    @ViewBuilder private func link(_ title: LocalizedStringKey, _ address: String) -> some View {
+        if let url = URL(string: address) {
+            Link(destination: url) {
+                Label(title, systemImage: "arrow.up.right")
             }
-        } label: {
-            Label(title, systemImage: "arrow.up.right")
         }
     }
 

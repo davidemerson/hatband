@@ -26,21 +26,41 @@ nonisolated enum Theme {
         /// Darkened for light, near the system colours in dark.
         static let warning: Pair = (0x8A5200, 0xFFB340)
         static let danger: Pair = (0xB3261E, 0xFF5449)
+
+        /// Increase Contrast (Settings › Accessibility › Display & Text Size),
+        /// which SwiftUI reads as `colorSchemeContrast == .increased`: every
+        /// text token clears 7:1 on its ground, and the secondary surface
+        /// stands further off it. The ground itself does not move.
+        enum Increased {
+            static let secondary: Pair = (0xCCCCCC, 0x333333)
+            static let ink: Pair = (0x000000, 0xFFFFFF)
+            static let accent: Pair = (0x2B2B2B, 0xDEDEDE)
+            static let tertiary: Pair = (0x454545, 0xC2C2C2)
+            static let warning: Pair = (0x5C3500, 0xFFCB80)
+            static let danger: Pair = (0x8A1A14, 0xFF8A80)
+        }
     }
 
-    private static func color(_ token: Token.Pair) -> Color {
-        Color(light: token.light, dark: token.dark)
+    private static func color(_ token: Token.Pair, increased: Token.Pair? = nil) -> Color {
+        Color(light: token.light, dark: token.dark, increased: increased)
     }
 
     static let ground = color(Token.ground)
-    static let secondary = color(Token.secondary)
-    static let ink = color(Token.ink)
-    static let accent = color(Token.accent)
-    static let tertiary = color(Token.tertiary)
+    static let secondary = color(Token.secondary, increased: Token.Increased.secondary)
+    static let ink = color(Token.ink, increased: Token.Increased.ink)
+    static let accent = color(Token.accent, increased: Token.Increased.accent)
+    static let tertiary = color(Token.tertiary, increased: Token.Increased.tertiary)
     /// Something needs attention but nothing is wrong yet.
-    static let warning = color(Token.warning)
+    static let warning = color(Token.warning, increased: Token.Increased.warning)
     /// Something is wrong, or is about to be destroyed.
-    static let danger = color(Token.danger)
+    static let danger = color(Token.danger, increased: Token.Increased.danger)
+
+    /// The packed value a token draws in an appearance: the one place the
+    /// dark and Increase Contrast choices are made, so a test can ask it.
+    static func packed(_ token: Token.Pair, increased: Token.Pair?, dark: Bool, increasedContrast: Bool) -> UInt32 {
+        let pair = increasedContrast ? (increased ?? token) : token
+        return dark ? pair.dark : pair.light
+    }
 
     /// `Palette.color(at:)` in light and dark.
     static func personaColor(_ index: UInt8) -> Color {
@@ -61,10 +81,13 @@ nonisolated enum Theme {
 }
 
 nonisolated extension Color {
-    /// A dynamic colour from two packed `0xRRGGBB` values.
-    init(light: UInt32, dark: UInt32) {
+    /// A dynamic colour from two packed `0xRRGGBB` values, and two more for
+    /// Increase Contrast when given.
+    init(light: UInt32, dark: UInt32, increased: (light: UInt32, dark: UInt32)? = nil) {
         self.init(uiColor: UIColor { traits in
-            traits.userInterfaceStyle == .dark ? UIColor(packed: dark) : UIColor(packed: light)
+            UIColor(packed: Theme.packed((light, dark), increased: increased,
+                                         dark: traits.userInterfaceStyle == .dark,
+                                         increasedContrast: traits.accessibilityContrast == .high))
         })
     }
 

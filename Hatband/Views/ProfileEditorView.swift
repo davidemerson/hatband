@@ -35,6 +35,7 @@ import UIKit
     /// it: a checkmark can never outlive the value it was about.
     @State private var verified: [String: String] = [:]
     @State private var checking: String?
+    @ScaledMetric(relativeTo: .body) private var photoSide: CGFloat = 56
 
     init() {
         alias = nil
@@ -134,20 +135,26 @@ import UIKit
     }
 
     private var channelsSection: some View {
+        // Labelled rows rather than placeholders: a placeholder goes the
+        // moment the field has text, and with it what the field was for.
         Section("Channels") {
-            field("Phone, with + and the country code", text: $draft.phone, key: "phone", content: .telephoneNumber, keyboard: .phonePad)
-            field("Email", text: $draft.email, key: "email", content: .emailAddress, keyboard: .emailAddress, lowercase: true)
-            field("Website", text: $draft.website, key: "website", content: .URL, keyboard: .URL, lowercase: true)
-            field("GitHub user or URL", text: $draft.github, key: "github", lowercase: true)
-            field("LinkedIn slug or URL", text: $draft.linkedin, key: "linkedin", lowercase: true)
-            field("Mastodon, @user@instance", text: $draft.mastodon, key: "mastodon", lowercase: true)
-            field("Signal link, signal.me/#…", text: $draft.signal, key: "signal", keyboard: .URL, lowercase: true)
+            field("Phone", prompt: "+ country code and number", text: $draft.phone, key: "phone",
+                  content: .telephoneNumber, keyboard: .phonePad)
+            field("Email", prompt: "name@example.com", text: $draft.email, key: "email", content: .emailAddress,
+                  keyboard: .emailAddress, lowercase: true)
+            field("Website", prompt: "example.com", text: $draft.website, key: "website", content: .URL,
+                  keyboard: .URL, lowercase: true)
+            field("GitHub", prompt: "User or URL", text: $draft.github, key: "github", lowercase: true)
+            field("LinkedIn", prompt: "Slug or URL", text: $draft.linkedin, key: "linkedin", lowercase: true)
+            field("Mastodon", prompt: "@user@instance", text: $draft.mastodon, key: "mastodon", lowercase: true)
+            field("Signal", prompt: "signal.me/#…", text: $draft.signal, key: "signal", keyboard: .URL,
+                  lowercase: true)
             if let warning = signalWarning {
                 Text(warning)
                     .font(.footnote)
                     .foregroundStyle(Theme.warning)
             }
-            field("Calendly path or URL", text: $draft.calendly, key: "calendly", lowercase: true)
+            field("Calendly", prompt: "Path or URL", text: $draft.calendly, key: "calendly", lowercase: true)
         }
     }
 
@@ -246,10 +253,24 @@ import UIKit
 
     // MARK: - Pieces
 
-    @ViewBuilder private func field(_ title: LocalizedStringKey, text: Binding<String>, key: String,
+    /// A field. With a `prompt`, a channel: the title stays beside the field
+    /// as its label, and the prompt is the placeholder.
+    @ViewBuilder private func field(_ title: LocalizedStringKey, prompt: LocalizedStringKey? = nil,
+                                    text: Binding<String>, key: String,
                                     content: UITextContentType? = nil, keyboard: UIKeyboardType = .default,
                                     lowercase: Bool = false) -> some View {
-        TextField(title, text: text)
+        Group {
+            if let prompt {
+                LabeledContent {
+                    TextField(title, text: text, prompt: Text(prompt))
+                        .multilineTextAlignment(.trailing)
+                } label: {
+                    Text(title)
+                }
+            } else {
+                TextField(title, text: text)
+            }
+        }
             .id(key)
             .textContentType(content)
             .keyboardType(keyboard)
@@ -337,7 +358,7 @@ import UIKit
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 56, height: 56)
+                    .frame(width: photoSide, height: photoSide)
                     .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
                     .accessibilityHidden(true)
             }

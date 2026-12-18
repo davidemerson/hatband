@@ -89,13 +89,7 @@ import SwiftUI
 
     private var personaMenu: some View {
         Menu {
-            ForEach(model.personas, id: \.id) { persona in
-                Button {
-                    model.select(persona)
-                } label: {
-                    Label(persona.label, systemImage: persona.isAlias ? Theme.flower : Theme.hat)
-                }
-            }
+            personaChoices
             Divider()
             Button("Personas…") {
                 model.route.sheet = .personas
@@ -116,6 +110,26 @@ import SwiftUI
                     .accessibilityHidden(true)
             }
             .foregroundStyle(Theme.ink)
+            // "Persona: Work", not "Work" and a glyph.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Persona: \(selected?.label ?? String(localized: "None"))"))
+            .accessibilityHint(Text("Chooses which card to show."))
+        }
+    }
+
+    /// The personas, from the menu above the card and from a long press on
+    /// the card itself; the one on show is ticked.
+    @ViewBuilder private var personaChoices: some View {
+        ForEach(model.personas, id: \.id) { persona in
+            Button {
+                model.select(persona)
+            } label: {
+                if persona.id == model.selectedPersonaID {
+                    Label(persona.label, systemImage: "checkmark")
+                } else {
+                    Label(persona.label, systemImage: persona.isAlias ? Theme.flower : Theme.hat)
+                }
+            }
         }
     }
 
@@ -153,6 +167,11 @@ import SwiftUI
         }
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: 360)
+        .contextMenu {
+            if model.personas.count > 1 {
+                personaChoices
+            }
+        }
     }
 
     private var details: some View {

@@ -146,7 +146,7 @@ extension View {
                 }
             }
         } header: {
-            Text("Event Mode")
+            Text("Event mode")
         } footer: {
             Text("At a conference or a meetup, name it once and every card you save there gets it as the place and a tag.")
         }

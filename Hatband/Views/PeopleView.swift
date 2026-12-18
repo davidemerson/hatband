@@ -338,6 +338,7 @@ import SwiftUI
                     model.error = AppError(error)
                 }
             }
+            .accessibilityLabel(Text("Undo, bring back \(person.card.displayName)"))
         }
         .padding()
         .background(Theme.secondary, in: RoundedRectangle(cornerRadius: Theme.radius))

@@ -54,6 +54,41 @@ struct ThemeTests {
         #expect(ThemeTests.contrast(ThemeTests.secondaryDark, ThemeTests.groundDark) > 1.2)
     }
 
+    /// Increase Contrast: every text token clears 7:1 on its ground in both
+    /// appearances, and 4.5:1 on the secondary surface it may sit on.
+    @Test func increasedContrastClearsSevenToOne() {
+        let increased: [(name: String, pair: Theme.Token.Pair)] = [
+            ("ink", Theme.Token.Increased.ink), ("accent", Theme.Token.Increased.accent),
+            ("tertiary", Theme.Token.Increased.tertiary), ("warning", Theme.Token.Increased.warning),
+            ("danger", Theme.Token.Increased.danger),
+        ]
+        let surface = Theme.Token.Increased.secondary
+        for token in increased {
+            #expect(ThemeTests.contrast(token.pair.light, ThemeTests.groundLight) >= 7, "\(token.name) light")
+            #expect(ThemeTests.contrast(token.pair.dark, ThemeTests.groundDark) >= 7, "\(token.name) dark")
+            #expect(ThemeTests.contrast(token.pair.light, surface.light) >= 4.5, "\(token.name) on secondary, light")
+            #expect(ThemeTests.contrast(token.pair.dark, surface.dark) >= 4.5, "\(token.name) on secondary, dark")
+        }
+        // The surface stands further off the ground than it does normally.
+        #expect(ThemeTests.contrast(surface.light, ThemeTests.groundLight)
+                > ThemeTests.contrast(ThemeTests.secondaryLight, ThemeTests.groundLight))
+        #expect(ThemeTests.contrast(surface.dark, ThemeTests.groundDark)
+                > ThemeTests.contrast(ThemeTests.secondaryDark, ThemeTests.groundDark))
+    }
+
+    /// The four appearances pick the right value; a token with no increased
+    /// pair, the ground, keeps its own.
+    @Test func eachAppearancePicksItsValue() {
+        let tertiary = Theme.Token.tertiary
+        let increased = Theme.Token.Increased.tertiary
+        #expect(Theme.packed(tertiary, increased: increased, dark: false, increasedContrast: false) == tertiary.light)
+        #expect(Theme.packed(tertiary, increased: increased, dark: true, increasedContrast: false) == tertiary.dark)
+        #expect(Theme.packed(tertiary, increased: increased, dark: false, increasedContrast: true) == increased.light)
+        #expect(Theme.packed(tertiary, increased: increased, dark: true, increasedContrast: true) == increased.dark)
+        let ground = Theme.Token.ground
+        #expect(Theme.packed(ground, increased: nil, dark: true, increasedContrast: true) == ground.dark)
+    }
+
     /// WCAG 2 relative luminance and contrast ratio over packed sRGB.
     private static func luminance(_ packed: UInt32) -> Double {
         func channel(_ value: UInt32) -> Double {

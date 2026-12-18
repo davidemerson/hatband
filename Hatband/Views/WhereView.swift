@@ -16,6 +16,9 @@ import SwiftUI
     @State private var position: MapCameraPosition = .automatic
     /// For the life of the view; nothing is stored.
     @State private var grouping: Grouping = .day
+    /// The map grows with the text, so the timeline under it keeps its
+    /// share of the screen at neither extreme.
+    @ScaledMetric(relativeTo: .body) private var mapHeight: CGFloat = 280
 
     init() {}
 
@@ -56,7 +59,7 @@ import SwiftUI
             VStack(spacing: 0) {
                 if stops.contains(where: { $0.encounter.fix != nil }) {
                     map(stops)
-                        .frame(height: 280)
+                        .frame(height: min(mapHeight, 420))
                 }
                 timeline(stops)
             }

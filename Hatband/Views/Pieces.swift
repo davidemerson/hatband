@@ -15,19 +15,30 @@ import SwiftUI
     var showsBytes = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            if showsBytes {
-                Text(ByteMeter.bytesText(budget))
+        // One line while it fits; at the larger text sizes the parts stack
+        // instead of truncating mid-number.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                parts
             }
-            if !compact {
-                Text(ByteMeter.charactersText(budget))
+            VStack(alignment: .leading, spacing: 2) {
+                parts
             }
-            Text(ByteMeter.versionText(budget, form: form))
         }
         .font(Theme.mono)
         .foregroundStyle(ByteMeter.tone(budget, form: form))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(ByteMeter.spoken(budget, form: form, bytes: showsBytes))
+    }
+
+    @ViewBuilder private var parts: some View {
+        if showsBytes {
+            Text(ByteMeter.bytesText(budget))
+        }
+        if !compact {
+            Text(ByteMeter.charactersText(budget))
+        }
+        Text(ByteMeter.versionText(budget, form: form))
     }
 
     nonisolated static func limit(_ form: CardForm) -> Int {

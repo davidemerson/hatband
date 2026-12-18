@@ -9,6 +9,8 @@ import UIKit
 /// Photo, name, company, how the person reached this phone, the card's day.
 @MainActor struct PersonHeaderSection: View {
     let person: Person
+    /// Grows with the text beside it.
+    @ScaledMetric(relativeTo: .title2) private var photoSide: CGFloat = 64
 
     private var card: Card { person.card }
 
@@ -19,7 +21,7 @@ import UIKit
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: 64, height: 64)
+                        .frame(width: photoSide, height: photoSide)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
                         .accessibilityHidden(true)
                 }
