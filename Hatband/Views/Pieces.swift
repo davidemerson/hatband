@@ -1,18 +1,24 @@
 import HatbandCore
 import SwiftUI
 
-/// Bytes, characters and QR version of a card, with how close it sits to the
+/// Characters and QR version of a card, with how close it sits to the
 /// form's limit said in words. Colour was the only thing separating a card
 /// near its limit from one nowhere near it, which meant nothing to a reader
 /// who cannot see it, and nothing at all in greyscale.
+///
+/// The byte count is the Inspector's alone, which is technical by design:
+/// everywhere else a card's size is said in characters and the code's version.
 @MainActor struct ByteMeter: View {
     let budget: Budget
     var form: CardForm = .fullQR
     var compact = false
+    var showsBytes = false
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(ByteMeter.bytesText(budget))
+            if showsBytes {
+                Text(ByteMeter.bytesText(budget))
+            }
             if !compact {
                 Text(ByteMeter.charactersText(budget))
             }
@@ -21,7 +27,7 @@ import SwiftUI
         .font(Theme.mono)
         .foregroundStyle(ByteMeter.tone(budget, form: form))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(ByteMeter.spoken(budget, form: form))
+        .accessibilityLabel(ByteMeter.spoken(budget, form: form, bytes: showsBytes))
     }
 
     nonisolated static func limit(_ form: CardForm) -> Int {
@@ -52,17 +58,18 @@ import SwiftUI
 
     /// Read aloud as a sentence rather than three numbers run together: the
     /// combined form said "412 B 88 chars QR v8".
-    nonisolated static func spoken(_ budget: Budget, form: CardForm) -> String {
-        let bytes = bytesText(budget)
-        let characters = charactersText(budget)
+    nonisolated static func spoken(_ budget: Budget, form: CardForm, bytes: Bool = false) -> String {
+        let size = bytes
+            ? String(localized: "\(bytesText(budget)), \(charactersText(budget))", comment: "A card's size: bytes, then characters")
+            : charactersText(budget)
         guard let version = budget.version, version <= limit(form) else {
             return form == .lockScreen
-                ? String(localized: "\(bytes), \(characters). Too big for the Lock Screen.")
-                : String(localized: "\(bytes), \(characters). Too big for a QR code; share it as a file.")
+                ? String(localized: "\(size). Too big for the Lock Screen.")
+                : String(localized: "\(size). Too big for a QR code; share it as a file.")
         }
         return near(version, form: form)
-            ? String(localized: "\(bytes), \(characters). QR version \(version), near the limit.")
-            : String(localized: "\(bytes), \(characters). QR version \(version).")
+            ? String(localized: "\(size). QR version \(version), near the limit.")
+            : String(localized: "\(size). QR version \(version).")
     }
 
     /// Colour is reinforcement now, not the message.

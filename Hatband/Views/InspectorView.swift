@@ -20,7 +20,7 @@ import SwiftUI
                 }
             }
             .grounded()
-            .navigationTitle("What's in this QR")
+            .navigationTitle("What's in This QR")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -100,7 +100,7 @@ import SwiftUI
                     row("Size", ByteMeter.bytesText(budget))
                     row("Characters in the link", budget.characters.formatted())
                     row("QR version", budget.version.map { String($0) } ?? String(localized: "Too big for any QR code."))
-                    ByteMeter(budget: budget, form: .fullQR)
+                    ByteMeter(budget: budget, form: .fullQR, showsBytes: true)
                 }
             }
         } else {

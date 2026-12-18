@@ -185,13 +185,13 @@ import SwiftUI
         Menu {
             if let url = shown?.fileURL {
                 ShareLink(item: url, preview: SharePreview(shown?.card?.name ?? String(localized: "Hatband card"))) {
-                    Label("Share as link", systemImage: "link")
+                    Label("Share as Link", systemImage: "link")
                 }
             }
             if let persona = selected, let bytes = shown?.fileBytes {
                 ShareLink(item: CardFile(bytes: bytes, name: CardView.fileBase(shown?.card?.name ?? persona.label) + ".hatband"),
                           preview: SharePreview(String(localized: "Hatband card"))) {
-                    Label("Share as file", systemImage: "doc")
+                    Label("Share as File", systemImage: "doc")
                 }
             }
         } label: {

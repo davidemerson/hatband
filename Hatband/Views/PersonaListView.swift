@@ -56,16 +56,16 @@ import SwiftUI
                         newLabel = ""
                         adding = true
                     } label: {
-                        Label("Add persona", systemImage: "plus")
+                        Label("Add Persona", systemImage: "plus")
                     }
                 }
             }
             .alert("New persona", isPresented: $adding) {
                 TextField("Label, such as Work", text: $newLabel)
-                Button("Add persona") {
+                Button("Add Persona") {
                     add(alias: false)
                 }
-                Button("Add alias") {
+                Button("Add Alias") {
                     add(alias: true)
                 }
                 Button("Cancel", role: .cancel) {}

@@ -189,12 +189,12 @@ import UIKit
             }
             if let ssh = card.ssh, let kind = SSHPublicKey.Kind(rawValue: ssh.kind), kind != .rsa,
                let key = try? SSHPublicKey(kind: kind, inlineBytes: ssh.bytes) {
-                CopyButton(text: key.authorizedKeysLine(), label: String(localized: "Copy authorized_keys line"),
-                           title: String(localized: "Copy authorized_keys line"))
+                CopyButton(text: key.authorizedKeysLine(), label: String(localized: "Copy authorized_keys Line"),
+                           title: String(localized: "Copy authorized_keys Line"))
                 if let email = card.email {
                     CopyButton(text: key.allowedSignersLine(principal: email),
-                               label: String(localized: "Copy allowed_signers line"),
-                               title: String(localized: "Copy allowed_signers line"))
+                               label: String(localized: "Copy allowed_signers Line"),
+                               title: String(localized: "Copy allowed_signers Line"))
                 }
             }
             if let gpgKey = person.gpgKey {
@@ -364,7 +364,7 @@ import UIKit
         Section {
             if let day = followUp {
                 DatePicker("Follow up on", selection: dayBinding(day), displayedComponents: .date)
-                Button("Clear follow-up", role: .destructive) {
+                Button("Clear Follow-Up", role: .destructive) {
                     followUp = nil
                     commit()
                     AccessibilityNotification.Announcement(String(localized: "Follow-up cleared")).post()
@@ -377,7 +377,7 @@ import UIKit
                     AccessibilityNotification.Announcement(
                         String(localized: "Follow-up set for \(day.formatted(date: .complete, time: .omitted))")).post()
                 } label: {
-                    Label("Set a follow-up date", systemImage: "clock")
+                    Label("Set a Follow-Up Date", systemImage: "clock")
                 }
             }
         } header: {

@@ -29,7 +29,7 @@ nonisolated struct ScanLauncherProvider: TimelineProvider {
         StaticConfiguration(kind: ScanLauncher.kind, provider: ScanLauncherProvider()) { _ in
             ScanLauncherView()
         }
-        .configurationDisplayName("Scan a card")
+        .configurationDisplayName("Scan a Card")
         .description("Opens Hatband's scanner.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular])
     }
@@ -46,7 +46,7 @@ nonisolated struct ScanLauncherProvider: TimelineProvider {
                     Image(systemName: "qrcode.viewfinder")
                         .font(.title2)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Scan a card")
+                        Text("Scan a Card")
                             .font(.headline)
                             .widgetAccentable()
                         Text("Hatband")

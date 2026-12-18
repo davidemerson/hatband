@@ -26,20 +26,20 @@ import SwiftUI
                             .foregroundStyle(Theme.tertiary)
                             .multilineTextAlignment(.center)
                     }
-                    Button("Try again") {
+                    Button("Try Again") {
                         Task { await model.load() }
                     }
                     .buttonStyle(.borderedProminent)
                     // A migration failure or a damaged file fails the same way
                     // every time, so "Try again" alone was a dead end whose only
                     // exit was deleting the app.
-                    Button("Erase and start over", role: .destructive) {
+                    Button("Erase and Start Over", role: .destructive) {
                         discarding = true
                     }
                 }
                 .padding()
                 .confirmationDialog("Erase and start over?", isPresented: $discarding, titleVisibility: .visible) {
-                    Button("Erase everything", role: .destructive) {
+                    Button("Erase Everything", role: .destructive) {
                         Task { await model.discardUnreadableStore() }
                     }
                     Button("Cancel", role: .cancel) {}
@@ -152,13 +152,13 @@ import SwiftUI
                 if placement == .inline {
                     Label("Scan", systemImage: "qrcode.viewfinder")
                 } else {
-                    Label("Scan a card", systemImage: "qrcode.viewfinder")
+                    Label("Scan a Card", systemImage: "qrcode.viewfinder")
                 }
             }
             .font(.headline)
             .frame(maxWidth: .infinity)
         }
-        .accessibilityLabel("Scan a card")
+        .accessibilityLabel("Scan a Card")
         .accessibilityHint("Opens the camera to read someone's card.")
     }
 }

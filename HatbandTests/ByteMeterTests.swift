@@ -16,7 +16,9 @@ struct ByteMeterTests {
         let typical = try budget("typical-signed")
         #expect(ByteMeter.versionText(typical, form: .fullQR) == "QR v13")
         #expect(ByteMeter.spoken(typical, form: .fullQR).hasSuffix("QR version 13."))
-        #expect(ByteMeter.spoken(typical, form: .fullQR).contains("bytes"))
+        // Bytes are the Inspector's word; everywhere else the size is characters.
+        #expect(!ByteMeter.spoken(typical, form: .fullQR).contains("bytes"))
+        #expect(ByteMeter.spoken(typical, form: .fullQR, bytes: true).contains("bytes"))
         #expect(ByteMeter.spoken(typical, form: .fullQR).contains("characters"))
         #expect(ByteMeter.tone(typical, form: .fullQR) == Theme.tertiary)
     }
@@ -48,9 +50,11 @@ struct ByteMeterTests {
     @Test func everySpokenFormIsASentence() throws {
         for name in ["minimal", "compact-name-only", "typical-signed", "file-with-photo-and-key"] {
             for form in [CardForm.lockScreen, .fullQR] {
-                let spoken = ByteMeter.spoken(try budget(name), form: form)
-                #expect(spoken.hasSuffix("."), "\(name)/\(form) does not end in a full stop")
-                #expect(!spoken.contains("  "))
+                for bytes in [false, true] {
+                    let spoken = ByteMeter.spoken(try budget(name), form: form, bytes: bytes)
+                    #expect(spoken.hasSuffix("."), "\(name)/\(form) does not end in a full stop")
+                    #expect(!spoken.contains("  "))
+                }
             }
         }
     }

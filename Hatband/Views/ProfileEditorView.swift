@@ -135,7 +135,7 @@ import UIKit
 
     private var channelsSection: some View {
         Section("Channels") {
-            field("Phone, +353 87 123 4567", text: $draft.phone, key: "phone", content: .telephoneNumber, keyboard: .phonePad)
+            field("Phone, with + and the country code", text: $draft.phone, key: "phone", content: .telephoneNumber, keyboard: .phonePad)
             field("Email", text: $draft.email, key: "email", content: .emailAddress, keyboard: .emailAddress, lowercase: true)
             field("Website", text: $draft.website, key: "website", content: .URL, keyboard: .URL, lowercase: true)
             field("GitHub user or URL", text: $draft.github, key: "github", lowercase: true)
@@ -229,14 +229,14 @@ import UIKit
             Button {
                 draft.custom.append(ProfileDraft.CustomDraft(id: UUID(), label: "", value: "", kind: .text))
             } label: {
-                Label("Add field", systemImage: "plus")
+                Label("Add Field", systemImage: "plus")
             }
             .id("custom")
             note(for: "custom")
         } header: {
             Text("Custom fields")
         } footer: {
-            Text("Up to \(Limits.file.customFields) fields, labels to 24 bytes. A QR code carries values to 128 bytes; files and links to 1024.")
+            Text("Up to \(Limits.file.customFields) fields, with labels of up to 24 letters. A QR code carries values of up to 128 letters, and files and links up to 1,024. Letters outside the Latin alphabet count for more.")
         }
     }
 
@@ -341,7 +341,7 @@ import UIKit
                     .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
                     .accessibilityHidden(true)
             }
-            let photoTitle = draft.photo == nil ? String(localized: "Choose photo") : String(localized: "Change photo")
+            let photoTitle = draft.photo == nil ? String(localized: "Choose Photo") : String(localized: "Change Photo")
             PhotosPicker(selection: $pickedPhoto, matching: .images) {
                 Label(photoTitle, systemImage: "person.crop.square")
             }

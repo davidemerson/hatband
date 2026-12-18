@@ -131,6 +131,6 @@ import SwiftUI
             }
         }
         .grounded()
-        .navigationTitle("What leaves your phone")
+        .navigationTitle("What Leaves Your Phone")
     }
 }

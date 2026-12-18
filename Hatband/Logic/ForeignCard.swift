@@ -139,10 +139,10 @@ nonisolated struct ForeignDraft: Equatable, Sendable {
             case .ok:
                 return true
             case .warning(let text):
-                out.messages[key] = .warning(text)
+                out.messages[key] = .warning(VerdictWords.reason(text))
                 return true
             case .reject(let text):
-                out.messages[key] = .problem(text)
+                out.messages[key] = .problem(VerdictWords.reason(text))
                 return false
             }
         }

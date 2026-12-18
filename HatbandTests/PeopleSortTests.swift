@@ -142,8 +142,8 @@ struct PeopleSortTests {
     }
 
     @Test func clearFilterSaysWhichGoes() {
-        #expect(PeopleView.clearFilterTitle(tag: true, due: false) == "Clear tag filter")
-        #expect(PeopleView.clearFilterTitle(tag: false, due: true) == "Clear Due filter")
-        #expect(PeopleView.clearFilterTitle(tag: true, due: true) == "Clear filters")
+        #expect(PeopleView.clearFilterTitle(tag: true, due: false) == "Clear Tag Filter")
+        #expect(PeopleView.clearFilterTitle(tag: false, due: true) == "Clear Due Filter")
+        #expect(PeopleView.clearFilterTitle(tag: true, due: true) == "Clear Filters")
     }
 }

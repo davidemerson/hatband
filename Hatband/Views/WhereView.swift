@@ -45,7 +45,7 @@ import SwiftUI
             } description: {
                 Text("Scan someone and the meeting lands here.")
             } actions: {
-                Button("Scan a card") {
+                Button("Scan a Card") {
                     model.route.scan()
                 }
             }
@@ -80,12 +80,12 @@ import SwiftUI
 
     private var groupingMenu: some View {
         Menu {
-            Picker("Group meetings by", selection: $grouping) {
+            Picker("Group Meetings By", selection: $grouping) {
                 Text("Day").tag(Grouping.day)
                 Text("Place").tag(Grouping.place)
             }
         } label: {
-            Label("Group meetings by", systemImage: "rectangle.3.group")
+            Label("Group Meetings By", systemImage: "rectangle.3.group")
         }
         .accessibilityValue(grouping == .day ? Text("Day") : Text("Place"))
     }

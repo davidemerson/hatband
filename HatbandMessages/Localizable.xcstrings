@@ -1,51 +1,21 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@'s Hatband card, as a QR code. Scan it to get the card." : {
-
-    },
-    "A Hatband card, as a QR code. Scan it to get the card." : {
-
-    },
-    "Card expired. Open Hatband." : {
-
-    },
-    "Ends at %@" : {
-
-    },
-    "Hatband card expired. Open Hatband to share it again." : {
-
-    },
-    "Hatband card hidden. Tap to show it." : {
-
-    },
-    "Hatband card unavailable. Open Hatband." : {
-
-    },
-    "No card yet" : {
-
-    },
-    "Open Hatband and make a persona, then come back." : {
-
-    },
-    "Open Hatband." : {
-
-    },
-    "Scan to get my card" : {
-
-    },
-    "Send %@'s card" : {
-
-    },
-    "Sharing" : {
-
-    },
-    "Tap to show card" : {
-
-    },
-    "Your card is on your iPhone" : {
-
-    }
+    "%@'s Hatband card, as a QR code. Scan it to get the card." : {},
+    "A Hatband card, as a QR code. Scan it to get the card." : {},
+    "Card expired. Open Hatband." : {},
+    "Ends at %@" : {},
+    "Hatband card expired. Open Hatband to share it again." : {},
+    "Hatband card hidden. Tap to show it." : {},
+    "Hatband card unavailable. Open Hatband." : {},
+    "No card yet" : {},
+    "Open Hatband and make a persona, then come back." : {},
+    "Open Hatband." : {},
+    "Scan to get my card" : {},
+    "Send %@'s card" : {},
+    "Sharing" : {},
+    "Tap to show card" : {},
+    "Your card is on your iPhone" : {}
   },
   "version" : "1.0"
 }

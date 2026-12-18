@@ -40,7 +40,7 @@ extension View {
                 }
                 .buttonStyle(.bordered)
                 .tint(Theme.ink)
-                .accessibilityLabel(Text("End event mode"))
+                .accessibilityLabel(Text("End Event Mode"))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
@@ -75,7 +75,7 @@ extension View {
                 }
             }
             .grounded()
-            .navigationTitle("Event mode")
+            .navigationTitle("Event Mode")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -133,7 +133,7 @@ extension View {
             // every row, and a sheet bound to one flag in several places
             // never came up.
             Button(model.settings.activeEvent == nil
-                   ? LocalizedStringKey("Start event mode…") : LocalizedStringKey("Change event…")) {
+                   ? LocalizedStringKey("Start Event Mode…") : LocalizedStringKey("Change Event…")) {
                 starting = true
             }
             .sheet(isPresented: $starting) {
@@ -141,12 +141,12 @@ extension View {
                     .privacyCovered()
             }
             if model.settings.activeEvent != nil {
-                Button("End event mode") {
+                Button("End Event Mode") {
                     EventActions.end(model)
                 }
             }
         } header: {
-            Text("Event mode")
+            Text("Event Mode")
         } footer: {
             Text("At a conference or a meetup, name it once and every card you save there gets it as the place and a tag.")
         }

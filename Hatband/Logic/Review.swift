@@ -234,7 +234,8 @@ nonisolated struct Review: Identifiable, Equatable, Sendable {
             }
             switch verdict {
             case .reject(let reason):
-                dropped.append(String(localized: "\(field.label): \(reason)", comment: "A field left off the card, and why"))
+                dropped.append(String(localized: "\(field.label): \(VerdictWords.reason(reason))",
+                                      comment: "A field left off the card, and why"))
             case .ok, .warning:
                 items.append(Item(id: field.id, label: field.label, value: field.value, verdict: verdict, included: true))
                 if field.id == CardFields.gpgKey {

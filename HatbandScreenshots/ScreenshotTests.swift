@@ -59,10 +59,10 @@ final class ScreenshotTests: XCTestCase {
     func testAOnboards() throws {
         app.launch()
         guard app.staticTexts["Name and address?"].waitForExistence(timeout: 20) else { return }
-        try tap(app.buttons["Type it in"], "Type it in")
+        try tap(app.buttons["Type It In"], "Type It In")
         try type("Name", "Leopold Bloom")
         try type("Company", "Freeman's Journal")
-        try type("Phone, +353 87 123 4567", "+353 87 123 4567")
+        try type("Phone, with + and the country code", "+353 87 123 4567")
         try type("Email", "henry.flower@example.ie")
         // The lock defaults on wherever it can, and a screenshot of a locked
         // screen shows none of the app. The feature is the description's to

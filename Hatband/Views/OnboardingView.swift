@@ -45,13 +45,13 @@ import UniformTypeIdentifiers
                     }
                 }
                 Section("Start with") {
-                    Button("Type it in") {
+                    Button("Type It In") {
                         door = .type
                     }
                     Button("Pick from Contacts") {
                         pickingContact = true
                     }
-                    Button("Restore from export") {
+                    Button("Restore from Export") {
                         importing = true
                     }
                 }
@@ -61,7 +61,7 @@ import UniformTypeIdentifiers
                             .textContentType(.name)
                         TextField("Company", text: $company)
                             .textContentType(.organizationName)
-                        TextField("Phone, +353 87 123 4567", text: $phone)
+                        TextField("Phone, with + and the country code", text: $phone)
                             .textContentType(.telephoneNumber)
                             .keyboardType(.phonePad)
                         TextField("Email", text: $email)
@@ -155,7 +155,7 @@ import UniformTypeIdentifiers
         var result = profile
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty, FieldValidator.name(trimmedName, limits: .file).isAccepted else {
-            problem = String(localized: "A name is needed, up to 64 bytes.")
+            problem = String(localized: "A name is needed, short enough to fit on a card.")
             return nil
         }
         result.name = trimmedName

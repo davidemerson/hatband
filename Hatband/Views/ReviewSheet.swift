@@ -160,8 +160,8 @@ import SwiftUI
             }
             if ReviewSheet.offersMeetingOnly(review.outcome) {
                 Picker("Newer card", selection: $updateCard) {
-                    Text("Update card").tag(true)
-                    Text("Add meeting only").tag(false)
+                    Text("Update Card").tag(true)
+                    Text("Add Meeting Only").tag(false)
                 }
                 // Not segmented: it does not reflow, and at accessibility sizes a
                 // choice about overwriting someone's stored card became "Upda…".
@@ -264,7 +264,7 @@ import SwiftUI
                             }
                         }
                     } label: {
-                        Label("Other readings", systemImage: "text.line.magnify")
+                        Label("Other Readings", systemImage: "text.line.magnify")
                             .font(.caption)
                     }
                     .accessibilityLabel(String(localized: "Other readings for \(label)"))
@@ -319,7 +319,7 @@ import SwiftUI
             // refused; location said "No location" and left the reader nowhere.
             if useLocation, refused, let url = URL(string: UIApplication.openSettingsURLString) {
                 Link(destination: url) {
-                    Label("Allow location in Settings", systemImage: "gear")
+                    Label("Allow Location in Settings", systemImage: "gear")
                         .underline()
                         .font(.subheadline)
                 }
@@ -494,7 +494,7 @@ import SwiftUI
         return ([original.text(for: key)] + alternatives).filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
-    /// Only a newer card from someone known offers "Add meeting only".
+    /// Only a newer card from someone known offers "Add Meeting Only".
     nonisolated static func offersMeetingOnly(_ outcome: Merge.Outcome) -> Bool {
         if case .update = outcome {
             return true

@@ -97,10 +97,10 @@ nonisolated struct ProfileDraft: Equatable {
             case .ok:
                 return true
             case .warning(let text):
-                warnings[key] = text
+                warnings[key] = VerdictWords.reason(text)
                 return true
             case .reject(let text):
-                problems[key] = text
+                problems[key] = VerdictWords.reason(text)
                 return false
             }
         }
@@ -416,7 +416,7 @@ nonisolated struct ProfileDraft: Equatable {
         case .securityKey: return String(localized: "Security-key (FIDO) keys cannot be carried on a card.")
         case .typeMismatch: return String(localized: "The type does not match the key data.")
         case .malformedBlob: return String(localized: "The key data is malformed.")
-        case .wrongKeyLength(let count): return String(localized: "Wrong key length: \(count) bytes.")
+        case .wrongKeyLength: return String(localized: "The key is the wrong length.")
         case .invalidPoint: return String(localized: "The key is not a point on its curve.")
         case .trailingBytes: return String(localized: "The key data has trailing bytes.")
         case .notInlinable: return String(localized: "RSA keys travel as a fingerprint only.")

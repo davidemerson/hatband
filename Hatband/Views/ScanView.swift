@@ -46,7 +46,7 @@ import VisionKit
                     }
                     ToolbarItem(placement: .primaryAction) {
                         PhotosPicker(selection: $photoItem, matching: .images) {
-                            Label("From photo", systemImage: "photo")
+                            Label("From Photo", systemImage: "photo")
                         }
                     }
                 }
@@ -127,14 +127,14 @@ import VisionKit
                             await photographPaperCard()
                         }
                     } label: {
-                        Label("Photograph a paper card", systemImage: "camera.viewfinder")
+                        Label("Photograph a Paper Card", systemImage: "camera.viewfinder")
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.ink)
                     .accessibilityHint("Takes one photo of the card in view and reads its text on this iPhone.")
                 }
                 PhotosPicker(selection: $paperItem, matching: .images) {
-                    Label("Paper card from a photo", systemImage: "photo.on.rectangle")
+                    Label("Paper Card from a Photo", systemImage: "photo.on.rectangle")
                 }
                 .buttonStyle(.bordered)
                 .tint(Theme.ink)
@@ -158,7 +158,7 @@ import VisionKit
                 .multilineTextAlignment(.center)
             if let url = URL(string: UIApplication.openSettingsURLString) {
                 Link(destination: url) {
-                    Label("Allow the camera in Settings", systemImage: "gear")
+                    Label("Allow the Camera in Settings", systemImage: "gear")
                         .underline()
                 }
             }

@@ -37,19 +37,19 @@ import UniformTypeIdentifiers
                     Section {
                         NavigationLink("Export", value: Page.export)
                         LabeledContent("Last export", value: LastExport.text(model.settings.lastExport))
-                        Button("Import from an export…") {
+                        Button("Import from an Export…") {
                             importing = true
                         }
                     } footer: {
                         Text("An export holds everything, sealed with a passphrase. Import one to restore a new iPhone or to merge an older copy into this one.")
                     }
                     Section {
-                        Button("Erase everything", role: .destructive) {
+                        Button("Erase Everything", role: .destructive) {
                             confirmingErase = true
                         }
                     }
                     Section {
-                        NavigationLink("What leaves your phone", value: Page.trust)
+                        NavigationLink("What Leaves Your Phone", value: Page.trust)
                         NavigationLink("About", value: Page.about)
                     }
                 }
@@ -77,7 +77,7 @@ import UniformTypeIdentifiers
                     model.receivePickedExport(result)
                 }
                 .confirmationDialog("Erase everything?", isPresented: $confirmingErase, titleVisibility: .visible) {
-                    Button("Export first") {
+                    Button("Export First") {
                         path = [.export]
                     }
                     Button("Erase", role: .destructive) {
@@ -125,7 +125,7 @@ nonisolated enum LastExport {
                 }
                 if model.databaseKeyMissing {
                     Section {
-                        Button("Remove the people that cannot be opened", role: .destructive) {
+                        Button("Remove the People Who Cannot Be Opened", role: .destructive) {
                             confirmingDiscard = true
                         }
                     } footer: {
@@ -133,7 +133,7 @@ nonisolated enum LastExport {
                     }
                 }
                 Section {
-                    Button("Erase everything", role: .destructive) {
+                    Button("Erase Everything", role: .destructive) {
                         confirmingErase = true
                     }
                 }
@@ -250,7 +250,7 @@ nonisolated enum LastExport {
                 } else {
                     MonoText(generated)
                     CopyButton(text: generated, label: String(localized: "Copy the words"), title: String(localized: "Copy"))
-                    Button("Other words") {
+                    Button("Other Words") {
                         generated = Passphrase.generate()
                     }
                 }
@@ -263,10 +263,10 @@ nonisolated enum LastExport {
             Section {
                 if let file {
                     ShareLink(item: file, preview: SharePreview(file.name)) {
-                        Label("Save or send the export", systemImage: "square.and.arrow.up")
+                        Label("Save or Send the Export", systemImage: "square.and.arrow.up")
                     }
                 } else {
-                    Button(working ? LocalizedStringKey("Sealing…") : LocalizedStringKey("Create export")) {
+                    Button(working ? LocalizedStringKey("Sealing…") : LocalizedStringKey("Create Export")) {
                         create()
                     }
                     .disabled(!ready || working)

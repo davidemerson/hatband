@@ -7,10 +7,10 @@ import WidgetKit
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "link.hatband.control.scan") {
             ControlWidgetButton(action: ScanCardIntent()) {
-                Label("Scan a card", systemImage: "qrcode.viewfinder")
+                Label("Scan a Card", systemImage: "qrcode.viewfinder")
             }
         }
-        .displayName("Scan a card")
+        .displayName("Scan a Card")
         .description("Opens Hatband's scanner.")
     }
 }
@@ -21,10 +21,10 @@ import WidgetKit
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "link.hatband.control.share") {
             ControlWidgetButton(action: ShareOnLockScreenIntent()) {
-                Label("Share my card", systemImage: "lock.iphone")
+                Label("Share My Card", systemImage: "lock.iphone")
             }
         }
-        .displayName("Share my card")
+        .displayName("Share My Card")
         .description("Puts your card on the Lock Screen.")
     }
 }

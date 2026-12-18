@@ -40,13 +40,13 @@ struct TrustFactsTests {
     /// A real target's button says the same thing with the host filled in,
     /// which is what the person screen shows.
     @Test func aRealTargetTitlesItsOwnButton() {
-        #expect(FetchTarget.githubKeys(user: "lbloom").buttonTitle == "Check github.com for this SSH key")
-        #expect(FetchTarget.githubGPG(user: "lbloom").buttonTitle == "Check github.com for this GPG key")
-        #expect(FetchTarget.keysOpenPGP(fingerprint: []).buttonTitle == "Fetch key from keys.openpgp.org")
+        #expect(FetchTarget.githubKeys(user: "lbloom").buttonTitle == "Check github.com for This SSH Key")
+        #expect(FetchTarget.githubGPG(user: "lbloom").buttonTitle == "Check github.com for This GPG Key")
+        #expect(FetchTarget.keysOpenPGP(fingerprint: []).buttonTitle == "Fetch Key from keys.openpgp.org")
         #expect(FetchTarget.mastodonLookup(user: "bloom", instance: "merveilles.town").buttonTitle
-                == "Check merveilles.town for a verified link")
+                == "Check merveilles.town for a Verified Link")
         #expect(FetchTarget.wkdDirect(local: "bloom", domain: "example.ie").buttonTitle
-                == "Fetch key from example.ie")
+                == "Fetch Key from example.ie")
     }
 
     /// Where has no hand-off button:    /// Where has no hand-off button: opening the tab is what fetches

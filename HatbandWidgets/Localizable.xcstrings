@@ -1,120 +1,43 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@'s Hatband card, as a QR code. Scan it to get the card." : {
-
-    },
-    "2 hours" : {
-
-    },
-    "8 hours" : {
-
-    },
-    "30 minutes" : {
-
-    },
-    "A Hatband card, as a QR code. Scan it to get the card." : {
-
-    },
-    "Card expired. Open Hatband." : {
-
-    },
-    "Duration" : {
-
-    },
-    "Ends at %@" : {
-
-    },
-    "For" : {
-
-    },
-    "Hatband" : {
-
-    },
-    "Hatband card expired. Open Hatband to share it again." : {
-
-    },
-    "Hatband card hidden. Tap to show it." : {
-
-    },
-    "Hatband card unavailable. Open Hatband." : {
-
-    },
-    "Hatband widget is off. Turn it on in Hatband settings." : {
-
-    },
-    "How long the card stays up. Leave it empty for the length you chose last." : {
-
-    },
-    "Open Hatband and try again." : {
-
-    },
-    "Open Hatband." : {
-
-    },
-    "Opens Hatband's scanner to read someone's card." : {
-
-    },
-    "Opens Hatband's scanner." : {
-
-    },
-    "Personal" : {
-
-    },
-    "Puts your card on the Lock Screen." : {
-
-    },
-    "Puts your Hatband card on the Lock Screen for others to scan." : {
-
-    },
-    "Scan a card" : {
-
-    },
-    "Scan a Card" : {
-
-    },
-    "Scan a card with Hatband" : {
-
-    },
-    "Scan to get my card" : {
-
-    },
-    "Share my card" : {
-
-    },
-    "Share My Card on the Lock Screen" : {
-
-    },
-    "Share my card on the Lock Screen for ${duration}" : {
-
-    },
-    "Sharing" : {
-
-    },
-    "Show the Next Card" : {
-
-    },
-    "Switch card" : {
-
-    },
-    "Tap to show card" : {
-
-    },
-    "Turn on the widget in Hatband settings" : {
-
-    },
-    "Your card" : {
-
-    },
-    "Your card is on your iPhone" : {
-
-    },
-    "Your Hatband card, ready to scan." : {
-
-    },
-    "Your name" : {
-
-    }
+    "%@'s Hatband card, as a QR code. Scan it to get the card." : {},
+    "2 hours" : {},
+    "30 minutes" : {},
+    "8 hours" : {},
+    "A Hatband card, as a QR code. Scan it to get the card." : {},
+    "Card expired. Open Hatband." : {},
+    "Duration" : {},
+    "Ends at %@" : {},
+    "For" : {},
+    "Hatband" : {},
+    "Hatband card expired. Open Hatband to share it again." : {},
+    "Hatband card hidden. Tap to show it." : {},
+    "Hatband card unavailable. Open Hatband." : {},
+    "Hatband widget is off. Turn it on in Hatband settings." : {},
+    "How long the card stays up. Leave it empty for the length you chose last." : {},
+    "Open Hatband and try again." : {},
+    "Open Hatband." : {},
+    "Opens Hatband's scanner to read someone's card." : {},
+    "Opens Hatband's scanner." : {},
+    "Personal" : {},
+    "Puts your Hatband card on the Lock Screen for others to scan." : {},
+    "Puts your card on the Lock Screen." : {},
+    "Scan a Card" : {},
+    "Scan a card with Hatband" : {},
+    "Scan to get my card" : {},
+    "Share My Card" : {},
+    "Share My Card on the Lock Screen" : {},
+    "Share my card on the Lock Screen for ${duration}" : {},
+    "Sharing" : {},
+    "Show the Next Card" : {},
+    "Switch card" : {},
+    "Tap to show card" : {},
+    "Turn on the widget in Hatband settings" : {},
+    "Your Hatband card, ready to scan." : {},
+    "Your card" : {},
+    "Your card is on your iPhone" : {},
+    "Your name" : {}
   },
   "version" : "1.0"
 }

@@ -23,7 +23,7 @@ import UniformTypeIdentifiers
                         .font(.title2.bold())
                     Text("Your card and the people you have scanned are here, but the seed that signs your card stayed on the iPhone they came from. Without it Hatband cannot show or share your card.")
                         .foregroundStyle(.secondary)
-                    Button(working ? LocalizedStringKey("Checking…") : LocalizedStringKey("Check again")) {
+                    Button(working ? LocalizedStringKey("Checking…") : LocalizedStringKey("Check Again")) {
                         run { await model.checkRecoveryAgain() }
                     }
                     .disabled(working)
@@ -32,7 +32,7 @@ import UniformTypeIdentifiers
                 }
                 Section {
                     if exportData == nil {
-                        Button("Choose an export…") {
+                        Button("Choose an Export…") {
                             importing = true
                         }
                     } else {
@@ -52,7 +52,7 @@ import UniformTypeIdentifiers
                     Text("An export made on your old iPhone holds the seed. Its personas and people are combined with what is here.")
                 }
                 Section {
-                    Button("Start a new identity, keep my people") {
+                    Button("Start a New Identity, Keep My People") {
                         confirmingNew = true
                     }
                     .disabled(working)
@@ -60,7 +60,7 @@ import UniformTypeIdentifiers
                     Text("Your personas keep their names and fields but are signed with new keys. Everyone who has your card will see a warning that your key changed the next time they scan it.")
                 }
                 Section {
-                    Button("Erase everything", role: .destructive) {
+                    Button("Erase Everything", role: .destructive) {
                         confirmingErase = true
                     }
                     .disabled(working)
@@ -73,7 +73,7 @@ import UniformTypeIdentifiers
             receive(result)
         }
         .confirmationDialog("Start a new identity?", isPresented: $confirmingNew, titleVisibility: .visible) {
-            Button("Start a new identity", role: .destructive) {
+            Button("Start a New Identity", role: .destructive) {
                 run {
                     do {
                         try await model.startNewIdentity()

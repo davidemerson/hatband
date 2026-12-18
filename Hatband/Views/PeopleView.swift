@@ -66,7 +66,7 @@ import SwiftUI
             } description: {
                 Text("Scan a card and the person appears here.")
             } actions: {
-                Button("Scan a card") {
+                Button("Scan a Card") {
                     model.route.scan()
                 }
             }
@@ -147,9 +147,9 @@ import SwiftUI
     /// Says which filter goes.
     nonisolated static func clearFilterTitle(tag: Bool, due: Bool) -> String {
         switch (tag, due) {
-        case (true, false): return String(localized: "Clear tag filter")
-        case (false, true): return String(localized: "Clear Due filter")
-        default: return String(localized: "Clear filters")
+        case (true, false): return String(localized: "Clear Tag Filter")
+        case (false, true): return String(localized: "Clear Due Filter")
+        default: return String(localized: "Clear Filters")
         }
     }
 
@@ -162,7 +162,7 @@ import SwiftUI
                     Text(order.title).tag(order)
                 }
             } label: {
-                Label("Sort by", systemImage: "arrow.up.arrow.down")
+                Label("Sort By", systemImage: "arrow.up.arrow.down")
             }
             .pickerStyle(.menu)
             Picker(selection: $arrangement.grouping) {
@@ -170,7 +170,7 @@ import SwiftUI
                     Text(grouping.title).tag(grouping)
                 }
             } label: {
-                Label("Group by", systemImage: "rectangle.3.group")
+                Label("Group By", systemImage: "rectangle.3.group")
             }
             .pickerStyle(.menu)
             Divider()
@@ -178,22 +178,22 @@ import SwiftUI
                 Button {
                     EventActions.end(model)
                 } label: {
-                    Label("End event mode (\(event.label))", systemImage: "calendar.badge.minus")
+                    Label("End Event Mode (\(event.label))", systemImage: "calendar.badge.minus")
                 }
             } else {
                 Button {
                     startingEvent = true
                 } label: {
-                    Label("Start event mode…", systemImage: "calendar.badge.plus")
+                    Label("Start Event Mode…", systemImage: "calendar.badge.plus")
                 }
             }
             Button {
                 exporting = true
             } label: {
-                Label("Export as vCard file…", systemImage: "square.and.arrow.up")
+                Label("Export as vCard File…", systemImage: "square.and.arrow.up")
             }
         } label: {
-            Label("Sort, group and export", systemImage: "ellipsis.circle")
+            Label("Sort, Group and Export", systemImage: "ellipsis.circle")
         }
     }
 

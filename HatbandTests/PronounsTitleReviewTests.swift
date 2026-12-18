@@ -37,7 +37,7 @@ struct PronounsTitleReviewTests {
         let review = Review.make(card: hostile, source: .scan, people: [])
         #expect(!review.items.contains { $0.id == CardFields.pronouns || $0.id == CardFields.title })
         #expect(review.dropped.contains("Pronouns: bidirectional control character"))
-        #expect(review.dropped.contains("Title: over 64 bytes"))
+        #expect(review.dropped.contains("Title: too long"))
     }
 
     /// The same bytes `cardVCard` in `site/src/hb1.js` writes for this card.

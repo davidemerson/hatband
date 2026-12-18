@@ -19,8 +19,22 @@
     "%@ is not an https address." : {},
     "%@ keys are not supported." : {},
     "%@ returned a key with a different fingerprint." : {},
+    "%@ too long" : {
+      "comment" : "Part of a field is longer than a card can carry"
+    },
     "%@ verified the website link." : {},
     "%@'s Hatband card, as a QR code. Scan it to get the card." : {},
+    "%@, %@" : {
+      "comment" : "A card's size: bytes, then characters",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%@, %@ (±%@)" : {
       "comment" : "Latitude, longitude and how far off they may be",
       "localizations" : {
@@ -32,49 +46,31 @@
         }
       }
     },
-    "%@, %@. QR version %lld, near the limit." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$@. QR version %3$lld, near the limit."
-          }
-        }
-      }
-    },
-    "%@, %@. QR version %lld." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$@. QR version %3$lld."
-          }
-        }
-      }
-    },
-    "%@, %@. Too big for a QR code; share it as a file." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$@. Too big for a QR code; share it as a file."
-          }
-        }
-      }
-    },
-    "%@, %@. Too big for the Lock Screen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$@. Too big for the Lock Screen."
-          }
-        }
-      }
-    },
     "%@, the host knows it. Copy link." : {},
     "%@. Copied." : {},
     "%@. Copy link." : {},
+    "%@. QR version %lld, near the limit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. QR version %2$lld, near the limit."
+          }
+        }
+      }
+    },
+    "%@. QR version %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. QR version %2$lld."
+          }
+        }
+      }
+    },
+    "%@. Too big for a QR code; share it as a file." : {},
+    "%@. Too big for the Lock Screen." : {},
     "%@: %@" : {
       "comment" : "A field left off the card, and why",
       "localizations" : {
@@ -188,26 +184,26 @@
     "A blank field is not saved." : {},
     "A card in the hatband, as on 16 June 1904." : {},
     "A card that is not Hatband's cannot carry a key." : {},
-    "A name is needed, up to 64 bytes." : {},
+    "A name is needed, short enough to fit on a card." : {},
     "A name is needed." : {},
     "A persona shares a subset of your profile under its own key. An alias has a name and details of its own." : {},
     "A privacy-first business card exchange application. No account, no server, no data collection." : {},
     "About" : {},
+    "Add Alias" : {},
+    "Add Field" : {},
+    "Add Meeting Only" : {},
+    "Add Persona" : {},
     "Add a persona first." : {},
     "Add a persona to print a card." : {},
     "Add a persona to show a card." : {},
     "Add a tag" : {},
-    "Add alias" : {},
-    "Add field" : {},
-    "Add meeting only" : {},
-    "Add persona" : {},
     "Add the tag %@" : {},
     "Add to Contacts" : {},
     "Alias" : {},
     "Alias Details" : {},
     "Alias: %@" : {},
-    "Allow location in Settings" : {},
-    "Allow the camera in Settings" : {},
+    "Allow Location in Settings" : {},
+    "Allow the Camera in Settings" : {},
     "Already in People. This adds a meeting." : {},
     "An alias carries a name and details of its own; nothing from your profile goes on its card." : {},
     "An alias needs a name: open Alias Details." : {},
@@ -233,31 +229,31 @@
     "Card found" : {},
     "Card issued %@" : {},
     "Card key fingerprint" : {},
-    "Change event…" : {},
-    "Change photo" : {},
+    "Change Event…" : {},
+    "Change Photo" : {},
     "Channels" : {},
     "Channels: %@" : {},
     "Characters in the link" : {},
     "Check %@" : {},
-    "Check %@ for a verified link" : {
+    "Check %@ for This GPG Key" : {
       "comment" : "A button; the host is a domain name"
     },
-    "Check %@ for this GPG key" : {
+    "Check %@ for This SSH Key" : {
       "comment" : "A button; the host is a domain name"
     },
-    "Check %@ for this SSH key" : {
+    "Check %@ for a Verified Link" : {
       "comment" : "A button; the host is a domain name"
     },
-    "Check again" : {},
+    "Check Again" : {},
     "Check the email address." : {},
     "Check the phone number. Use the international form, starting with +." : {},
     "Checking…" : {},
-    "Choose an export…" : {},
-    "Choose photo" : {},
-    "Clear Due filter" : {},
-    "Clear filters" : {},
-    "Clear follow-up" : {},
-    "Clear tag filter" : {},
+    "Choose Photo" : {},
+    "Choose an Export…" : {},
+    "Clear Due Filter" : {},
+    "Clear Filters" : {},
+    "Clear Follow-Up" : {},
+    "Clear Tag Filter" : {},
     "Close" : {},
     "Colour" : {},
     "Company" : {},
@@ -270,11 +266,11 @@
     "Copy %@" : {
       "comment" : "Copies a field; the label names it"
     },
-    "Copy allowed_signers line" : {},
-    "Copy authorized_keys line" : {},
+    "Copy allowed_signers Line" : {},
+    "Copy authorized_keys Line" : {},
     "Copy the words" : {},
     "Crash and hang reports iOS hands to Hatband. They stay here, in full, until you share or delete them; nothing is sent on its own." : {},
-    "Create export" : {},
+    "Create Export" : {},
     "Custom fields" : {},
     "Day" : {},
     "Delete" : {},
@@ -297,18 +293,18 @@
     "Email %lld" : {},
     "Empty." : {},
     "End" : {},
-    "End event mode" : {},
-    "End event mode (%@)" : {},
+    "End Event Mode" : {},
+    "End Event Mode (%@)" : {},
     "Ends at %@" : {},
     "Enter the key's fingerprint first." : {},
     "Envelope" : {},
     "Erase" : {},
-    "Erase and start over" : {},
+    "Erase Everything" : {},
+    "Erase and Start Over" : {},
     "Erase and start over?" : {},
-    "Erase everything" : {},
     "Erase everything?" : {},
     "Event" : {},
-    "Event mode" : {},
+    "Event Mode" : {},
     "Event mode ended" : {},
     "Event mode is on: %@" : {},
     "Event mode on: %@" : {},
@@ -341,12 +337,12 @@
         }
       }
     },
+    "Export First" : {},
     "Export as vCard" : {},
-    "Export as vCard file…" : {},
-    "Export first" : {},
+    "Export as vCard File…" : {},
     "Face ID or the passcode was not accepted." : {},
     "Face ID or your passcode before the people you have scanned. Showing your own card never asks." : {},
-    "Fetch key from %@" : {
+    "Fetch Key from %@" : {
       "comment" : "A button; the host is a domain name"
     },
     "Fields" : {},
@@ -391,7 +387,7 @@
     "Forgot %@." : {},
     "Forgot a person." : {},
     "Forgotten" : {},
-    "From photo" : {},
+    "From Photo" : {},
     "From your profile" : {},
     "Full card" : {},
     "GPG" : {},
@@ -404,8 +400,8 @@
     "GitHub user or URL" : {},
     "Give the event a name." : {},
     "Give the persona a label." : {},
-    "Group by" : {},
-    "Group meetings by" : {},
+    "Group By" : {},
+    "Group Meetings By" : {},
     "Hatband" : {},
     "Hatband cannot open its storage." : {},
     "Hatband card" : {},
@@ -423,7 +419,7 @@
     "Home Screen widget" : {},
     "How long the card stays up. Leave it empty for the length you chose last." : {},
     "If you kept your identity in iCloud Keychain, it can take a few minutes to arrive on a new iPhone." : {},
-    "Import from an export…" : {},
+    "Import from an Export…" : {},
     "In the file" : {},
     "Include in backup" : {},
     "Inspector" : {},
@@ -612,26 +608,29 @@
     "Opens Hatband's scanner to read someone's card." : {},
     "Opens the camera to read someone's card." : {},
     "Or pick a photo of the code." : {},
-    "Other readings" : {},
+    "Other Readings" : {},
+    "Other Words" : {},
     "Other readings for %@" : {},
-    "Other words" : {},
     "PDF card" : {},
     "PNG, 1024 pixels" : {},
-    "Paper card from a photo" : {},
+    "Paper Card from a Photo" : {},
     "Passphrase" : {},
     "Paste the whole line: type, base64 and comment." : {},
     "People" : {},
     "People who have your card will see a key change on your next card, and have to accept it. Restore from an export instead if you have one." : {},
     "Persona" : {},
     "Persona id" : {},
+    "Personal" : {
+      "comment" : "The first persona's label"
+    },
     "Personas" : {},
     "Personas…" : {},
     "Phone" : {},
     "Phone %lld" : {},
-    "Phone, +353 87 123 4567" : {},
+    "Phone, with + and the country code" : {},
     "Photo" : {},
     "Photo, in file and link shares" : {},
-    "Photograph a paper card" : {},
+    "Photograph a Paper Card" : {},
     "Pick from Contacts" : {},
     "Place" : {},
     "Previous key" : {},
@@ -663,8 +662,8 @@
     "Remove %@" : {
       "comment" : "Removes a tag"
     },
+    "Remove the People Who Cannot Be Opened" : {},
     "Remove the options before the key type." : {},
-    "Remove the people that cannot be opened" : {},
     "Remove the photo" : {},
     "Remove the stored GPG key" : {},
     "Remove the stored RSA key" : {},
@@ -675,6 +674,7 @@
     "Replace the identity in iCloud Keychain?" : {},
     "Report a vulnerability privately" : {},
     "Restore" : {},
+    "Restore from Export" : {},
     "Restore from export" : {},
     "Restore only into a fresh Hatband. Erase everything first, or merge instead." : {},
     "Restored" : {},
@@ -684,10 +684,9 @@
     "SSH public key line" : {},
     "SVG" : {},
     "Save" : {},
-    "Save or send the export" : {},
+    "Save or Send the Export" : {},
     "Scan" : {},
     "Scan a Card" : {},
-    "Scan a card" : {},
     "Scan a card and the person appears here." : {},
     "Scan someone and the meeting lands here." : {},
     "Scan to get my card" : {},
@@ -697,23 +696,21 @@
     "Security-key (FIDO) keys cannot be carried on a card." : {},
     "Sequence" : {},
     "Set Card" : {},
-    "Set a follow-up date" : {},
+    "Set a Follow-Up Date" : {},
     "Set a passcode on this iPhone first. Showing your own card never asks." : {},
     "Set up Hatband before merging an export." : {},
     "Settings" : {},
     "Share" : {},
     "Share %@" : {},
     "Share My Card on the Lock Screen" : {},
-    "Share as file" : {},
-    "Share as link" : {},
+    "Share as File" : {},
+    "Share as Link" : {},
     "Share as vCard" : {},
-    "Share my card on the Lock Screen for ${duration}" : {},
     "Share on Lock Screen" : {},
     "Sharing" : {},
     "Sharing starts and stops only from here. The card leaves the Lock Screen when the time is up." : {},
     "Sharing until %@" : {},
     "Show My Card" : {},
-    "Show my ${persona} card" : {},
     "Show my name" : {},
     "Show on Lock Screen" : {},
     "Show passphrase" : {},
@@ -728,19 +725,19 @@
     "Signing key fingerprint" : {},
     "Size" : {},
     "Someone in People already has this card's id, and one of the two is not signed. Hatband keeps them apart, so this card cannot be saved." : {},
-    "Sort by" : {},
-    "Sort, group and export" : {},
+    "Sort By" : {},
+    "Sort, Group and Export" : {},
     "Source and proofs, on github.com" : {},
     "Source code" : {},
     "Start" : {},
-    "Start a new identity" : {},
-    "Start a new identity, keep my people" : {},
+    "Start Event Mode…" : {},
+    "Start a New Identity" : {},
+    "Start a New Identity, Keep My People" : {},
     "Start a new identity?" : {},
-    "Start event mode…" : {},
     "Start with" : {},
     "Start with + and the country code." : {},
     "Starting…" : {},
-    "Stop sharing" : {},
+    "Stop Sharing" : {},
     "Stored data is damaged." : {},
     "Support the work" : {},
     "Tag" : {},
@@ -780,6 +777,7 @@
     "The key data is not valid base64." : {},
     "The key does not match the card's fingerprint." : {},
     "The key is not a point on its curve." : {},
+    "The key is the wrong length." : {},
     "The key that opens the people you have scanned is not on this iPhone. Restore them from an export, or remove them in Settings." : {},
     "The key that opens them is not on this iPhone, so they can never be read here. Your card and personas stay. Restore an export afterwards to bring people back." : {},
     "The keychain is not available. Lock and unlock this iPhone, then try again." : {},
@@ -824,8 +822,8 @@
     "Too many Live Activities are running. End one and try again." : {},
     "Too short." : {},
     "Trust new key" : {},
-    "Try again" : {},
-    "Type it in" : {},
+    "Try Again" : {},
+    "Type It In" : {},
     "Undo" : {},
     "Unknown persona" : {},
     "Unlock" : {},
@@ -838,8 +836,8 @@
     },
     "Unsigned card" : {},
     "Until you end it, every card you save has this event as the place you met and the tag on the person. You can change either before saving. A blank tag is the event's name." : {},
-    "Up to %lld fields, labels to 24 bytes. A QR code carries values to 128 bytes; files and links to 1024." : {},
-    "Update card" : {},
+    "Up to %lld fields, with labels of up to 24 letters. A QR code carries values of up to 128 letters, and files and links up to 1,024. Letters outside the Latin alphabet count for more." : {},
+    "Update Card" : {},
     "Use" : {},
     "Use my own" : {},
     "Username link" : {},
@@ -848,14 +846,13 @@
     "Verify" : {},
     "Website" : {},
     "Website %lld" : {},
-    "What leaves your phone" : {},
-    "What's in this QR" : {},
+    "What Leaves Your Phone" : {},
+    "What's in This QR" : {},
     "When you change phones" : {},
     "Where" : {},
     "Where (a place or an event)" : {},
     "Wire format, in the README" : {},
     "Write it down. The export opens only with this passphrase; there is no other way in, and no one to ask." : {},
-    "Wrong key length: %lld bytes." : {},
     "Wrong length: %lld." : {},
     "Wrong passphrase, or the file was changed. Check the words and try again." : {},
     "You tap %@ on a person whose card carries a GPG fingerprint and an email address. The two are separate buttons; neither falls back to the other." : {},
@@ -918,6 +915,9 @@
     "openpgpkey.<their email domain>" : {},
     "share as a file" : {},
     "too big for the Lock Screen" : {},
+    "too long" : {
+      "comment" : "A field's value is longer than a card can carry"
+    },
     "your card" : {}
   },
   "version" : "1.0"
