@@ -112,10 +112,7 @@ import UniformTypeIdentifiers
             do {
                 _ = try await model.importData(data, passphrase: passphrase, mode: .restore)
             } catch {
-                let failure = AppError(error)
-                problem = failure == .wrongPassphrase
-                    ? String(localized: "Wrong passphrase, or the file was changed. Check the words and try again.")
-                    : failure.message
+                problem = AppError(error).message
             }
         }
     }

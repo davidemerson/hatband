@@ -4,6 +4,7 @@ import SwiftUI
 /// the review, import, changing-phones and error presentations.
 @MainActor struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     @State private var discarding = false
 
     var body: some View {
@@ -95,10 +96,18 @@ import SwiftUI
             ImportSheet()
                 .privacyCovered()
         }
-        .alert("Hatband", isPresented: errorPresented) {
-            Button("OK") {}
-        } message: {
-            Text(model.error?.message ?? "")
+        .alert("Hatband", isPresented: errorPresented, presenting: model.error) { error in
+            // Where the fix is a switch in Settings, the alert goes there.
+            if error.action == .openSettings, let settings = URL(string: UIApplication.openSettingsURLString) {
+                Button("Open Settings") {
+                    openURL(settings)
+                }
+                Button("Cancel", role: .cancel) {}
+            } else {
+                Button("OK") {}
+            }
+        } message: { error in
+            Text(error.message)
         }
         .onChange(of: model.error) { _, error in
             // Declining Face ID is a choice the user just made, not news.

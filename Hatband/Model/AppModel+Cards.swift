@@ -194,7 +194,7 @@ extension AppModel {
     /// Refused for the last persona. The selection moves to the first
     /// remaining one, and a sharing session for it ends.
     func delete(persona: Persona) throws {
-        guard personas.count > 1 else { throw AppError.storage("last persona") }
+        guard personas.count > 1 else { throw AppError.lastPersona }
         guard let index = personas.firstIndex(where: { $0.id == persona.id }) else { return }
         personas.remove(at: index)
         if selectedPersonaID == persona.id, let first = personas.first {

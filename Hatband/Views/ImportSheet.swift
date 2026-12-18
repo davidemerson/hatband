@@ -95,12 +95,7 @@ import SwiftUI
             do {
                 summary = try await model.importData(data, passphrase: passphrase, mode: mode)
             } catch {
-                let failure = AppError(error)
-                if failure == .wrongPassphrase {
-                    problem = "Wrong passphrase, or the file was changed. Check the words and try again."
-                } else {
-                    problem = failure.message
-                }
+                problem = AppError(error).message
             }
             working = false
         }

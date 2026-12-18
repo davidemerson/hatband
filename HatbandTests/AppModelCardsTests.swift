@@ -547,7 +547,7 @@ import Testing
     @Test func deleteLastPersonaRefused() async throws {
         let model = try await onboarded()
         let only = try #require(model.selectedPersona)
-        #expect(throws: AppError.storage("last persona")) {
+        #expect(throws: AppError.lastPersona) {
             try model.delete(persona: only)
         }
         #expect(model.personas.count == 1)
@@ -559,7 +559,7 @@ import Testing
         #expect(model.settings.lastPersonaID == only.id)
         let reloaded = try await reload(model)
         #expect(reloaded.personas == [only])
-        #expect(throws: AppError.storage("last persona")) {
+        #expect(throws: AppError.lastPersona) {
             try reloaded.delete(persona: only)
         }
     }

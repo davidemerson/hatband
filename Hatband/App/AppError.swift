@@ -15,6 +15,8 @@ nonisolated enum AppError: Error, Equatable {
     case tooBigForLockScreen
     /// A card whose `minReader` is above `HB1.readerVersion`.
     case newerCard
+    /// Deleting the only persona: there would be no card to show.
+    case lastPersona
     /// A refusal with its reason already written: the editors and the
     /// validators say why better than a case name could.
     case refused(String)
@@ -33,7 +35,8 @@ nonisolated enum AppError: Error, Equatable {
         } else if let key = error as? KeyStoreError {
             switch key {
             case .cancelled: self = .cancelled
-            case .notAvailable: self = .storage("The keychain is not available. Lock and unlock this iPhone, then try again.")
+            // The status a missing keychain reports, so one sentence says it.
+            case .notAvailable: self = .keychain(AppError.keychainNotAvailable)
             case .failed(let status): self = .keychain(status)
             }
         } else if let export = error as? ExportError {
@@ -44,15 +47,18 @@ nonisolated enum AppError: Error, Equatable {
             }
         } else if let codec = error as? CodecError {
             switch codec {
-            case .malformed: self = .storage("Stored data is damaged.")
+            case .malformed: self = .storage(String(localized: "Stored data is damaged."))
             case .unsupportedVersion(let version):
-                self = .storage("This iPhone's Hatband data was written by version \(version), which is newer than this app. Update Hatband to open it.")
+                self = .storage(String(localized: "This iPhone's Hatband data was written by version \(version), which is newer than this app. Update Hatband to open it."))
             }
         } else {
             // The platform's own sentence, never a type dump.
             self = .storage(error.localizedDescription)
         }
     }
+
+    /// `errSecNotAvailable`.
+    static let keychainNotAvailable: OSStatus = -25291
 
     /// The four statuses someone can do something about, as sentences. The
     /// number rides along in brackets for a bug report; on its own it was the
@@ -63,35 +69,50 @@ nonisolated enum AppError: Error, Equatable {
         // it. The values are fixed, and each is named below in words.
         switch status {
         case -25300:        // no such item
-            return "Hatband's key is missing from the keychain. Restore from an export."
+            return String(localized: "Hatband's key is missing from the keychain. Restore from an export.")
         case -25308:        // interaction not allowed
-            return "Unlock this iPhone and try again."
+            return String(localized: "Unlock this iPhone and try again.")
         case -25293:        // authentication failed
-            return "Face ID or the passcode was not accepted."
-        case -25291:        // keychain not available
-            return "The keychain is not available. Lock and unlock this iPhone, then try again."
+            return String(localized: "Face ID or the passcode was not accepted.")
+        case keychainNotAvailable:
+            return String(localized: "The keychain is not available. Lock and unlock this iPhone, then try again.")
         default:
-            return "The keychain refused (\(status)). Lock and unlock this iPhone, then try again."
+            return String(localized: "The keychain refused (\(String(status))). Lock and unlock this iPhone, then try again.")
         }
     }
 
     /// One line for an alert.
     var message: String {
         switch self {
-        case .notHatband: return "That is not a Hatband card."
-        case .unsupportedFormat: return "This was made by a newer Hatband. Update the app to read it."
-        case .invalidSignature: return "The card's signature does not verify. It has been changed since it was signed."
-        case .tooLarge: return "That card is bigger than Hatband will read."
-        case .wrongPassphrase: return "Wrong passphrase, or the file was changed. Check the words and try again."
-        case .cancelled: return "Cancelled."
+        case .notHatband: return String(localized: "That is not a Hatband card.")
+        case .unsupportedFormat: return String(localized: "This was made by a newer Hatband. Update the app to read it.")
+        case .invalidSignature:
+            return String(localized: "The card's signature does not verify. It has been changed since it was signed.")
+        case .tooLarge: return String(localized: "That card is bigger than Hatband will read.")
+        case .wrongPassphrase:
+            return String(localized: "Wrong passphrase, or the file was changed. Check the words and try again.")
+        case .cancelled: return String(localized: "Cancelled.")
         case .keychain(let status): return AppError.keychainMessage(status)
-        case .storage("last persona"): return "Keep at least one persona."
         case .storage(let detail): return detail
         case .activitiesDisabled:
-            return "Live Activities are off for Hatband. Turn them on in Settings › Hatband › Live Activities, then try again."
-        case .tooBigForLockScreen: return "The name alone does not fit the Lock Screen card."
-        case .newerCard: return "This card was made by a newer Hatband. Update Hatband to read it."
+            return String(localized: "Live Activities are off for Hatband. Turn them on in Settings › Hatband › Live Activities, then try again.")
+        case .tooBigForLockScreen: return String(localized: "The name alone does not fit the Lock Screen card.")
+        case .newerCard: return String(localized: "This card was made by a newer Hatband. Update Hatband to read it.")
+        case .lastPersona: return String(localized: "Keep at least one persona.")
         case .refused(let reason): return reason
+        }
+    }
+
+    /// What the alert offers beside OK: a way to the fix, when the fix is a
+    /// switch in Settings.
+    nonisolated enum Action: Equatable {
+        case openSettings
+    }
+
+    var action: Action? {
+        switch self {
+        case .activitiesDisabled: .openSettings
+        default: nil
         }
     }
 }

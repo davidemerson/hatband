@@ -12,7 +12,7 @@ CLLocation	Hatband/Platform/Location.swift Hatband/Views/WhereView.swift
 import MapKit	Hatband/Views/WhereView.swift
 containerURL\(forSecurityApplicationGroupIdentifier	Shared/WidgetFeed.swift
 Activity<|import ActivityKit|LiveActivityIntent	Hatband/Model/AppModel+Sharing.swift Shared/ HatbandWidgets/
-openURL|UIApplication\.shared\.open	Hatband/Views/PersonView.swift Hatband/Views/AboutView.swift
+openURL|UIApplication\.shared\.open	Hatband/Views/PersonView.swift Hatband/Views/AboutView.swift Hatband/App/RootView.swift
 CNContactStore\(	Hatband/Views/UnknownContactView.swift
 UserDefaults|@AppStorage|@SceneStorage|modificationDate|creationDate|attributesOfItem	-
 CoreSpotlight|CSSearchable|UserNotifications|UNUserNotificationCenter|CloudKit|CKContainer|NSUbiquitous|WebKit|WKWebView|SafariServices|AdSupport|AppTrackingTransparency|unifiedContacts|CNSaveRequest|enumerateContacts|kSecUseAuthenticationUI	-

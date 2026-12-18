@@ -11,7 +11,7 @@ import SwiftUI
     @State private var showName = true
     @State private var alwaysOn = false
     @State private var working = false
-    @State private var problem: String?
+    @State private var problem: AppError?
     /// What the compact card carries, rebuilt when `summaryKey` changes
     /// and never in `body`: building it reads the seed.
     @State private var summary: Summary?
@@ -55,9 +55,15 @@ import SwiftUI
                         .disabled(working || model.selectedPersona == nil)
                     }
                     if let problem {
-                        Text(problem)
+                        Text(problem.message)
                             .font(.footnote)
                             .foregroundStyle(Theme.danger)
+                        if problem.action == .openSettings, let url = URL(string: UIApplication.openSettingsURLString) {
+                            Link(destination: url) {
+                                Label("Open Settings", systemImage: "gear")
+                                    .font(.footnote)
+                            }
+                        }
                     }
                 } footer: {
                     Text("Sharing starts and stops only from here. The card leaves the Lock Screen when the time is up.")
@@ -158,12 +164,7 @@ import SwiftUI
             do {
                 try await model.startSharing(persona: persona, minutes: minutes)
             } catch {
-                let mapped = AppError(error)
-                if mapped == .activitiesDisabled {
-                    problem = "Live Activities are off for Hatband. Turn them on in Settings › Hatband › Live Activities, then try again."
-                } else {
-                    problem = mapped.message
-                }
+                problem = AppError(error)
             }
             working = false
         }
