@@ -610,4 +610,53 @@ import Testing
         #expect(scanner.savedScansThisLaunch == 0)
         #expect(scanner.people.isEmpty)
     }
+
+    // MARK: - Notices
+
+    /// A kept card says so, with the way to the person it made.
+    @Test func aSaveShowsTheSavedNoticeAndViewGoesToThePerson() async throws {
+        let sharer = try await onboarded()
+        let scanner = try await onboarded(name: "Henry Flower", email: "henry@flower.ie")
+        scanner.savedWindow = .seconds(5)
+        try await scanAndSave(scanner, try signedURL(from: sharer))
+        let person = try #require(scanner.people.first)
+        let notice = try #require(scanner.saved)
+        #expect(notice.personID == person.id)
+        #expect(notice.name == "Leopold Bloom")
+        #expect(SavedToast.text(notice) == "Saved Leopold Bloom")
+        scanner.viewSaved()
+        #expect(scanner.saved == nil)
+        #expect(scanner.route.tab == .people)
+        #expect(scanner.route.person == person.id)
+    }
+
+    @Test func theSavedNoticeGoesOnItsOwn() async throws {
+        let sharer = try await onboarded()
+        let scanner = try await onboarded(name: "Henry Flower", email: "henry@flower.ie")
+        try await scanAndSave(scanner, try signedURL(from: sharer))
+        #expect(scanner.saved != nil)
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(scanner.saved == nil)
+    }
+
+    /// Under VoiceOver a timed notice stays three times as long: its button
+    /// is reached by swiping, not by a glance and a tap.
+    @Test func voiceOverKeepsTheUndoLonger() async throws {
+        #expect(AppModel.noticeWindow(.seconds(10), voiceOver: false) == .seconds(10))
+        #expect(AppModel.noticeWindow(.seconds(10), voiceOver: true) == .seconds(30))
+        let sharer = try await onboarded()
+        let scanner = try await onboarded(name: "Henry Flower", email: "henry@flower.ie")
+        scanner.undoWindow = .milliseconds(200)
+        scanner.voiceOverRunning = { true }
+        try await scanAndSave(scanner, try signedURL(from: sharer))
+        try scanner.forget(try #require(scanner.people.first))
+        try await Task.sleep(for: .milliseconds(350))
+        #expect(scanner.undo != nil, "the base window has passed; VoiceOver's has not")
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(scanner.undo == nil)
+    }
+
+    @Test func theUndoBannerIsAnnounced() {
+        #expect(PeopleView.undoAnnouncement("Molly") == "Forgot Molly. Undo is at the bottom of the list.")
+    }
 }

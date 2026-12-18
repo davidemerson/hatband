@@ -15,6 +15,14 @@ nonisolated enum DeferredOpen: Equatable, Sendable {
     case scheme(URL)
 }
 
+/// What the "Saved" notice says and where its View button goes.
+nonisolated struct SavedNotice: Equatable, Identifiable {
+    /// Fresh per save, so saving the same person twice shows the notice twice.
+    let id: UUID
+    let personID: String
+    let name: String?
+}
+
 /// Receiving, reviewing, keeping and forgetting people. Every person body
 /// is sealed under the database key before it touches the store.
 extension AppModel {
@@ -100,6 +108,35 @@ extension AppModel {
         pendingReview = nil
         route.sheet = nil
         route.tab = .card
+        showSaved(person)
+    }
+
+    /// The notice, for `savedWindow`, longer under VoiceOver. A later save
+    /// replaces it, and its timer leaves the later one alone.
+    private func showSaved(_ person: Person) {
+        let notice = SavedNotice(id: UUID(), personID: person.id, name: person.card.name)
+        saved = notice
+        let window = AppModel.noticeWindow(savedWindow, voiceOver: voiceOverRunning())
+        Task { [weak self] in
+            try? await Task.sleep(for: window)
+            guard let self, self.saved?.id == notice.id else { return }
+            self.saved = nil
+        }
+    }
+
+    /// The notice's View: the person, on People.
+    func viewSaved() {
+        guard let notice = saved else { return }
+        saved = nil
+        route.sheet = nil
+        route.tab = .people
+        route.person = notice.personID
+    }
+
+    /// How long a timed notice stays: three times as long under VoiceOver,
+    /// where the button is reached by swiping, not by a glance and a tap.
+    nonisolated static func noticeWindow(_ base: Duration, voiceOver: Bool) -> Duration {
+        voiceOver ? base * 3 : base
     }
 
     /// Re-seals and saves an edited person. Refused for one no longer in
@@ -129,7 +166,7 @@ extension AppModel {
         undo = person
         undoGeneration += 1
         let generation = undoGeneration
-        let window = undoWindow
+        let window = AppModel.noticeWindow(undoWindow, voiceOver: voiceOverRunning())
         Task { [weak self] in
             try? await Task.sleep(for: window)
             // Only the timer of the latest forget clears the buffer: the

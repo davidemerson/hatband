@@ -102,6 +102,13 @@ import UIKit
     /// Nil means the App Group container.
     var widgetDirectory: URL?
     var undoWindow: Duration = .seconds(10)
+    /// The "Saved" notice after a scanned card is kept, with a way to the
+    /// person; it goes after `savedWindow`, or at the next save.
+    var saved: SavedNotice?
+    var savedWindow: Duration = .seconds(4)
+    /// Read when a timed notice starts: VoiceOver gets each one for longer,
+    /// since reaching its button by swiping takes longer than a tap.
+    @ObservationIgnored var voiceOverRunning: () -> Bool = { UIAccessibility.isVoiceOverRunning }
     /// Test hook, nil in production: fires on every `updateSharingActivity()`.
     @ObservationIgnored var onSharingActivityUpdate: (() -> Void)?
 
@@ -136,6 +143,8 @@ import UIKit
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         model.widgetDirectory = directory
         model.undoWindow = .milliseconds(50)
+        model.savedWindow = .milliseconds(50)
+        model.voiceOverRunning = { false }
         return model
     }
 
@@ -421,6 +430,7 @@ import UIKit
         guard settings.appLock else { return }
         dbKey = nil
         people = []
+        saved = nil
         undo = nil
         undoGeneration += 1
         lockGeneration += 1

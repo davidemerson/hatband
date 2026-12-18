@@ -77,6 +77,16 @@ import SwiftUI
                 .task {
                     await model.applyCurrentFocus()
                 }
+                // A scanned card is kept: say so, with the way to it, and the
+                // success haptic the scan itself already has.
+                .overlay(alignment: .top) {
+                    if let notice = model.saved {
+                        SavedToast(notice: notice)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                }
+                .animation(.snappy, value: model.saved)
+                .sensoryFeedback(.success, trigger: model.saved?.id) { _, now in now != nil }
                 .sheet(isPresented: $model.changingPhonesPrompt, onDismiss: {
                     model.dismissChangingPhonesPrompt()
                 }) {
@@ -135,6 +145,45 @@ import SwiftUI
                     model.error = nil
                 }
             })
+    }
+}
+
+/// "Saved Leopold Bloom" and a View button, over the top of the tabs for a
+/// few seconds after a scanned card is kept.
+@MainActor struct SavedToast: View {
+    @Environment(AppModel.self) private var model
+    let notice: SavedNotice
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(Theme.ink)
+                .accessibilityHidden(true)
+            Text(SavedToast.text(notice))
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(2)
+            Spacer(minLength: 8)
+            Button("View") {
+                model.viewSaved()
+            }
+            .buttonStyle(.bordered)
+            .tint(Theme.ink)
+            .accessibilityLabel(Text("View \(notice.name ?? String(localized: "the person"))"))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal)
+        .padding(.top, 4)
+        .onAppear {
+            AccessibilityNotification.Announcement(SavedToast.text(notice)).post()
+        }
+    }
+
+    /// "Saved Leopold Bloom", or "Saved" for a card with no name.
+    nonisolated static func text(_ notice: SavedNotice) -> String {
+        guard let name = notice.name else { return String(localized: "Saved") }
+        return String(localized: "Saved \(name)", comment: "A scanned card was kept; the name is the person's")
     }
 }
 

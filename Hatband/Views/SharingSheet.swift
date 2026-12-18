@@ -79,6 +79,8 @@ import SwiftUI
                 }
             }
         }
+        // The Lock Screen is out of sight from here: feel it start and stop.
+        .sensoryFeedback(trigger: model.sharing != nil) { _, sharing in sharing ? .start : .stop }
         .onAppear {
             let stored = model.settings.durationMinutes
             minutes = SharingSheet.durations.contains(stored) ? stored : 120

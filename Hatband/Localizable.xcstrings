@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@" : {},
+    "%@ Undo is at the bottom of the list." : {},
     "%@ Your changes to this persona were not saved." : {},
     "%@ answered %@." : {
       "localizations" : {
@@ -685,6 +686,10 @@
     "SVG" : {},
     "Save" : {},
     "Save or Send the Export" : {},
+    "Saved" : {},
+    "Saved %@" : {
+      "comment" : "A scanned card was kept; the name is the person's"
+    },
     "Scan" : {},
     "Scan a Card" : {},
     "Scan a card and the person appears here." : {},
@@ -844,6 +849,8 @@
     "Valid, made on this iPhone." : {},
     "Value" : {},
     "Verify" : {},
+    "View" : {},
+    "View %@" : {},
     "Website" : {},
     "Website %lld" : {},
     "What Leaves Your Phone" : {},
@@ -914,6 +921,7 @@
     "not encrypted" : {},
     "openpgpkey.<their email domain>" : {},
     "share as a file" : {},
+    "the person" : {},
     "too big for the Lock Screen" : {},
     "too long" : {
       "comment" : "A field's value is longer than a card can carry"

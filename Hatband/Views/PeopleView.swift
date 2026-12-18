@@ -45,8 +45,18 @@ import SwiftUI
                     .safeAreaInset(edge: .bottom) {
                         if let person = model.undo {
                             undoBanner(person)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
                     }
+                    .animation(.snappy, value: model.undo?.personaID)
+                    // The banner appears where VoiceOver focus is not, and goes
+                    // on its own: say it, and say that Undo is there.
+                    .onChange(of: model.undo?.personaID) { _, forgotten in
+                        if forgotten != nil, let person = model.undo {
+                            AccessibilityNotification.Announcement(PeopleView.undoAnnouncement(person.card.name)).post()
+                        }
+                    }
+                    .sensoryFeedback(.impact(weight: .medium), trigger: model.undo?.personaID) { _, now in now != nil }
             }
             .sheet(isPresented: $startingEvent) {
                 EventSheet()
@@ -361,6 +371,11 @@ import SwiftUI
                         ? String(localized: "Met \(when)", comment: "When you last met; the date is relative, such as yesterday")
                         : String(localized: "Met \(when) · \(last.label)", comment: "When and where you last met"),
                         mono: true)
+    }
+
+    /// What VoiceOver hears when the banner appears.
+    nonisolated static func undoAnnouncement(_ name: String?) -> String {
+        String(localized: "\(forgotText(name)) Undo is at the bottom of the list.")
     }
 
     /// "Forgot Leopold Bloom.", or "Forgot a person." for a card with no name.

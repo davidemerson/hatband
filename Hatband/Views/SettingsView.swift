@@ -280,6 +280,8 @@ nonisolated enum LastExport {
         .onChange(of: passphrase) {
             file = nil
         }
+        // Sealing takes a moment; the export is ready to save when this lands.
+        .sensoryFeedback(.success, trigger: file != nil) { _, ready in ready }
     }
 
     private func create() {
