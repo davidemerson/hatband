@@ -28,6 +28,11 @@ import SwiftUI
     @State private var meters: [CardForm: MeasuredCard] = [:]
     /// Advances on every Done refused: the error haptic and the scroll.
     @State private var refusals = 0
+    /// The alias editor is pushed over this screen. Pushing it makes this
+    /// screen disappear, and that is not leaving: the alias has no name yet,
+    /// so judging the draft then raised "An alias needs a name" before the
+    /// field to type it in had even appeared.
+    @State private var showingAliasDetails = false
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -77,10 +82,19 @@ import SwiftUI
             model.route.editingPersona = personaID
         }
         .onDisappear {
+            // Covered by the alias editor, not left: it comes back here.
+            if showingAliasDetails {
+                return
+            }
             if model.route.editingPersona == personaID {
                 model.route.editingPersona = nil
             }
             commitOnLeaving()
+        }
+        .navigationDestination(isPresented: $showingAliasDetails) {
+            ProfileEditorView(alias: draft?.aliasProfile ?? Profile()) { edited in
+                draft?.aliasProfile = edited
+            }
         }
         .onChange(of: meterKey, initial: true) { _, _ in
             measure()
@@ -104,10 +118,8 @@ import SwiftUI
         Section {
             Toggle("Alias", isOn: aliasBinding(persona))
             if persona.wrappedValue.isAlias {
-                NavigationLink("Alias details") {
-                    ProfileEditorView(alias: persona.wrappedValue.aliasProfile ?? Profile()) { edited in
-                        draft?.aliasProfile = edited
-                    }
+                DisclosureButton("Alias Details") {
+                    showingAliasDetails = true
                 }
             }
         } footer: {
@@ -346,7 +358,7 @@ import SwiftUI
             return .refused("The name on the card is too long, or has characters a card cannot carry.")
         }
         if draft.isAlias, (draft.aliasProfile?.name ?? "").isEmpty {
-            return .refused("An alias needs a name: open Alias details.")
+            return .refused("An alias needs a name: open Alias Details.")
         }
         var committed = draft
         committed.label = label
@@ -385,9 +397,12 @@ import SwiftUI
     /// saved on the way out. Leaving saves what is valid and says what is not,
     /// rather than discarding either in silence.
     private func commitOnLeaving() {
-        guard !saved, !saving, let draft, let original, draft != original else { return }
-        switch PersonaEditorView.committed(draft) {
-        case .ready(let committed):
+        guard let draft, let original else { return }
+        switch PersonaEditorView.leaving(draft: draft, original: original, saved: saved, saving: saving,
+                                         coveredByAliasEditor: showingAliasDetails) {
+        case .stay:
+            return
+        case .save(let committed):
             // The screen is going, so the failure goes where every other
             // screen's does: the app's alert.
             Task {
@@ -397,8 +412,27 @@ import SwiftUI
                     model.error = AppError(error)
                 }
             }
-        case .refused(let reason):
-            model.error = .refused(reason + " Your changes to this persona were not saved.")
+        case .refuse(let reason):
+            model.error = .refused(String(localized: "\(reason) Your changes to this persona were not saved."))
+        }
+    }
+
+    /// What leaving the screen does with the draft.
+    nonisolated enum Leaving: Equatable {
+        /// Nothing to write: no change, or Done already saved it.
+        case stay
+        case save(Persona)
+        case refuse(String)
+    }
+
+    /// Only a real departure judges the draft. Pushing the alias editor is
+    /// not one: the screen disappears under it and comes back.
+    nonisolated static func leaving(draft: Persona, original: Persona, saved: Bool, saving: Bool,
+                                    coveredByAliasEditor: Bool) -> Leaving {
+        guard !coveredByAliasEditor, !saved, !saving, draft != original else { return .stay }
+        switch committed(draft) {
+        case .ready(let persona): return .save(persona)
+        case .refused(let reason): return .refuse(reason)
         }
     }
 }

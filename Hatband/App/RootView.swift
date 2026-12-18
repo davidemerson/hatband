@@ -54,22 +54,15 @@ import SwiftUI
                     SwiftUI.Tab("Card", systemImage: Theme.hat, value: Tab.card) {
                         CardView()
                     }
+                    // Each of these three decides for itself what it shows
+                    // while locked: People and Where show `LockedView`, and
+                    // Settings keeps Erase reachable when the key never will be.
                     SwiftUI.Tab("People", systemImage: "person.2", value: Tab.people) {
-                        if model.locked {
-                            LockedView()
-                        } else {
-                            PeopleView()
-                        }
+                        PeopleView()
                     }
                     SwiftUI.Tab("Where", systemImage: "map", value: Tab.places) {
-                        if model.locked {
-                            LockedView()
-                        } else {
-                            WhereView()
-                        }
+                        WhereView()
                     }
-                    // Settings decides for itself what it shows while locked:
-                    // Erase has to be reachable when the key never will be.
                     SwiftUI.Tab("Settings", systemImage: "gearshape", value: Tab.settings) {
                         SettingsView()
                     }

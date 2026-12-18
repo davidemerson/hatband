@@ -74,7 +74,7 @@ import UniformTypeIdentifiers
                         .privacyCovered()
                 }
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.hatbandExport]) { result in
-                    receiveImport(result)
+                    model.receivePickedExport(result)
                 }
                 .confirmationDialog("Erase everything?", isPresented: $confirmingErase, titleVisibility: .visible) {
                     Button("Export first") {
@@ -91,28 +91,6 @@ import UniformTypeIdentifiers
                     Text("Your card, personas, signing seed and every person you have scanned leave this iPhone. People who scanned you keep their copy. There is no way back but an export made first.")
                 }
             }
-            .onAppear {
-                Diagnostics.subscribe()
-            }
-        }
-    }
-
-    private func receiveImport(_ result: Result<URL, any Error>) {
-        switch result {
-        case .success(let url):
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer {
-                if scoped {
-                    url.stopAccessingSecurityScopedResource()
-                }
-            }
-            do {
-                model.pendingImport = try BoundedFile.read(url, limit: BoundedFile.export)
-            } catch {
-                model.error = AppError(error)
-            }
-        case .failure(let error):
-            model.error = AppError(error)
         }
     }
 }

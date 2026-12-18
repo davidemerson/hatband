@@ -42,7 +42,7 @@ struct PersonaEditorViewTests {
         guard case .refused(let reason) = PersonaEditorView.committed(persona) else {
             Issue.record("a nameless alias should be refused"); return
         }
-        #expect(reason.contains("Alias details"))
+        #expect(reason.contains("Alias Details"))
 
         var named = Profile()
         named.name = "Henry Flower"
@@ -50,6 +50,34 @@ struct PersonaEditorViewTests {
         guard case .ready = PersonaEditorView.committed(persona) else {
             Issue.record("a named alias should commit"); return
         }
+    }
+
+    /// Turning Alias on and tapping Alias Details pushed the alias editor,
+    /// the persona editor disappeared under it, and leaving judged the draft:
+    /// "An alias needs a name: open Alias details", raised by the very tap
+    /// that opened them. Covered is not left; only a real departure judges.
+    @Test func openingAliasDetailsIsNotLeaving() {
+        let original = Persona(id: Array(repeating: 7, count: 8), label: "Henry", keyIndex: 1)
+        var draft = original
+        draft.aliasProfile = Profile()
+        #expect(PersonaEditorView.leaving(draft: draft, original: original, saved: false, saving: false,
+                                          coveredByAliasEditor: true) == .stay)
+        // Really leaving with the alias still nameless says why it was not saved.
+        guard case .refuse(let reason) = PersonaEditorView.leaving(
+            draft: draft, original: original, saved: false, saving: false, coveredByAliasEditor: false) else {
+            Issue.record("a nameless alias left behind should be refused"); return
+        }
+        #expect(reason.contains("Alias Details"))
+        // Nothing changed, or Done already saved: no write and no alert.
+        #expect(PersonaEditorView.leaving(draft: original, original: original, saved: false, saving: false,
+                                          coveredByAliasEditor: false) == .stay)
+        #expect(PersonaEditorView.leaving(draft: draft, original: original, saved: true, saving: false,
+                                          coveredByAliasEditor: false) == .stay)
+        var named = Profile()
+        named.name = "Henry Flower"
+        draft.aliasProfile = named
+        #expect(PersonaEditorView.leaving(draft: draft, original: original, saved: false, saving: false,
+                                          coveredByAliasEditor: false) == .save(draft))
     }
 
     @Test func theAliasToggleDoesNotDestroyWhatWasTyped() {

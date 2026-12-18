@@ -78,8 +78,9 @@ import SwiftUI
         }
         .grounded()
         .navigationTitle("About")
+        // `HatbandApp` subscribes once at launch, which also stores what
+        // MetricKit held; this only lists the files.
         .onAppear {
-            Diagnostics.subscribe()
             diagnostics = Diagnostics.files()
         }
     }

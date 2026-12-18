@@ -120,22 +120,13 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// Kept here rather than in `pendingImport`: this screen asks for the
+    /// passphrase itself, and restores rather than merges.
     private func receive(_ result: Result<URL, any Error>) {
-        switch result {
-        case .success(let url):
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer {
-                if scoped {
-                    url.stopAccessingSecurityScopedResource()
-                }
-            }
-            do {
-                exportData = try BoundedFile.read(url, limit: BoundedFile.export)
-                problem = nil
-            } catch {
-                model.error = AppError(error)
-            }
-        case .failure(let error):
+        do {
+            exportData = try BoundedFile.readExport(result)
+            problem = nil
+        } catch {
             model.error = AppError(error)
         }
     }

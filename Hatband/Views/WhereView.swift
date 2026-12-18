@@ -46,8 +46,7 @@ import SwiftUI
                 Text("Scan someone and the meeting lands here.")
             } actions: {
                 Button("Scan a card") {
-                    model.route.tab = .card
-                    model.route.sheet = .scan
+                    model.route.scan()
                 }
             }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

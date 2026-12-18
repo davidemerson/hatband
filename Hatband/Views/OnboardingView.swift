@@ -128,7 +128,7 @@ import UniformTypeIdentifiers
             .privacyCovered()
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.hatbandExport]) { result in
-            restore(result)
+            model.receivePickedExport(result)
         }
     }
 
@@ -189,24 +189,5 @@ import UniformTypeIdentifiers
         }
         problem = nil
         return result
-    }
-
-    private func restore(_ result: Result<URL, any Error>) {
-        switch result {
-        case .success(let url):
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer {
-                if scoped {
-                    url.stopAccessingSecurityScopedResource()
-                }
-            }
-            do {
-                model.pendingImport = try BoundedFile.read(url, limit: BoundedFile.export)
-            } catch {
-                model.error = AppError(error)
-            }
-        case .failure(let error):
-            model.error = AppError(error)
-        }
     }
 }

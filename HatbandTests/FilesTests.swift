@@ -13,6 +13,25 @@ struct FilesTests {
         #expect(UTType.hatbandExport.preferredFilenameExtension == "hatband-export")
     }
 
+    /// Settings and onboarding hand a picked export to the model, which is
+    /// the one place that reads it: the passphrase sheet for a file, the
+    /// alert for a refusal.
+    @Test func aPickedExportGoesToTheModel() throws {
+        let model = try AppModel.inMemory()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".hatband-export")
+        try Data([1, 2, 3]).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        model.receivePickedExport(.success(url))
+        #expect(model.pendingImport == Data([1, 2, 3]))
+        #expect(model.error == nil)
+
+        model.pendingImport = nil
+        let refusal = CocoaError(.fileReadNoPermission)
+        model.receivePickedExport(.failure(refusal))
+        #expect(model.pendingImport == nil)
+        #expect(model.error == .storage(refusal.localizedDescription))
+    }
+
     @Test func transferablesKeepTheirBytes() {
         let card = CardFile(bytes: [1, 2], name: "a.hatband")
         #expect(card.bytes == [1, 2])

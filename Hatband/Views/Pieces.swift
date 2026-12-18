@@ -62,6 +62,35 @@ import SwiftUI
     }
 }
 
+/// A row that pushes a screen when the push is driven by state, so it looks
+/// like every `NavigationLink` row: the title, then the system's own forward
+/// chevron at the trailing edge, never a hand-drawn one.
+@MainActor struct DisclosureButton: View {
+    private let title: LocalizedStringKey
+    private let action: () -> Void
+
+    init(_ title: LocalizedStringKey, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(title)
+                    .foregroundStyle(Theme.ink)
+                Spacer()
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
 /// A list row with the `+` marker.
 @MainActor struct PlusRow<Content: View>: View {
     private let content: Content

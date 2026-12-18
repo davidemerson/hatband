@@ -56,6 +56,19 @@ nonisolated enum BoundedFile {
         guard data.count <= limit else { throw AppError.tooLarge }
         return data
     }
+
+    /// An export chosen in a `fileImporter`, read inside its security scope.
+    /// Settings, onboarding and recovery each had their own copy of this.
+    static func readExport(_ picked: Result<URL, any Error>) throws -> Data {
+        let url = try picked.get()
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if scoped {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        return try read(url, limit: export)
+    }
 }
 
 /// A `.hatband` card.

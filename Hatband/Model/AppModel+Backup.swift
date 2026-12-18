@@ -23,6 +23,17 @@ extension AppModel {
 
     static let protectionPrompt = "Confirm the change to how the people you have scanned are protected."
 
+    /// An export picked in Files, from Settings or onboarding: the
+    /// passphrase sheet comes up for it, or the alert says why it could not
+    /// be read.
+    func receivePickedExport(_ picked: Result<URL, any Error>) {
+        do {
+            pendingImport = try BoundedFile.readExport(picked)
+        } catch {
+            self.error = AppError(error)
+        }
+    }
+
     // MARK: - Export
 
     /// Seed, owner blob, every person body and the persona-index counter,

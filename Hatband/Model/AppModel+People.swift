@@ -325,8 +325,7 @@ extension AppModel {
             route.sheet = nil
             route.tab = .card
         case "scan":
-            route.tab = .card
-            route.sheet = .scan
+            route.scan()
         default:
             break
         }
