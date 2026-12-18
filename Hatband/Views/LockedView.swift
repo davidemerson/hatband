@@ -21,7 +21,7 @@ import SwiftUI
                     _ = await model.unlock()
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)

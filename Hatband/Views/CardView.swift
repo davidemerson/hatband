@@ -110,7 +110,8 @@ import SwiftUI
                     .accessibilityHidden(true)
                 Text(selected?.label ?? "Persona")
                     .font(.headline)
-                Image(systemName: "chevron.down")
+                // The system's menu indicator, as on every pop-up button.
+                Image(systemName: "chevron.up.chevron.down")
                     .font(.caption)
                     .accessibilityHidden(true)
             }
@@ -209,12 +210,17 @@ import SwiftUI
         switch sheet {
         case .scan:
             ScanView()
+        // Three short sheets: half height first, the card still in view
+        // above them, and pulled up when there is more to read.
         case .sharing:
             SharingSheet()
+                .presentationDetents([.medium, .large])
         case .inspector:
             InspectorView()
+                .presentationDetents([.medium, .large])
         case .print:
             PrintSheet()
+                .presentationDetents([.medium, .large])
         case .profile:
             ProfileEditorView()
         case .personas:
@@ -354,7 +360,7 @@ import SwiftUI
             .navigationTitle("Print")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                    Button(role: .close) {
                         dismiss()
                     }
                 }

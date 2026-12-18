@@ -31,8 +31,16 @@ import SwiftUI
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(summary == nil ? LocalizedStringKey("Cancel") : LocalizedStringKey("Done")) {
-                        dismiss()
+                    Group {
+                        if summary == nil {
+                            Button("Cancel", role: .cancel) {
+                                dismiss()
+                            }
+                        } else {
+                            Button(role: .close) {
+                                dismiss()
+                            }
+                        }
                     }
                     .disabled(working)
                 }

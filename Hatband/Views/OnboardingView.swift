@@ -96,18 +96,33 @@ import UniformTypeIdentifiers
                         }
                     }
                 }
-                Section {
-                    Button("Continue") {
-                        finish()
-                    }
-                    .disabled(door == nil)
-                    if let problem {
-                        Text(problem)
-                            .foregroundStyle(Theme.danger)
-                    }
-                }
             }
             .grounded()
+            // Below the form rather than at its foot: wave 1 added two
+            // sections, and Continue went off the bottom of the screen, where
+            // nothing said it was there to scroll to.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 8) {
+                    if let problem {
+                        Text(problem)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.danger)
+                            .multilineTextAlignment(.center)
+                    }
+                    Button {
+                        finish()
+                    } label: {
+                        Text("Continue")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .controlSize(.large)
+                    .disabled(door == nil)
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+            }
             .navigationTitle("Hatband")
         }
         .onAppear {

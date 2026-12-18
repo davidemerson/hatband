@@ -61,7 +61,7 @@ import SwiftUI
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    Button("Cancel", role: .cancel) {
                         if hasEdits {
                             confirmingDiscard = true
                         } else {
@@ -79,7 +79,7 @@ import SwiftUI
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button("Save", role: .confirm) {
                         save()
                     }
                     .disabled(!canSave)

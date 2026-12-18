@@ -69,6 +69,7 @@ import SwiftUI
                 Button("Scan a Card") {
                     model.route.scan()
                 }
+                .buttonStyle(.glassProminent)
             }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Theme.ground)

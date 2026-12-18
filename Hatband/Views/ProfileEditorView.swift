@@ -78,7 +78,7 @@ import UIKit
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") {
+                Button("Cancel", role: .cancel) {
                     if hasEdits {
                         confirmingDiscard = true
                     } else {
@@ -94,7 +94,7 @@ import UIKit
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") {
+                Button("Done", role: .confirm) {
                     done()
                 }
                 .disabled(saving)

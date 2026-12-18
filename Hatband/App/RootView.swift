@@ -29,7 +29,7 @@ import SwiftUI
                     Button("Try Again") {
                         Task { await model.load() }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     // A migration failure or a damaged file fails the same way
                     // every time, so "Try again" alone was a dead end whose only
                     // exit was deleting the app.

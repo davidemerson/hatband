@@ -40,7 +40,7 @@ import VisionKit
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") {
+                        Button(role: .close) {
                             dismiss()
                         }
                     }
@@ -129,7 +129,7 @@ import VisionKit
                     } label: {
                         Label("Photograph a Paper Card", systemImage: "camera.viewfinder")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .tint(Theme.ink)
                     .accessibilityHint("Takes one photo of the card in view and reads its text on this iPhone.")
                 }

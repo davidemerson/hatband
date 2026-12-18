@@ -57,7 +57,7 @@ import SwiftUI
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") {
+                    Button(role: .close) {
                         dismiss()
                     }
                 }

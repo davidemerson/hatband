@@ -73,7 +73,7 @@ import SwiftUI
             .navigationTitle("Lock Screen")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                    Button(role: .close) {
                         dismiss()
                     }
                 }

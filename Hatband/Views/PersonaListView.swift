@@ -47,7 +47,7 @@ import SwiftUI
             .navigationTitle("Personas")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                    Button(role: .close) {
                         dismiss()
                     }
                 }
