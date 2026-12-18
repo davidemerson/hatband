@@ -1,0 +1,38 @@
+name: screenshots
+# Puts App Store screenshots on the version project.yml names, from
+# appstore-screenshots/ in a push to the screenshots branch:
+#
+#   sh scripts/screenshots.sh                      # build/screenshots, on a Mac
+#   git switch -c screenshots origin/main && mkdir appstore-screenshots
+#   cp build/screenshots/*.png appstore-screenshots/ && git add -f appstore-screenshots
+#   git commit -m screenshots && git push -f origin screenshots
+#
+# A branch of its own, so the PNGs never enter main's history, and a push rather
+# than workflow_dispatch, so a pusher with only a deploy key can run it. It
+# writes screenshots and nothing else: no build, no note, no submission.
+on:
+  push:
+    branches: [screenshots]
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: upload
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          v=$(sed -n 's/^ *MARKETING_VERSION: *//p' project.yml | head -1 | tr -d "\"' ")
+          ls -l appstore-screenshots
+          scripts/upload-screenshots.sh "$v" appstore-screenshots

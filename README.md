@@ -46,6 +46,8 @@ git push -f origin HEAD:testflight                   # the same, for a pusher th
 git tag -s v1.0.1 -F notes.txt && git push --tags    # build, attach, submit for review
 ```
 
+App Store screenshots go up the same way, by a push: `scripts/screenshots.sh` makes them on a Mac, and a commit that adds them under `appstore-screenshots/`, pushed to the `screenshots` branch, has `screenshots.yml` replace the version's iPhone and iMessage sets through `scripts/upload-screenshots.sh`. The PNGs live only on that branch.
+
 `main` carries the version in flight until it ships. While a version is in review a dispatched build is a straight replacement for the one under review, so the bump waits; the moment a commit lands that is not part of that release, bump. If a version in review is rejected after `main` has moved on, withdraw it and submit the next one rather than patching it — version numbers are free and branches are not.
 
 A tag whose name disagrees with `MARKETING_VERSION` is refused in the first seconds of the run, and so is a tag pushed while App Review already holds a submission, and so is one with no release note. The note is the tag message's **body**, so the file `-F` reads needs a subject line, a blank line, and then the note customers read — a one-paragraph file is all subject and no body, and would be refused. App Store Connect refuses a note on an app's first version and requires one on every version after. The build number is the commit count, raised to one above App Store Connect's highest whenever a branch or a shallow checkout would make the count fall short. Release is manual, so an approval does not ship itself.
