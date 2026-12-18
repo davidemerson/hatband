@@ -9,8 +9,8 @@ import XCTest
 /// seam in the shipped code and there should not be one, so the people in the
 /// People tab get there the way anyone's would: a card arrives by URL and the
 /// review sheet is filled in and saved. That is why the work is split across
-/// four test methods, driven in order by `scripts/screenshots.sh` with
-/// `simctl openurl` between them. The fourth photographs Messages rather than
+/// five test methods, driven in order by `scripts/screenshots.sh` with
+/// `simctl openurl` between them. The last photographs Messages rather than
 /// the app, because an iMessage extension is listed separately on the store.
 final class ScreenshotTests: XCTestCase {
     private var app: XCUIApplication!
@@ -63,16 +63,24 @@ final class ScreenshotTests: XCTestCase {
         try type("Name", "Leopold Bloom")
         try type("Company", "Freeman's Journal")
         try type("Phone, with + and the country code", "+353 87 123 4567")
-        try type("Email", "henry.flower@example.ie")
+        // Return puts the keyboard away, so the form can scroll.
+        try type("Email", "henry.flower@example.ie\n")
         // The lock defaults on wherever it can, and a screenshot of a locked
         // screen shows none of the app. The feature is the description's to
-        // sell; these frames are for what it holds.
+        // sell; these frames are for what it holds. Wave 1's two sections put
+        // the toggle below the fold, and a form row off screen is not in the
+        // hierarchy at all until it is scrolled to.
         let lock = app.switches["Lock scanned people behind Face ID or passcode"]
+        for _ in 0..<6 where !lock.exists {
+            app.swipeUp()
+            settle(0.5)
+        }
         if lock.waitForExistence(timeout: 5), (lock.value as? String) == "1" {
             // The row's centre is its label; the toggle is at the trailing end.
             lock.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         }
         XCTAssertEqual(lock.value as? String, "0", "the lock is still on; every tab but Card will be locked")
+        // Continue sits below the form, always on screen.
         try tap(app.buttons["Continue"], "Continue")
         XCTAssertTrue(app.tabBars.buttons["Card"].waitForExistence(timeout: 20), "never reached the tabs")
     }
@@ -86,6 +94,7 @@ final class ScreenshotTests: XCTestCase {
         let place = ProcessInfo.processInfo.environment["HATBAND_PLACE"] ?? ""
         let field = app.textFields["Where (a place or an event)"]
         XCTAssertTrue(field.waitForExistence(timeout: 25), "no review sheet")
+        dismissRatingPrompt()
         // A coarse fix, so the Where tab has somewhere as well as a name.
         let locating = app.switches.containing(
             NSPredicate(format: "label CONTAINS[c] 'location'")).firstMatch
@@ -100,7 +109,41 @@ final class ScreenshotTests: XCTestCase {
             }
         }
         if !place.isEmpty {
-            field.tap()
+            focus(field)
+            field.typeText(place)
+        }
+        try tap(app.buttons["Save"], "Save")
+        XCTAssertTrue(app.tabBars.buttons["Card"].waitForExistence(timeout: 20), "review never closed")
+    }
+
+    // MARK: - 2b. A paper card
+
+    /// A photograph of a paper card, picked from the library through the scan
+    /// sheet's Paper Card from a Photo, so People shows someone kept apart as
+    /// "Not signed". The script draws the card and adds it to the library.
+    func testBReadsAPaperCard() throws {
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Card"].waitForExistence(timeout: 25), "never reached the tabs")
+        // The Scan accessory above the tab bar.
+        try tap(app.buttons["Scan a Card"], "Scan accessory")
+        try tap(app.buttons["Paper Card from a Photo"], "Paper Card from a Photo")
+        // The picker runs out of process; the grid runs newest first, ahead
+        // of the sample photos the simulator keeps through an erase.
+        let newest = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
+        try tap(newest, "the paper card in the library")
+        XCTAssertTrue(app.staticTexts["New person"].waitForExistence(timeout: 25), "no review sheet")
+        // A paper card's fields are all editable, so the meeting is a few
+        // screens down and not in the hierarchy until scrolled to.
+        let field = app.textFields["Where (a place or an event)"]
+        for _ in 0..<8 where !field.exists {
+            app.swipeUp()
+            settle(0.4)
+        }
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "no meeting section")
+        dismissRatingPrompt()
+        let place = ProcessInfo.processInfo.environment["HATBAND_PLACE"] ?? ""
+        if !place.isEmpty {
+            focus(field)
             field.typeText(place)
         }
         try tap(app.buttons["Save"], "Save")
@@ -112,6 +155,24 @@ final class ScreenshotTests: XCTestCase {
     func testCTakesTheScreenshots() throws {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Card"].waitForExistence(timeout: 25), "never reached the tabs")
+
+        // Event mode, so the Card tab shows its banner: started from the
+        // People menu, which is on screen whatever the list holds. A second
+        // run, for the dark appearance, finds it already on.
+        try tap(app.tabBars.buttons["People"], "People tab")
+        try tap(app.buttons["Sort, Group and Export"], "People menu")
+        let startEvent = app.buttons["Start Event Mode…"]
+        if startEvent.waitForExistence(timeout: 5) {
+            startEvent.tap()
+            try type("Event name", "Bloomsday")
+            try tap(app.buttons["Start"], "Start")
+        } else {
+            app.tap()
+        }
+        settle()
+
+        // The card, the event banner and the Scan accessory.
+        try tap(app.tabBars.buttons["Card"], "Card tab")
         settle(2)
         try shoot("01-card")
 
@@ -119,12 +180,21 @@ final class ScreenshotTests: XCTestCase {
         settle()
         try shoot("02-people")
 
+        // Sort and group.
+        try tap(app.buttons["Sort, Group and Export"], "People menu")
+        settle()
+        try tap(app.buttons["Group By"], "Group By")
+        settle()
+        try shoot("03-people-sort")
+        try tap(app.buttons["Company"], "Company")
+        settle()
+
         // The first person, and what the app remembers about meeting them.
         let first = app.collectionViews.buttons.firstMatch
         if first.waitForExistence(timeout: 5) {
             first.tap()
             settle()
-            try shoot("03-person")
+            try shoot("04-person")
             if app.navigationBars.buttons.firstMatch.exists {
                 app.navigationBars.buttons.firstMatch.tap()
             }
@@ -132,11 +202,11 @@ final class ScreenshotTests: XCTestCase {
 
         try tap(app.tabBars.buttons["Where"], "Where tab")
         settle(2.5)
-        try shoot("04-where")
+        try shoot("05-where")
 
         try tap(app.tabBars.buttons["Settings"], "Settings tab")
         settle()
-        try shoot("05-settings")
+        try shoot("06-settings")
 
         // The print sheet, over the card: SVG, PNG and a PDF business card.
         try tap(app.tabBars.buttons["Card"], "Card tab")
@@ -150,7 +220,7 @@ final class ScreenshotTests: XCTestCase {
         if printer.waitForExistence(timeout: 5) {
             printer.tap()
             settle(1.5)
-            try shoot("06-print")
+            try shoot("07-print")
         }
     }
 
@@ -189,12 +259,12 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(hatband.waitForExistence(timeout: 10), "Hatband is not in the drawer")
         hatband.tap()
         settle(5)
-        try shoot("07-messages-drawer")
+        try shoot("08-messages-drawer")
 
         // Tapping a card stages it in the conversation; sending it puts the
         // balloon in the transcript, which is what the extension is for. Both
         // of these are assertions rather than conditions on purpose: a card
-        // that never appeared would otherwise leave seven screenshots and a
+        // that never appeared would otherwise leave eight screenshots and a
         // green run, and the missing one is on the App Store listing.
         let card = messages.buttons.matching(
             NSPredicate(format: "label CONTAINS[c] 'Leopold'")).firstMatch
@@ -207,11 +277,35 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(send.waitForExistence(timeout: 8), "no send button")
         send.tap()
         settle(5)
-        try shoot("08-messages-balloon")
+        try shoot("09-messages-balloon")
     }
 
     private func type(_ placeholder: String, _ text: String) throws {
-        let field = try tap(app.textFields[placeholder], placeholder)
+        let field = app.textFields[placeholder]
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "no \(placeholder)")
+        focus(field)
         field.typeText(text)
+    }
+
+    /// StoreKit asks for a rating after the third save of a launch, and
+    /// `activate` keeps one launch across all the cards: its sheet sits over
+    /// the next review and takes the keyboard.
+    private func dismissRatingPrompt() {
+        let notNow = app.buttons["Not Now"]
+        if notNow.waitForExistence(timeout: 2) {
+            notNow.tap()
+            settle(0.8)
+        }
+    }
+
+    /// A tap that lands while the sheet above is still settling (the location
+    /// row relabels itself as the fix arrives) can leave the field without
+    /// the keyboard, and typing then fails. Tap until it has focus.
+    private func focus(_ field: XCUIElement) {
+        for _ in 0..<5 {
+            field.tap()
+            if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { return }
+            settle(0.6)
+        }
     }
 }

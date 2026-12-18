@@ -9,9 +9,10 @@
 # why this runs the test bundle several times with `simctl openurl` between.
 set -eu
 cd "$(dirname "$0")/.."
-DEVICE="${DEVICE:-iPhone 17 Pro Max}"
+DEVICE="${DEVICE:-iPhone 18 Pro Max}"
 OUT="${OUT:-$PWD/build/screenshots}"
 CARDS="${CARDS:-HatbandScreenshots/cards.txt}"
+PAPER="${PAPER:-HatbandScreenshots/paper-card.txt}"
 
 # The name goes in as an argument: interpolated into the source it only had to
 # contain a quote to be a syntax error.
@@ -42,7 +43,8 @@ export TEST_RUNNER_HATBAND_SHOTS="$OUT"
 # xcodebuild's own status, written aside because the pipe swallows it and
 # PIPESTATUS is bash's, not sh's. `|| true` used to hide a wholly failed run.
 rc=$(mktemp "${TMPDIR:-/tmp}/shots.XXXXXX")
-trap 'rm -f "$rc"' EXIT INT TERM HUP
+qr=""
+trap 'rm -f "$rc" ${qr:+"$qr"}' EXIT INT TERM HUP
 
 run() {
   # </dev/null, or xcodebuild reads the cards file out from under the loop below.
@@ -59,8 +61,10 @@ run() {
 echo "onboarding"
 run testAOnboards
 # After the first run, because the app has to exist before it can be granted
-# anything: the review sheet cannot answer a permission prompt on its own.
+# anything: the review sheet cannot answer a permission prompt on its own, and
+# the scan sheet asks for the camera as it opens.
 xcrun simctl privacy "$id" grant location link.hatband.ios
+xcrun simctl privacy "$id" grant camera link.hatband.ios
 
 # Each line of the cards file is a card URL and the place it was collected.
 while IFS='|' read -r url place; do
@@ -73,6 +77,44 @@ while IFS='|' read -r url place; do
   run testBSavesThePendingReview
   unset TEST_RUNNER_HATBAND_PLACE
 done < "$CARDS"
+
+# A paper card, which Hatband keeps apart as "Not signed": its lines drawn
+# here as a photograph of a card rather than kept as an image, then put in the
+# library for the scan sheet's Paper Card from a Photo. (A vCard QR would do as
+# well, but the simulator's Vision has no barcode detector.)
+echo "paper card"
+qr="${TMPDIR:-/tmp}/hatband-paper-card-$$.png"
+swift - "$PAPER" "$qr" <<'SWIFT'
+import CoreGraphics
+import CoreText
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+let lines = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8)
+    .split(separator: "\n").map(String.init)
+let (width, height) = (1400, 800)
+let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+context.setFillColor(CGColor(red: 0.97, green: 0.96, blue: 0.93, alpha: 1))
+context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+var y = CGFloat(height) - 190
+for (index, line) in lines.enumerated() {
+    let font = CTFontCreateWithName((index == 0 ? "Helvetica-Bold" : "Helvetica") as CFString, index == 0 ? 92 : 58, nil)
+    let attributes = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: CGColor(gray: 0.1, alpha: 1)] as CFDictionary
+    let text = CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, line as CFString, attributes))
+    context.textPosition = CGPoint(x: 110, y: y)
+    CTLineDraw(text, context)
+    y -= index == 0 ? 150 : 100
+}
+let url = URL(fileURLWithPath: CommandLine.arguments[2]) as CFURL
+let destination = CGImageDestinationCreateWithURL(url, UTType.png.identifier as CFString, 1, nil)!
+CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+CGImageDestinationFinalize(destination)
+SWIFT
+xcrun simctl addmedia "$id" "$qr"
+export TEST_RUNNER_HATBAND_PLACE="Ormond Hotel"
+run testBReadsAPaperCard
+unset TEST_RUNNER_HATBAND_PLACE
 
 echo "photographs"
 run testCTakesTheScreenshots
