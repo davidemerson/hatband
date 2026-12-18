@@ -21,9 +21,9 @@ import SwiftUI
             Form {
                 Section("For how long") {
                     Picker("Duration", selection: $minutes) {
-                        Text("30 min").tag(30)
-                        Text("2 hours").tag(120)
-                        Text("8 hours").tag(480)
+                        ForEach(SharingSheet.durations, id: \.self) { minutes in
+                            Text(SharingSheet.durationText(minutes)).tag(minutes)
+                        }
                     }
                     // Segmented does not reflow; at large text the durations clip.
                     .pickerStyle(.inline)
@@ -49,7 +49,7 @@ import SwiftUI
                         }
                         .disabled(working)
                     } else {
-                        Button(working ? "Starting…" : "Show on Lock Screen") {
+                        Button(working ? LocalizedStringKey("Starting…") : LocalizedStringKey("Show on Lock Screen")) {
                             start()
                         }
                         .disabled(working || model.selectedPersona == nil)
@@ -81,7 +81,7 @@ import SwiftUI
         }
         .onAppear {
             let stored = model.settings.durationMinutes
-            minutes = [30, 120, 480].contains(stored) ? stored : 120
+            minutes = SharingSheet.durations.contains(stored) ? stored : 120
             showName = model.settings.showNameOnLockScreen
             alwaysOn = model.settings.alwaysOnQR
         }
@@ -112,6 +112,14 @@ import SwiftUI
 
     // MARK: - Pieces
 
+    /// The three lengths, in minutes, as the Lock Screen intent offers them.
+    nonisolated static let durations = [30, 120, 480]
+
+    /// "30 minutes", "2 hours", in the reader's language.
+    nonisolated static func durationText(_ minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+    }
+
     private struct Summary {
         var channels: [String] = []
         var budget: Budget?
@@ -123,9 +131,15 @@ import SwiftUI
             Text(problem)
                 .foregroundStyle(Theme.danger)
         } else {
-            Text(showName ? "Name shown" : "Name hidden")
-            Text(digest.channels.isEmpty ? "No channels" : "Channels: " + digest.channels.joined(separator: ", "))
-                .foregroundStyle(.secondary)
+            showName ? Text("Name shown") : Text("Name hidden")
+            Group {
+                if digest.channels.isEmpty {
+                    Text("No channels")
+                } else {
+                    Text("Channels: \(digest.channels.formatted(.list(type: .and)))")
+                }
+            }
+            .foregroundStyle(.secondary)
             if let budget = digest.budget {
                 ByteMeter(budget: budget, form: .lockScreen, compact: true)
             }

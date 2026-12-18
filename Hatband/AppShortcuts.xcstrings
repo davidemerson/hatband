@@ -1,0 +1,49 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Scan a card with ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Scan a card with ${applicationName}",
+              "Scan a ${applicationName} card"
+            ]
+          }
+        }
+      }
+    },
+    "Share my card with ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Share my card with ${applicationName}",
+              "Put my ${applicationName} card on the Lock Screen"
+            ]
+          }
+        }
+      }
+    },
+    "Show my ${applicationName} card" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Show my ${applicationName} card",
+              "Show my ${persona} card in ${applicationName}",
+              "Open my card in ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

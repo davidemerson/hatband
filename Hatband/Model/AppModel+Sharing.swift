@@ -63,17 +63,17 @@ extension AppModel {
         case .denied:
             return .activitiesDisabled
         case .unsupported, .unentitled, .unsupportedTarget:
-            return .storage("Live Activities are not available on this iPhone.")
+            return .storage(String(localized: "Live Activities are not available on this iPhone."))
         case .attributesTooLarge:
-            return .storage("The card is too large for the Lock Screen.")
+            return .storage(String(localized: "The card is too large for the Lock Screen."))
         case .globalMaximumExceeded, .targetMaximumExceeded:
-            return .storage("Too many Live Activities are running. End one and try again.")
+            return .storage(String(localized: "Too many Live Activities are running. End one and try again."))
         case .visibility:
-            return .storage("Bring Hatband to the front and try again.")
+            return .storage(String(localized: "Bring Hatband to the front and try again."))
         case .persistenceFailure, .reconnectNotPermitted, .malformedActivityIdentifier, .missingProcessIdentifier:
-            return .storage("The Lock Screen card could not start. Try again.")
+            return .storage(String(localized: "The Lock Screen card could not start. Try again."))
         @unknown default:
-            return .storage("The Lock Screen card could not start. Try again.")
+            return .storage(String(localized: "The Lock Screen card could not start. Try again."))
         }
     }
 

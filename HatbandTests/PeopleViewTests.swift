@@ -26,17 +26,20 @@ struct PeopleViewTests {
         #expect(line == PeopleView.Subtitle(text: "Freeman's Journal", mono: false))
     }
 
+    /// Last met is the one date said as how long ago: "Met yesterday".
     @Test func lastMeetingIsMonoWithItsDayAndPlace() {
         let older = encounter(0, label: "Dublin")
         let newer = encounter(86_400 * 3, label: "Sandymount")
-        let line = PeopleView.subtitle(for: person(company: nil, encounters: [older, newer]))
-        let day = newer.date.formatted(date: .abbreviated, time: .omitted)
+        let now = newer.date.addingTimeInterval(86_400)
+        let line = PeopleView.subtitle(for: person(company: nil, encounters: [older, newer]), now: now)
         #expect(line.mono)
-        #expect(line.text == "Met " + day + " · Sandymount")
+        #expect(line.text == "Met " + DayText.relative(newer.date, now: now) + " · Sandymount")
+        #expect(line.text.contains("yesterday"))
         #expect(!line.text.contains("Dublin"))
-        let unplaced = PeopleView.subtitle(for: person(company: nil, encounters: [encounter(0, label: "")]))
-        let olderDay = older.date.formatted(date: .abbreviated, time: .omitted)
-        #expect(unplaced == PeopleView.Subtitle(text: "Met " + olderDay, mono: true))
+        let unplaced = PeopleView.subtitle(for: person(company: nil, encounters: [encounter(0, label: "")]),
+                                           now: now)
+        #expect(unplaced == PeopleView.Subtitle(text: "Met " + DayText.relative(older.date, now: now), mono: true))
+        #expect(unplaced.text.contains("ago"))
     }
 
     @Test func nothingWithoutCompanyOrMeeting() {

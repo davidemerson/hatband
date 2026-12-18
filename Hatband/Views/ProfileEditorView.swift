@@ -74,7 +74,7 @@ import UIKit
         }
         .sensoryFeedback(.error, trigger: refusals)
         .grounded()
-        .navigationTitle(alias == nil ? "Profile" : "Alias")
+        .navigationTitle(alias == nil ? LocalizedStringKey("Profile") : LocalizedStringKey("Alias"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -161,7 +161,7 @@ import UIKit
             note(for: "ssh")
             if let stored = draft.storedSSH, draft.ssh.isEmpty {
                 HStack {
-                    Text("RSA key, stored as " + SSHPublicKey.fingerprintString(sha256: stored.bytes))
+                    Text("RSA key, stored as \(SSHPublicKey.fingerprintString(sha256: stored.bytes))")
                         .font(.footnote)
                     Spacer()
                     Button("Remove", role: .destructive) {
@@ -186,7 +186,7 @@ import UIKit
             note(for: "gpgKey")
             if let key = draft.storedGPGKey, draft.gpgKey.isEmpty {
                 HStack {
-                    Text("Key on file, \(key.count) bytes")
+                    Text("Key on file, \(Int64(key.count).formatted(.byteCount(style: .file)))")
                         .font(.footnote)
                     Spacer()
                     Button("Remove", role: .destructive) {
@@ -246,7 +246,7 @@ import UIKit
 
     // MARK: - Pieces
 
-    @ViewBuilder private func field(_ title: String, text: Binding<String>, key: String,
+    @ViewBuilder private func field(_ title: LocalizedStringKey, text: Binding<String>, key: String,
                                     content: UITextContentType? = nil, keyboard: UIKeyboardType = .default,
                                     lowercase: Bool = false) -> some View {
         TextField(title, text: text)
@@ -297,8 +297,9 @@ import UIKit
     /// What a reader hears on the preview: the link, whether the host has
     /// confirmed it, and the copy that just happened.
     nonisolated static func previewLabel(_ preview: String, verified: Bool, copied: Bool) -> String {
-        if copied { return "\(preview). Copied." }
-        return verified ? "\(preview), the host knows it. Copy link." : "\(preview). Copy link."
+        if copied { return String(localized: "\(preview). Copied.") }
+        return verified
+            ? String(localized: "\(preview), the host knows it. Copy link.") : String(localized: "\(preview). Copy link.")
     }
 
     /// One request, from this tap, to the host the button named.
@@ -312,7 +313,7 @@ import UIKit
                 }
                 warnings[key] = nil
             } catch {
-                warnings[key] = "No answer from \(target.host). It may not know that one, or you may be offline."
+                warnings[key] = String(localized: "No answer from \(target.host). It may not know that one, or you may be offline.")
             }
             checking = nil
         }
@@ -340,7 +341,7 @@ import UIKit
                     .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
                     .accessibilityHidden(true)
             }
-            let photoTitle = draft.photo == nil ? "Choose photo" : "Change photo"
+            let photoTitle = draft.photo == nil ? String(localized: "Choose photo") : String(localized: "Change photo")
             PhotosPicker(selection: $pickedPhoto, matching: .images) {
                 Label(photoTitle, systemImage: "person.crop.square")
             }
@@ -365,7 +366,7 @@ import UIKit
     /// phone field is filled in.
     private var signalWarning: String? {
         guard let link = try? SignalLink.parse(draft.signal), link.disclosesPhoneNumber else { return nil }
-        return "This Signal link contains your phone number. Anyone who scans the card gets it, even when the phone field is left out."
+        return String(localized: "This Signal link contains your phone number. Anyone who scans the card gets it, even when the phone field is left out.")
     }
 
     /// The problem keys in the order the form shows them.
@@ -381,11 +382,11 @@ import UIKit
 
     static func kindName(_ kind: CustomKind) -> String {
         switch kind {
-        case .text: return "Text"
-        case .url: return "Link"
-        case .email: return "Email"
-        case .phone: return "Phone"
-        case .key: return "Key"
+        case .text: return String(localized: "Text")
+        case .url: return String(localized: "Link")
+        case .email: return String(localized: "Email")
+        case .phone: return String(localized: "Phone")
+        case .key: return String(localized: "Key")
         }
     }
 
@@ -396,21 +397,21 @@ import UIKit
         Task {
             do {
                 guard let data = try await item.loadTransferable(type: Data.self) else {
-                    problems["photo"] = "That photo could not be read."
+                    problems["photo"] = String(localized: "That photo could not be read.")
                     pickedPhoto = nil
                     return
                 }
                 guard let jpeg = Photo.thumbnailJPEG(from: data),
                       FieldValidator.photo(byteCount: jpeg.count, limits: .file).isAccepted
                 else {
-                    problems["photo"] = "That photo could not be made small enough."
+                    problems["photo"] = String(localized: "That photo could not be made small enough.")
                     pickedPhoto = nil
                     return
                 }
                 draft.photo = jpeg
                 problems["photo"] = nil
             } catch {
-                problems["photo"] = "That photo could not be read."
+                problems["photo"] = String(localized: "That photo could not be read.")
             }
             pickedPhoto = nil
         }

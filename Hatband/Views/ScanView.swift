@@ -273,16 +273,16 @@ import VisionKit
         defer { photoItem = nil }
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
-                problem = "That photo could not be read."
+                problem = String(localized: "That photo could not be read.")
                 return
             }
             guard let payload = try await ScanView.qrPayload(in: data) else {
-                problem = "No QR code in that photo."
+                problem = String(localized: "No QR code in that photo.")
                 return
             }
             recognised(payload, source: .photo)
         } catch {
-            problem = "That photo could not be read."
+            problem = String(localized: "That photo could not be read.")
         }
     }
 
@@ -297,17 +297,16 @@ import VisionKit
     /// What the sheet says when the data scanner cannot run. The photo
     /// path is always open, so every line ends by pointing at it.
     nonisolated static func unavailableText(_ error: any Error) -> String {
-        let photo = " Pick a photo of the code instead."
         if let reason = error as? DataScannerViewController.ScanningUnavailable {
             switch reason {
             case .cameraRestricted:
-                return "The camera is restricted on this iPhone." + photo
+                return String(localized: "The camera is restricted on this iPhone. Pick a photo of the code instead.")
             case .unsupported:
-                return "The camera scanner is not available here." + photo
+                return String(localized: "The camera scanner is not available here. Pick a photo of the code instead.")
             @unknown default:
                 break
             }
         }
-        return "The camera could not start." + photo
+        return String(localized: "The camera could not start. Pick a photo of the code instead.")
     }
 }

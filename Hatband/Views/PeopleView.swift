@@ -255,7 +255,7 @@ import SwiftUI
                         .fill(Theme.personaColor(person.card.color))
                         .frame(width: 8, height: 8)
                         .accessibilityHidden(true)
-                    Text(person.card.name ?? "Unnamed")
+                    Text(person.card.displayName)
                         .font(.body)
                     if person.card.flags.contains(.alias) {
                         Image(systemName: Theme.flower)
@@ -285,14 +285,14 @@ import SwiftUI
         Group {
             if due {
                 Label {
-                    Text("Follow up, due \(day, format: .dateTime.day().month(.abbreviated))")
+                    Text("Follow up, due \(DayText.abbreviated(day))")
                 } icon: {
                     Image(systemName: "clock.badge.exclamationmark")
                 }
                 .foregroundStyle(Theme.warning)
             } else {
                 Label {
-                    Text("Follow up \(day, format: .dateTime.day().month(.abbreviated))")
+                    Text("Follow up \(DayText.abbreviated(day))")
                 } icon: {
                     Image(systemName: "clock")
                 }
@@ -318,7 +318,7 @@ import SwiftUI
 
     private func undoBanner(_ person: Person) -> some View {
         HStack {
-            Text("Forgot \(person.card.name ?? "a person").")
+            Text(PeopleView.forgotText(person.card.name))
             Spacer()
             Button("Undo") {
                 do {
@@ -346,15 +346,25 @@ import SwiftUI
         let mono: Bool
     }
 
-    /// Company, or the most recent meeting: "Met <day>", with its place.
-    nonisolated static func subtitle(for person: Person) -> Subtitle {
+    /// Company, or the most recent meeting: "Met yesterday", with its place.
+    /// Last met is the one date said as how long ago.
+    nonisolated static func subtitle(for person: Person, now: Date = Date()) -> Subtitle {
         if let company = person.card.company {
             return Subtitle(text: company, mono: false)
         }
         guard let last = person.encounters.max(by: { $0.date < $1.date }) else {
             return Subtitle(text: "", mono: false)
         }
-        let day = last.date.formatted(date: .abbreviated, time: .omitted)
-        return Subtitle(text: last.label.isEmpty ? "Met " + day : "Met " + day + " · " + last.label, mono: true)
+        let when = DayText.relative(last.date, now: now)
+        return Subtitle(text: last.label.isEmpty
+                        ? String(localized: "Met \(when)", comment: "When you last met; the date is relative, such as yesterday")
+                        : String(localized: "Met \(when) · \(last.label)", comment: "When and where you last met"),
+                        mono: true)
+    }
+
+    /// "Forgot Leopold Bloom.", or "Forgot a person." for a card with no name.
+    nonisolated static func forgotText(_ name: String?) -> String {
+        guard let name else { return String(localized: "Forgot a person.") }
+        return String(localized: "Forgot \(name).")
     }
 }

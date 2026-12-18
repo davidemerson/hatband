@@ -27,11 +27,11 @@ import SwiftUI
                 }
             }
             .grounded()
-            .navigationTitle(mode == .restore ? "Restore" : "Merge")
+            .navigationTitle(mode == .restore ? LocalizedStringKey("Restore") : LocalizedStringKey("Merge"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(summary == nil ? "Cancel" : "Done") {
+                    Button(summary == nil ? LocalizedStringKey("Cancel") : LocalizedStringKey("Done")) {
                         dismiss()
                     }
                     .disabled(working)
@@ -53,7 +53,7 @@ import SwiftUI
                 PassphraseField("The words you were given", text: $passphrase)
             }
             Section {
-                Button(working ? "Opening…" : (mode == .restore ? "Restore" : "Merge")) {
+                Button(ImportSheet.runTitle(working: working, mode: mode)) {
                     run()
                 }
                 .disabled(working || passphrase.isEmpty)
@@ -67,21 +67,28 @@ import SwiftUI
 
     private func summarySection(_ summary: AppModel.ImportSummary) -> some View {
         Group {
-            Section(mode == .restore ? "Restored" : "Merged") {
-                LabeledContent("Personas", value: String(summary.personas))
-                LabeledContent("People", value: String(summary.people))
-                LabeledContent("Meetings", value: String(summary.encounters))
+            Section(mode == .restore ? LocalizedStringKey("Restored") : LocalizedStringKey("Merged")) {
+                LabeledContent("Personas", value: summary.personas.formatted())
+                LabeledContent("People", value: summary.people.formatted())
+                LabeledContent("Meetings", value: summary.encounters.formatted())
                 if summary.keyChanges > 0 {
-                    LabeledContent("Keys kept", value: String(summary.keyChanges))
+                    LabeledContent("Keys kept", value: summary.keyChanges.formatted())
                 }
             }
             if summary.keyChanges > 0 {
                 Section {
-                    Text("For \(summary.keyChanges) of these people the export carried a different key. The key pinned on this iPhone stays; their card was not replaced.")
+                    Text("For \(summary.keyChanges) of these people the export carried a different key. The key pinned on this iPhone stays; their card was not replaced.", comment: "Plural: the number of people")
                         .foregroundStyle(.secondary)
                 }
             }
         }
+    }
+
+    private static func runTitle(working: Bool, mode: AppModel.ImportMode) -> LocalizedStringKey {
+        if working {
+            return "Opening…"
+        }
+        return mode == .restore ? "Restore" : "Merge"
     }
 
     private func run() {

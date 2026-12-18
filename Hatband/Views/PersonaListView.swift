@@ -100,11 +100,18 @@ import SwiftUI
     }
 
     private func summary(_ persona: Persona) -> String {
+        PersonaListView.summary(persona, profile: model.profile)
+    }
+
+    /// "Alias: Henry Flower", or how many of the profile's channels the
+    /// persona shares; the count's plural is the catalog's.
+    nonisolated static func summary(_ persona: Persona, profile: Profile) -> String {
         if persona.isAlias {
-            return "Alias" + (persona.aliasProfile?.name.map { ": " + $0 } ?? "")
+            guard let name = persona.aliasProfile?.name else { return String(localized: "Alias") }
+            return String(localized: "Alias: \(name)")
         }
-        let count = persona.channels.intersection(model.profile.presentChannels).count
-        return count == 1 ? "1 channel" : "\(count) channels"
+        let count = persona.channels.intersection(profile.presentChannels).count
+        return String(localized: "\(count) channels", comment: "Plural: how many channels a persona shares")
     }
 
     private func add(alias: Bool) {
@@ -125,9 +132,9 @@ import SwiftUI
     /// between a mis-gesture and an identity nobody can be handed again.
     private var deleteTitle: String {
         guard let index = pendingDelete?.first, model.personas.indices.contains(index) else {
-            return "Delete this persona?"
+            return String(localized: "Delete this persona?")
         }
-        return "Delete “\(model.personas[index].label)”?"
+        return String(localized: "Delete “\(model.personas[index].label)”?")
     }
 
     private func delete(at offsets: IndexSet) {

@@ -254,7 +254,7 @@ nonisolated struct ForeignDraft: Equatable, Sendable {
     /// to fix.
     private mutating func keepOrNil(_ value: String, _ label: String, allowNewlines: Bool = false) -> String? {
         if let reason = ForeignDraft.hiddenProblem(in: value, allowNewlines: allowNewlines) {
-            withheld.append(label + ": " + reason)
+            withheld.append(String(localized: "\(label): \(reason)", comment: "A field left off the card, and why"))
             return nil
         }
         return value

@@ -6,7 +6,7 @@ import SwiftUI
 /// that opens a URL.
 @MainActor struct AboutView: View {
     static let repository = "https://github.com/davidemerson/hatband"
-    static let bloomsday = "A card in the hatband, as on 16 June 1904."
+    static let bloomsday = String(localized: "A card in the hatband, as on 16 June 1904.")
 
     @Environment(\.openURL) private var openURL
     @State private var diagnostics: [URL] = []
@@ -85,7 +85,7 @@ import SwiftUI
         }
     }
 
-    private func link(_ title: String, _ address: String) -> some View {
+    private func link(_ title: LocalizedStringKey, _ address: String) -> some View {
         Button {
             if let url = URL(string: address) {
                 openURL(url)
@@ -101,7 +101,7 @@ import SwiftUI
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "0"
         let commit = info["HatbandCommit"] as? String ?? "dev"
-        return version + " (" + commit + ")"
+        return "\(version) (\(commit))"
     }
 }
 

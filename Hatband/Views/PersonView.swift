@@ -60,6 +60,26 @@ import SwiftUI
         return next
     }
 
+    /// "Forget Leopold Bloom?", or without a name, "Forget this person?".
+    nonisolated static func forgetTitle(_ name: String?) -> String {
+        guard let name else { return String(localized: "Forget this person?") }
+        return String(localized: "Forget \(name)?")
+    }
+
+    /// A fetch that failed, as a sentence that names the host.
+    nonisolated static func describe(_ error: any Error, host: String) -> String {
+        if let fetch = error as? ExplicitFetch.Error {
+            switch fetch {
+            case .notHTTPS: return String(localized: "\(host) is not an https address.")
+            case .noResponse: return String(localized: "No response from \(host).")
+            // A status is a code, not a quantity: no grouping separator.
+            case .status(let code): return String(localized: "\(host) answered \(String(code)).")
+            case .tooLarge: return String(localized: "The answer from \(host) was too large.")
+            }
+        }
+        return String(localized: "\(host) could not be reached.")
+    }
+
     /// The key fetches answer in the Keys section; the rest under Verify.
     nonisolated static let keyFetchKinds: Set<FetchTarget.Kind> = [.wkdAdvanced, .wkdDirect, .keysOpenPGP]
 
@@ -72,33 +92,33 @@ import SwiftUI
         case .wkdAdvanced, .wkdDirect, .keysOpenPGP:
             let bytes = text.contains("-----BEGIN PGP") ? OpenPGP.dearmor(text) : Array(data)
             guard let bytes, let fingerprint = card.gpgFingerprint else {
-                return ("\(target.host) did not return a key.", nil)
+                return (String(localized: "\(target.host) did not return a key."), nil)
             }
             guard Verify.certificate(bytes, matches: fingerprint) else {
-                return ("\(target.host) returned a key with a different fingerprint.", nil)
+                return (String(localized: "\(target.host) returned a key with a different fingerprint."), nil)
             }
-            return ("Key fetched from \(target.host) and kept.", bytes)
+            return (String(localized: "Key fetched from \(target.host) and kept."), bytes)
         case .githubKeys:
             guard let ssh = card.ssh, Verify.githubKeys(text, matches: ssh) else {
-                return ("github.com does not list this SSH key.", nil)
+                return (String(localized: "github.com does not list this SSH key."), nil)
             }
-            return ("github.com lists this SSH key.", nil)
+            return (String(localized: "github.com lists this SSH key."), nil)
         case .githubGPG:
             guard let bytes = OpenPGP.dearmor(text), let fingerprint = card.gpgFingerprint else {
-                return ("github.com did not return a key.", nil)
+                return (String(localized: "github.com did not return a key."), nil)
             }
             guard Verify.certificate(bytes, matches: fingerprint) else {
-                return ("github.com serves a key with a different fingerprint.", nil)
+                return (String(localized: "github.com serves a key with a different fingerprint."), nil)
             }
-            return ("github.com serves a key with this fingerprint.", bytes)
+            return (String(localized: "github.com serves a key with this fingerprint."), bytes)
         case .mastodonLookup:
             guard let website = card.website,
                   Verify.mastodonVerified(json: data, website: CanonicalURI.website(website.address,
                                                                                     insecure: website.insecure))
             else {
-                return ("\(target.host) has not verified the website.", nil)
+                return (String(localized: "\(target.host) has not verified the website."), nil)
             }
-            return ("\(target.host) verified the website link.", nil)
+            return (String(localized: "\(target.host) verified the website link."), nil)
         }
     }
 }
@@ -151,7 +171,7 @@ import SwiftUI
             }
         }
         .grounded()
-        .navigationTitle(card.name ?? "Card")
+        .navigationTitle(card.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear {
             commit()
@@ -181,7 +201,7 @@ import SwiftUI
         } message: {
             Text("The day, the place and the note go with it. There is no undo for a meeting.")
         }
-        .confirmationDialog("Forget \(card.name ?? "this person")?", isPresented: $confirmingForget, titleVisibility: .visible) {
+        .confirmationDialog(PersonView.forgetTitle(card.name), isPresented: $confirmingForget, titleVisibility: .visible) {
             Button("Forget", role: .destructive) {
                 forget()
             }
@@ -207,7 +227,7 @@ import SwiftUI
                     report(outcome.message, for: target.kind)
                 }
             } catch {
-                report("\(target.host): \(PersonDetail.describe(error))", for: target.kind)
+                report(PersonView.describe(error, host: target.host), for: target.kind)
             }
             busy = nil
         }
@@ -255,17 +275,5 @@ import SwiftUI
         } catch {
             model.error = AppError(error)
         }
-    }
-
-    nonisolated private static func describe(_ error: any Error) -> String {
-        if let fetch = error as? ExplicitFetch.Error {
-            switch fetch {
-            case .notHTTPS: return "not an https address."
-            case .noResponse: return "no response."
-            case .status(let code): return "answered \(code)."
-            case .tooLarge: return "answer too large."
-            }
-        }
-        return "could not be reached."
     }
 }

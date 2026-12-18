@@ -68,15 +68,15 @@ nonisolated struct LockScreenCardView: View {
     static func spoken(_ presentation: Presentation) -> String {
         switch presentation {
         case .card(_, let name?):
-            "\(name)'s Hatband card, as a QR code. Scan it to get the card."
+            String(localized: "\(name)'s Hatband card, as a QR code. Scan it to get the card.")
         case .card(_, nil):
-            "A Hatband card, as a QR code. Scan it to get the card."
+            String(localized: "A Hatband card, as a QR code. Scan it to get the card.")
         case .dimmed:
-            "Hatband card hidden. Tap to show it."
+            String(localized: "Hatband card hidden. Tap to show it.")
         case .expired:
-            "Hatband card expired. Open Hatband to share it again."
+            String(localized: "Hatband card expired. Open Hatband to share it again.")
         case .unavailable:
-            "Hatband card unavailable. Open Hatband."
+            String(localized: "Hatband card unavailable. Open Hatband.")
         }
     }
 
@@ -96,7 +96,7 @@ nonisolated struct LockScreenCardView: View {
             }
     }
 
-    private func message(_ text: String) -> some View {
+    private func message(_ text: LocalizedStringKey) -> some View {
         HStack(spacing: 10) {
             glyph
             Text(text)

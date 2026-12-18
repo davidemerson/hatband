@@ -131,10 +131,10 @@ import SwiftUI
         } label: {
             PlusRow {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(stop.person.card.name ?? "Unnamed")
+                    Text(stop.person.card.displayName)
                     HStack(spacing: 6) {
                         if withDay {
-                            Text(stop.encounter.date, format: .dateTime.day().month(.abbreviated).year())
+                            Text(DayText.abbreviated(stop.encounter.date))
                                 .font(Theme.mono)
                                 .foregroundStyle(Theme.tertiary)
                         }
@@ -250,9 +250,8 @@ import SwiftUI
     nonisolated static func mapSummary(_ stops: [Stop]) -> String {
         let fixed = stops.compactMap { $0.encounter.fix }
         let places = Set(fixed.map { [$0.latitudeHundredths, $0.longitudeHundredths] }).count
-        let summary = AttributedString(
-            localized: "Map: ^[\(fixed.count) meeting](inflect: true) in ^[\(places) place](inflect: true)")
-        return String(summary.characters)
+        return String(localized: "Map: \(fixed.count) meetings in \(places) places",
+                      comment: "Plural twice: meetings, then the places they were in")
     }
 
     nonisolated static func coordinate(of fix: Fix) -> CLLocationCoordinate2D {

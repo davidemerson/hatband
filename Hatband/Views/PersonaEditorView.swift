@@ -63,7 +63,7 @@ import SwiftUI
         }
         .sensoryFeedback(.error, trigger: refusals)
         .grounded()
-        .navigationTitle(draft?.label ?? "Persona")
+        .navigationTitle(draft?.label ?? String(localized: "Persona"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -217,14 +217,14 @@ import SwiftUI
         }
     }
 
-    @ViewBuilder private func meter(form: CardForm, title: String) -> some View {
+    @ViewBuilder private func meter(form: CardForm, title: LocalizedStringKey) -> some View {
         HStack {
             Text(title)
             Spacer()
             if let budget = meters[form]?.budget {
                 ByteMeter(budget: budget, form: form, compact: true)
             } else if meters[form] != nil {
-                Text(form == .lockScreen ? "too big for the Lock Screen" : "cannot build")
+                Text(form == .lockScreen ? LocalizedStringKey("too big for the Lock Screen") : LocalizedStringKey("cannot build"))
                     .font(Theme.mono)
                     .foregroundStyle(Theme.danger)
             }
@@ -352,13 +352,13 @@ import SwiftUI
     nonisolated static func committed(_ draft: Persona) -> Committed {
         let label = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !label.isEmpty else {
-            return .refused("Give the persona a label.")
+            return .refused(String(localized: "Give the persona a label."))
         }
         if let displayName = draft.displayName, !FieldValidator.name(displayName, limits: .file).isAccepted {
-            return .refused("The name on the card is too long, or has characters a card cannot carry.")
+            return .refused(String(localized: "The name on the card is too long, or has characters a card cannot carry."))
         }
         if draft.isAlias, (draft.aliasProfile?.name ?? "").isEmpty {
-            return .refused("An alias needs a name: open Alias Details.")
+            return .refused(String(localized: "An alias needs a name: open Alias Details."))
         }
         var committed = draft
         committed.label = label

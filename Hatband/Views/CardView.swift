@@ -38,7 +38,7 @@ import SwiftUI
                     } label: {
                         // Filled while a card is live, so "am I still sharing?"
                         // is answered without reopening the sheet that started it.
-                        Label(model.sharing == nil ? "Lock Screen" : "Lock Screen, sharing",
+                        Label(model.sharing == nil ? LocalizedStringKey("Lock Screen") : LocalizedStringKey("Lock Screen, sharing"),
                               systemImage: model.sharing == nil ? "lock.iphone" : "lock.iphone.open")
                     }
                     Menu {
@@ -141,7 +141,7 @@ import SwiftUI
                     .padding(12)
                     .accessibilityLabel("Your card as a QR code")
             } else if let shown {
-                Text(shown.problem ?? "This card is too big for a QR code. Share it as a file.")
+                Text(shown.problem ?? String(localized: "This card is too big for a QR code. Share it as a file."))
                     .font(.footnote)
                     .foregroundStyle(.black)
                     .multilineTextAlignment(.center)
@@ -184,13 +184,13 @@ import SwiftUI
     private var shareMenu: some View {
         Menu {
             if let url = shown?.fileURL {
-                ShareLink(item: url, preview: SharePreview(shown?.card?.name ?? "Hatband card")) {
+                ShareLink(item: url, preview: SharePreview(shown?.card?.name ?? String(localized: "Hatband card"))) {
                     Label("Share as link", systemImage: "link")
                 }
             }
             if let persona = selected, let bytes = shown?.fileBytes {
                 ShareLink(item: CardFile(bytes: bytes, name: CardView.fileBase(shown?.card?.name ?? persona.label) + ".hatband"),
-                          preview: SharePreview("Hatband card")) {
+                          preview: SharePreview(String(localized: "Hatband card"))) {
                     Label("Share as file", systemImage: "doc")
                 }
             }
@@ -268,7 +268,7 @@ import SwiftUI
     /// The full-QR card of the selected persona and its code, plus the
     /// file card behind the share menu.
     private func rendered() -> Rendered {
-        guard let persona = selected else { return Rendered(problem: "Add a persona to show a card.") }
+        guard let persona = selected else { return Rendered(problem: String(localized: "Add a persona to show a card.")) }
         do {
             let card = try model.card(for: persona, form: .fullQR)
             let code = try Budget.qrCode(for: card, form: .fullQR)
@@ -368,13 +368,13 @@ import SwiftUI
     private func render() {
         guard files == nil else { return }
         guard let persona = model.selectedPersona else {
-            problem = "Add a persona to print a card."
+            problem = String(localized: "Add a persona to print a card.")
             return
         }
         do {
             let card = try model.card(for: persona, form: .fullQR)
             guard let code = try Budget.qrCode(for: card, form: .fullQR) else {
-                problem = "This card is too big for a QR code. Share it as a file instead."
+                problem = String(localized: "This card is too big for a QR code. Share it as a file instead.")
                 return
             }
             let base = CardView.fileBase(card.name ?? persona.label)

@@ -25,7 +25,7 @@ import UIKit
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Text(card.name ?? "Unnamed")
+                        Text(card.displayName)
                             .font(.title2.bold())
                         if card.flags.contains(.alias) {
                             Image(systemName: Theme.flower)
@@ -43,7 +43,7 @@ import UIKit
                         .foregroundStyle(trustColor)
                     // A card nobody signed was never issued: its day is the day it was read.
                     if person.trust != .unverified {
-                        Text("Card issued " + CivilDay.text(card.issuedDay))
+                        Text("Card issued \(DayText.issued(card.issuedDay))")
                             .font(Theme.mono)
                             .foregroundStyle(Theme.tertiary)
                     }
@@ -63,11 +63,11 @@ import UIKit
     private var trustText: String {
         switch person.trust {
         case .inPerson:
-            return "Met in person, " + (person.createdAt.formatted(date: .abbreviated, time: .omitted))
+            return String(localized: "Met in person, \(DayText.abbreviated(person.createdAt))")
         case .byFile:
-            return "Received as a file or link, " + (person.createdAt.formatted(date: .abbreviated, time: .omitted))
+            return String(localized: "Received as a file or link, \(DayText.abbreviated(person.createdAt))")
         case .keyChanged:
-            return "Key changed and accepted by you"
+            return String(localized: "Key changed and accepted by you")
         case .unverified:
             return person.source.notSignedText ?? String(localized: "Not signed")
         }
@@ -143,7 +143,7 @@ import UIKit
                 }
             }
             Spacer()
-            CopyButton(text: row.text, label: "Copy " + row.label)
+            CopyButton(text: row.text, label: String(localized: "Copy \(row.label)", comment: "Copies a field; the label names it"))
         }
         .buttonStyle(.borderless)
     }
@@ -189,15 +189,16 @@ import UIKit
             }
             if let ssh = card.ssh, let kind = SSHPublicKey.Kind(rawValue: ssh.kind), kind != .rsa,
                let key = try? SSHPublicKey(kind: kind, inlineBytes: ssh.bytes) {
-                CopyButton(text: key.authorizedKeysLine(), label: "Copy authorized_keys line",
-                           title: "Copy authorized_keys line")
+                CopyButton(text: key.authorizedKeysLine(), label: String(localized: "Copy authorized_keys line"),
+                           title: String(localized: "Copy authorized_keys line"))
                 if let email = card.email {
                     CopyButton(text: key.allowedSignersLine(principal: email),
-                               label: "Copy allowed_signers line", title: "Copy allowed_signers line")
+                               label: String(localized: "Copy allowed_signers line"),
+                               title: String(localized: "Copy allowed_signers line"))
                 }
             }
             if let gpgKey = person.gpgKey {
-                Label("GPG key on file, \(gpgKey.count) bytes", systemImage: "key")
+                Label("GPG key on file, \(Int64(gpgKey.count).formatted(.byteCount(style: .file)))", systemImage: "key")
                     .foregroundStyle(.secondary)
             } else if let fingerprint = card.gpgFingerprint {
                 if let email = card.email, let at = email.lastIndex(of: "@") {
@@ -308,10 +309,7 @@ import UIKit
         Section("Meetings") {
             ForEach($encounters) { $encounter in
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(encounter.date, style: .date)
-                        Text(encounter.date, style: .time)
-                    }
+                    Text(encounter.date.formatted(date: .abbreviated, time: .shortened))
                     .font(Theme.mono)
                     .foregroundStyle(Theme.tertiary)
                     TextField("Where", text: $encounter.label)
@@ -322,7 +320,13 @@ import UIKit
                         .onSubmit {
                             commit()
                         }
-                    Text(encounter.fix.map { "Near " + ReviewSheet.coordinateText($0) } ?? "No location")
+                    Group {
+                        if let fix = encounter.fix {
+                            Text("Near \(ReviewSheet.coordinateText(fix))")
+                        } else {
+                            Text("No location")
+                        }
+                    }
                         .font(Theme.mono)
                         .foregroundStyle(Theme.tertiary)
                 }
@@ -415,7 +419,7 @@ import UIKit
             Button(action: addToContacts) {
                 Label("Add to Contacts", systemImage: "person.crop.circle.badge.plus")
             }
-            ShareLink(item: vcardFile, preview: SharePreview(person.card.name ?? "Card")) {
+            ShareLink(item: vcardFile, preview: SharePreview(person.card.displayName)) {
                 Label("Share as vCard", systemImage: "square.and.arrow.up")
             }
         } footer: {

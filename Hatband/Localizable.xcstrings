@@ -1,0 +1,924 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@" : {},
+    "%@ Your changes to this persona were not saved." : {},
+    "%@ answered %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ answered %2$@."
+          }
+        }
+      }
+    },
+    "%@ could not be reached." : {},
+    "%@ did not return a key." : {},
+    "%@ has not verified the website." : {},
+    "%@ is not an https address." : {},
+    "%@ keys are not supported." : {},
+    "%@ returned a key with a different fingerprint." : {},
+    "%@ verified the website link." : {},
+    "%@'s Hatband card, as a QR code. Scan it to get the card." : {},
+    "%@, %@ (±%@)" : {
+      "comment" : "Latitude, longitude and how far off they may be",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@ (±%3$@)"
+          }
+        }
+      }
+    },
+    "%@, %@. QR version %lld, near the limit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@. QR version %3$lld, near the limit."
+          }
+        }
+      }
+    },
+    "%@, %@. QR version %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@. QR version %3$lld."
+          }
+        }
+      }
+    },
+    "%@, %@. Too big for a QR code; share it as a file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@. Too big for a QR code; share it as a file."
+          }
+        }
+      }
+    },
+    "%@, %@. Too big for the Lock Screen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@. Too big for the Lock Screen."
+          }
+        }
+      }
+    },
+    "%@, the host knows it. Copy link." : {},
+    "%@. Copied." : {},
+    "%@. Copy link." : {},
+    "%@: %@" : {
+      "comment" : "A field left off the card, and why",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@: links are not allowed." : {},
+    "%lld channels" : {
+      "comment" : "Plural: how many channels a persona shares",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld channel"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld channels"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld characters" : {
+      "comment" : "The length of a card's link",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld character"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld characters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of the people you have scanned could not be opened. They stay stored; everyone else is here." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld person you have scanned could not be opened. They stay stored; everyone else is here."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of the people you have scanned could not be opened. They stay stored; everyone else is here."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld people" : {
+      "comment" : "Plural: how many people go in the vCard file",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld person"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld people"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "+" : {},
+    "2 hours" : {},
+    "30 minutes" : {},
+    "8 hours" : {},
+    "<their Mastodon instance>" : {},
+    "<their email domain>" : {},
+    "A Hatband card, as a QR code. Scan it to get the card." : {},
+    "A blank field is not saved." : {},
+    "A card in the hatband, as on 16 June 1904." : {},
+    "A card that is not Hatband's cannot carry a key." : {},
+    "A name is needed, up to 64 bytes." : {},
+    "A name is needed." : {},
+    "A persona shares a subset of your profile under its own key. An alias has a name and details of its own." : {},
+    "A privacy-first business card exchange application. No account, no server, no data collection." : {},
+    "About" : {},
+    "Add a persona first." : {},
+    "Add a persona to print a card." : {},
+    "Add a persona to show a card." : {},
+    "Add a tag" : {},
+    "Add alias" : {},
+    "Add field" : {},
+    "Add meeting only" : {},
+    "Add persona" : {},
+    "Add the tag %@" : {},
+    "Add to Contacts" : {},
+    "Alias" : {},
+    "Alias Details" : {},
+    "Alias: %@" : {},
+    "Allow location in Settings" : {},
+    "Allow the camera in Settings" : {},
+    "Already in People. This adds a meeting." : {},
+    "An alias carries a name and details of its own; nothing from your profile goes on its card." : {},
+    "An alias needs a name: open Alias Details." : {},
+    "An export holds everything, sealed with a passphrase. Import one to restore a new iPhone or to merge an older copy into this one." : {},
+    "An export made on your old iPhone holds the seed. Its personas and people are combined with what is here." : {},
+    "Anyone who has already scanned it keeps that card, and you cannot issue it again: the key is not reused." : {},
+    "App lock" : {},
+    "Apple Maps" : {},
+    "At" : {},
+    "At %@" : {},
+    "At a conference or a meetup, name it once and every card you save there gets it as the place and a tag." : {},
+    "At least %lld characters" : {},
+    "Before you export" : {},
+    "Both send the name, company, numbers, addresses and links. The vCard also carries the day you met, your note and any key. Neither sends where you were." : {},
+    "Bring Hatband to the front and try again." : {},
+    "Calendly" : {},
+    "Calendly path or URL" : {},
+    "Cancel" : {},
+    "Cancelled." : {},
+    "Cannot contain “%@”." : {},
+    "Card" : {},
+    "Card expired. Open Hatband." : {},
+    "Card found" : {},
+    "Card issued %@" : {},
+    "Card key fingerprint" : {},
+    "Change event…" : {},
+    "Change photo" : {},
+    "Channels" : {},
+    "Channels: %@" : {},
+    "Characters in the link" : {},
+    "Check %@" : {},
+    "Check %@ for a verified link" : {
+      "comment" : "A button; the host is a domain name"
+    },
+    "Check %@ for this GPG key" : {
+      "comment" : "A button; the host is a domain name"
+    },
+    "Check %@ for this SSH key" : {
+      "comment" : "A button; the host is a domain name"
+    },
+    "Check again" : {},
+    "Check the email address." : {},
+    "Check the phone number. Use the international form, starting with +." : {},
+    "Checking…" : {},
+    "Choose an export…" : {},
+    "Choose photo" : {},
+    "Clear Due filter" : {},
+    "Clear filters" : {},
+    "Clear follow-up" : {},
+    "Clear tag filter" : {},
+    "Close" : {},
+    "Colour" : {},
+    "Company" : {},
+    "Company and title" : {},
+    "Confirm the change to how the people you have scanned are protected." : {},
+    "Continue" : {},
+    "Continue as %@" : {},
+    "Copied" : {},
+    "Copy" : {},
+    "Copy %@" : {
+      "comment" : "Copies a field; the label names it"
+    },
+    "Copy allowed_signers line" : {},
+    "Copy authorized_keys line" : {},
+    "Copy the words" : {},
+    "Crash and hang reports iOS hands to Hatband. They stay here, in full, until you share or delete them; nothing is sent on its own." : {},
+    "Create export" : {},
+    "Custom fields" : {},
+    "Day" : {},
+    "Delete" : {},
+    "Delete this meeting?" : {},
+    "Delete this persona?" : {},
+    "Delete “%@”?" : {},
+    "Diagnostics" : {},
+    "Different key" : {},
+    "Discard" : {},
+    "Discard Changes" : {},
+    "Discard this card?" : {},
+    "Discard your changes?" : {},
+    "Done" : {},
+    "Due" : {},
+    "Due follow-ups" : {},
+    "Duration" : {},
+    "Each card carries what the person put on it, the day you met and your note. Never where you were." : {},
+    "Ed25519 and ECDSA keys go in the code; RSA travels as a fingerprint. A GPG key is kept only when it hashes to the fingerprint, and rides in file and link shares." : {},
+    "Email" : {},
+    "Email %lld" : {},
+    "Empty." : {},
+    "End" : {},
+    "End event mode" : {},
+    "End event mode (%@)" : {},
+    "Ends at %@" : {},
+    "Enter the key's fingerprint first." : {},
+    "Envelope" : {},
+    "Erase" : {},
+    "Erase and start over" : {},
+    "Erase and start over?" : {},
+    "Erase everything" : {},
+    "Erase everything?" : {},
+    "Event" : {},
+    "Event mode" : {},
+    "Event mode ended" : {},
+    "Event mode is on: %@" : {},
+    "Event mode on: %@" : {},
+    "Event name" : {},
+    "Every person stored on this iPhone is removed, with where you met them." : {},
+    "Every person you have scanned and where you met them will be deleted. Your own card and signing seed go too. This cannot be undone." : {},
+    "Everyone" : {},
+    "Everything: your card, personas, signing seed, the people you have scanned and where you met them, sealed on this iPhone. Whoever has the file and the passphrase has all of it." : {},
+    "Export" : {},
+    "Export %lld people as an unencrypted vCard" : {
+      "comment" : "Plural: how many people go in the vCard file",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Export %lld person as an unencrypted vCard"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Export %lld people as an unencrypted vCard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Export as vCard" : {},
+    "Export as vCard file…" : {},
+    "Export first" : {},
+    "Face ID or the passcode was not accepted." : {},
+    "Face ID or your passcode before the people you have scanned. Showing your own card never asks." : {},
+    "Fetch key from %@" : {
+      "comment" : "A button; the host is a domain name"
+    },
+    "Fields" : {},
+    "Filter cleared" : {},
+    "Finding a rough location" : {},
+    "Finding a rough location…" : {},
+    "First" : {},
+    "Follow up %@" : {},
+    "Follow up on" : {},
+    "Follow up, due %@" : {},
+    "Follow-up" : {},
+    "Follow-up cleared" : {},
+    "Follow-up set for %@" : {},
+    "For" : {},
+    "For %lld of these people the export carried a different key. The key pinned on this iPhone stays; their card was not replaced." : {
+      "comment" : "Plural: the number of people",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "For %lld of these people the export carried a different key. The key pinned on this iPhone stays; their card was not replaced."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "For %lld of these people the export carried a different key. The key pinned on this iPhone stays; their card was not replaced."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "For how long" : {},
+    "Forget" : {},
+    "Forget %@?" : {},
+    "Forget this person?" : {},
+    "Forgot %@." : {},
+    "Forgot a person." : {},
+    "Forgotten" : {},
+    "From photo" : {},
+    "From your profile" : {},
+    "Full card" : {},
+    "GPG" : {},
+    "GPG fingerprint" : {},
+    "GPG key" : {},
+    "GPG key on file, %@" : {},
+    "GPG public key, armored" : {},
+    "GPL-3.0-or-later, with permission to distribute through the App Store (COPYING.iOS). The format library is Apache-2.0; the wire format is CC-BY-4.0." : {},
+    "GitHub" : {},
+    "GitHub user or URL" : {},
+    "Give the event a name." : {},
+    "Give the persona a label." : {},
+    "Group by" : {},
+    "Group meetings by" : {},
+    "Hatband" : {},
+    "Hatband cannot open its storage." : {},
+    "Hatband card" : {},
+    "Hatband card expired. Open Hatband to share it again." : {},
+    "Hatband card hidden. Tap to show it." : {},
+    "Hatband card unavailable. Open Hatband." : {},
+    "Hatband has no server and no account. Nothing leaves this iPhone unless you tap a button that names where it goes. These are all of them." : {},
+    "Hatband keeps everything on this iPhone, so a new one starts empty unless you choose a way across. Both are off until you turn them on, and both can be changed later in Settings. An export from Settings works either way." : {},
+    "Hatband people" : {},
+    "Hatband uses the camera only to read a card: its QR code, or the text of a paper card." : {},
+    "Hatband's key is missing from the keychain. Restore from an export." : {},
+    "Hex digits only, an even number of them." : {},
+    "Hidden while the screen is recorded or mirrored." : {},
+    "Hide passphrase" : {},
+    "Home Screen widget" : {},
+    "How long the card stays up. Leave it empty for the length you chose last." : {},
+    "If you kept your identity in iCloud Keychain, it can take a few minutes to arrive on a new iPhone." : {},
+    "Import from an export…" : {},
+    "In the file" : {},
+    "Include in backup" : {},
+    "Inspector" : {},
+    "Issued" : {},
+    "Keep" : {},
+    "Keep Editing" : {},
+    "Keep Hatband when you change phones" : {},
+    "Keep at least one persona." : {},
+    "Keep my identity in iCloud Keychain" : {},
+    "Keep the code on the Always-On display" : {},
+    "Key" : {},
+    "Key changed and accepted by you" : {},
+    "Key fetched from %@ and kept." : {},
+    "Key on file, %@" : {},
+    "Keys" : {},
+    "Keys kept" : {},
+    "Kind" : {},
+    "Label" : {},
+    "Label, such as Work" : {},
+    "Last export" : {},
+    "Last met" : {},
+    "Left out" : {},
+    "License" : {},
+    "Link" : {},
+    "LinkedIn" : {},
+    "LinkedIn slug or URL" : {},
+    "Links" : {},
+    "Live Activities are not available on this iPhone." : {},
+    "Live Activities are off for Hatband. Turn them on in Settings › Hatband › Live Activities, then try again." : {},
+    "Location is off for Hatband" : {},
+    "Lock Screen" : {},
+    "Lock Screen card" : {},
+    "Lock Screen card. Ask for the full card for keys." : {},
+    "Lock Screen channels" : {},
+    "Lock Screen key fingerprint" : {},
+    "Lock Screen, sharing" : {},
+    "Lock scanned people behind Face ID or passcode" : {},
+    "Locked" : {},
+    "Looks like %@, already in People. One of the two is not signed, so Hatband keeps them as separate people." : {},
+    "Map: %lld meetings in %lld places" : {
+      "comment" : "Plural twice: meetings, then the places they were in",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map: %#@meetings@ in %#@places@"
+          },
+          "substitutions" : {
+            "meetings" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg meeting"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg meetings"
+                    }
+                  }
+                }
+              }
+            },
+            "places" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg place"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg places"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Mastodon" : {},
+    "Mastodon, @user@instance" : {},
+    "Meeting" : {},
+    "Meetings" : {},
+    "Merge" : {},
+    "Merged" : {},
+    "Met %@" : {
+      "comment" : "When you last met; the date is relative, such as yesterday"
+    },
+    "Met %@ · %@" : {
+      "comment" : "When and where you last met",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Met %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Met in person, %@" : {},
+    "More" : {},
+    "Name" : {},
+    "Name and address?" : {},
+    "Name hidden" : {},
+    "Name on the card (optional)" : {},
+    "Name shown" : {},
+    "Name, company, tag, place" : {},
+    "Near %@" : {},
+    "Needs an @." : {},
+    "Never" : {},
+    "Never in a QR code; carried by file and link shares, at most 256 pixels and 12 KB, stripped of camera data." : {},
+    "New cards get this place and tag." : {},
+    "New person" : {},
+    "New persona" : {},
+    "Newer card" : {},
+    "Newer card from someone you know" : {},
+    "No QR code in that photo." : {},
+    "No analytics, no crash reporting service, no push notifications, no iCloud sync. A card travels inside a QR code or a file; when someone without the app scans you, their browser reads the card from the link's fragment, which browsers never send to hatband.link." : {},
+    "No answer from %@. It may not know that one, or you may be offline." : {},
+    "No card text found in that photo. Try again closer, in good light." : {},
+    "No card." : {},
+    "No channels" : {},
+    "No company" : {},
+    "No contact details on this card." : {},
+    "No database key" : {},
+    "No event" : {},
+    "No follow-ups due" : {},
+    "No groups" : {},
+    "No identity" : {},
+    "No key on this card." : {},
+    "No location" : {},
+    "No one here" : {},
+    "No persona" : {},
+    "No place named" : {},
+    "No response from %@." : {},
+    "No tag" : {},
+    "No user name or password in a link." : {},
+    "Nobody vouches for these details. Check them, and change anything that was read wrong. Hatband keeps this person apart from anyone whose signed card you scan." : {},
+    "Nobody yet" : {},
+    "Nobody you found has a follow-up due today or earlier." : {},
+    "Nobody you found is tagged %@." : {},
+    "None" : {},
+    "None." : {},
+    "Not a valid host name." : {},
+    "Not a valid path." : {},
+    "Not a valid user name." : {},
+    "Not an armored OpenPGP public key." : {},
+    "Not in the code; carried by file and link shares." : {},
+    "Not saved: %@" : {},
+    "Not signed" : {},
+    "Not signed — read from a contact QR code" : {},
+    "Not signed — read from a paper card" : {},
+    "Not the site expected here: %@." : {},
+    "Note" : {},
+    "Note where you met" : {},
+    "Notes and tags" : {},
+    "Nothing but an id." : {},
+    "Nothing here can be saved yet." : {},
+    "Nothing to export yet." : {},
+    "Nothing to recover." : {},
+    "Nowhere yet" : {},
+    "OK" : {},
+    "On the Lock Screen until %@" : {},
+    "Only one @." : {},
+    "Only what you choose goes on your card, and it stays on this iPhone." : {},
+    "Only when you tap" : {},
+    "Open Hatband and set up your card first." : {},
+    "Open Hatband and try again." : {},
+    "Open Hatband." : {},
+    "Open Settings" : {},
+    "Opening…" : {},
+    "Opens Hatband on your card, ready to be scanned." : {},
+    "Opens Hatband's scanner to read someone's card." : {},
+    "Opens the camera to read someone's card." : {},
+    "Or pick a photo of the code." : {},
+    "Other readings" : {},
+    "Other readings for %@" : {},
+    "Other words" : {},
+    "PDF card" : {},
+    "PNG, 1024 pixels" : {},
+    "Paper card from a photo" : {},
+    "Passphrase" : {},
+    "Paste the whole line: type, base64 and comment." : {},
+    "People" : {},
+    "People who have your card will see a key change on your next card, and have to accept it. Restore from an export instead if you have one." : {},
+    "Persona" : {},
+    "Persona id" : {},
+    "Personas" : {},
+    "Personas…" : {},
+    "Phone" : {},
+    "Phone %lld" : {},
+    "Phone, +353 87 123 4567" : {},
+    "Photo" : {},
+    "Photo, in file and link shares" : {},
+    "Photograph a paper card" : {},
+    "Pick from Contacts" : {},
+    "Place" : {},
+    "Previous key" : {},
+    "Print" : {},
+    "Profile" : {},
+    "Profile…" : {},
+    "Pronouns" : {},
+    "Pronouns travel with your name on every card but the Lock Screen one. A title goes wherever the company does." : {},
+    "Pronouns, e.g. she/her" : {},
+    "Pronouns: %@" : {},
+    "Protection" : {},
+    "Puts your Hatband card on the Lock Screen for others to scan." : {},
+    "QR v%lld" : {
+      "comment" : "QR code version"
+    },
+    "QR v%lld, near the limit" : {
+      "comment" : "QR code version"
+    },
+    "QR version" : {},
+    "RSA key, stored as %@" : {},
+    "RSA keys travel as a fingerprint only." : {},
+    "Reachable only over http; the card says so." : {},
+    "Read the license on github.com" : {},
+    "Reading the card" : {},
+    "Reading the card…" : {},
+    "Received as a file or link, %@" : {},
+    "Recent" : {},
+    "Remove" : {},
+    "Remove %@" : {
+      "comment" : "Removes a tag"
+    },
+    "Remove the options before the key type." : {},
+    "Remove the people that cannot be opened" : {},
+    "Remove the photo" : {},
+    "Remove the stored GPG key" : {},
+    "Remove the stored RSA key" : {},
+    "Remove them?" : {},
+    "Removed" : {},
+    "Rendered on this iPhone. Each file carries the full signed card." : {},
+    "Replace" : {},
+    "Replace the identity in iCloud Keychain?" : {},
+    "Report a vulnerability privately" : {},
+    "Restore" : {},
+    "Restore from export" : {},
+    "Restore only into a fresh Hatband. Erase everything first, or merge instead." : {},
+    "Restored" : {},
+    "Roughly where you are, when you save" : {},
+    "SSH" : {},
+    "SSH key" : {},
+    "SSH public key line" : {},
+    "SVG" : {},
+    "Save" : {},
+    "Save or send the export" : {},
+    "Scan" : {},
+    "Scan a Card" : {},
+    "Scan a card" : {},
+    "Scan a card and the person appears here." : {},
+    "Scan someone and the meeting lands here." : {},
+    "Scan to get my card" : {},
+    "Sealing…" : {},
+    "Second" : {},
+    "Security and threat model, in the README" : {},
+    "Security-key (FIDO) keys cannot be carried on a card." : {},
+    "Sequence" : {},
+    "Set Card" : {},
+    "Set a follow-up date" : {},
+    "Set a passcode on this iPhone first. Showing your own card never asks." : {},
+    "Set up Hatband before merging an export." : {},
+    "Settings" : {},
+    "Share" : {},
+    "Share %@" : {},
+    "Share My Card on the Lock Screen" : {},
+    "Share as file" : {},
+    "Share as link" : {},
+    "Share as vCard" : {},
+    "Share my card on the Lock Screen for ${duration}" : {},
+    "Share on Lock Screen" : {},
+    "Sharing" : {},
+    "Sharing starts and stops only from here. The card leaves the Lock Screen when the time is up." : {},
+    "Sharing until %@" : {},
+    "Show My Card" : {},
+    "Show my ${persona} card" : {},
+    "Show my name" : {},
+    "Show on Lock Screen" : {},
+    "Show passphrase" : {},
+    "Showing your own card never asks." : {},
+    "Shown in People under Due from that day on. Hatband sends no reminder." : {},
+    "Shown on the Card tab" : {},
+    "Shows one persona's card while this Focus is on." : {},
+    "Signal" : {},
+    "Signal link, signal.me/#…" : {},
+    "Signature" : {},
+    "Signed by the card's key" : {},
+    "Signing key fingerprint" : {},
+    "Size" : {},
+    "Someone in People already has this card's id, and one of the two is not signed. Hatband keeps them apart, so this card cannot be saved." : {},
+    "Sort by" : {},
+    "Sort, group and export" : {},
+    "Source and proofs, on github.com" : {},
+    "Source code" : {},
+    "Start" : {},
+    "Start a new identity" : {},
+    "Start a new identity, keep my people" : {},
+    "Start a new identity?" : {},
+    "Start event mode…" : {},
+    "Start with" : {},
+    "Start with + and the country code." : {},
+    "Starting…" : {},
+    "Stop sharing" : {},
+    "Stored data is damaged." : {},
+    "Support the work" : {},
+    "Tag" : {},
+    "Tag, %@ if blank" : {},
+    "Tagged %@" : {},
+    "Tags" : {},
+    "Takes one photo of the card in view and reads its text on this iPhone." : {},
+    "Tap to show card" : {},
+    "Text" : {},
+    "That QR code is not a card." : {},
+    "That card is bigger than Hatband will read." : {},
+    "That contact card has nothing in it Hatband can keep." : {},
+    "That contact card holds characters no card may hold, so it was not read." : {},
+    "That contact card is too large to read." : {},
+    "That contact card is vCard version %@, which Hatband cannot read." : {},
+    "That is a private key. Paste the public one; a private key would go out on your card." : {},
+    "That is not a Hatband card." : {},
+    "That photo could not be made small enough." : {},
+    "That photo could not be read." : {},
+    "The Lock Screen card could not start. Try again." : {},
+    "The answer from %@ was too large." : {},
+    "The camera could not start. Pick a photo of the code instead." : {},
+    "The camera is restricted on this iPhone. Pick a photo of the code instead." : {},
+    "The camera scanner is not available here. Pick a photo of the code instead." : {},
+    "The card and every meeting go. You have ten seconds to undo." : {},
+    "The card is not saved, and nor is what you typed for this meeting." : {},
+    "The card is too large for the Lock Screen." : {},
+    "The card on the Lock Screen is compact: your name, up to two channels and your key fingerprint. Choose the channels in the persona editor." : {},
+    "The card to show. Leave it empty for the one already selected." : {},
+    "The card you have stays as it is; only this meeting is added." : {},
+    "The card's signature does not verify. It has been changed since it was signed." : {},
+    "The company name is too long." : {},
+    "The country code cannot start with 0." : {},
+    "The day, the place and the note go with it. There is no undo for a meeting." : {},
+    "The key data has trailing bytes." : {},
+    "The key data is malformed." : {},
+    "The key data is not valid base64." : {},
+    "The key does not match the card's fingerprint." : {},
+    "The key is not a point on its curve." : {},
+    "The key that opens the people you have scanned is not on this iPhone. Restore them from an export, or remove them in Settings." : {},
+    "The key that opens them is not on this iPhone, so they can never be read here. Your card and personas stay. Restore an export afterwards to bring people back." : {},
+    "The keychain is not available. Lock and unlock this iPhone, then try again." : {},
+    "The keychain refused (%@). Lock and unlock this iPhone, then try again." : {},
+    "The name alone does not fit the Lock Screen card." : {},
+    "The name on the card is too long, or has characters a card cannot carry." : {},
+    "The part before the @ is not valid." : {},
+    "The people stored here can still be opened." : {},
+    "The people you have scanned stay behind Face ID or your passcode." : {},
+    "The persona counter could not be read. Try again." : {},
+    "The photo could not be taken. Try again." : {},
+    "The photo is read on this iPhone and thrown away at once. Hatband never keeps it." : {},
+    "The photo was read on this iPhone and is already gone." : {},
+    "The signature does not verify" : {},
+    "The signature does not verify." : {},
+    "The store is not open" : {},
+    "The store is not open." : {},
+    "The type does not match the key data." : {},
+    "The words you were given" : {},
+    "There is no identity in iCloud Keychain to continue as." : {},
+    "They were saved again since, so the newer copy stays." : {},
+    "This Signal link contains your phone number. Anyone who scans the card gets it, even when the phone field is left out." : {},
+    "This card belongs to an alias persona." : {},
+    "This card is signed by a key that is not the one you have for this person. Someone may be pretending to be them, or they may have a new phone. Check with them before trusting it." : {},
+    "This card is too big for a QR code. Share it as a file instead." : {},
+    "This card is too big for a QR code. Share it as a file." : {},
+    "This card was made by a newer Hatband. Update Hatband to read it." : {},
+    "This export becomes this iPhone's Hatband: card, personas, signing seed and the people you had scanned." : {},
+    "This export holds a different identity from the card on this iPhone. Start a new identity here, then merge the export from Settings." : {},
+    "This file is not encrypted. Anyone who gets a copy can read every name, number, address and note in it. Once it leaves Hatband, Hatband cannot protect it or take it back." : {},
+    "This iPhone's Hatband data was written by version %llu, which is newer than this app. Update Hatband to open it." : {},
+    "This key does not hash to the fingerprint above." : {},
+    "This person is no longer on your phone." : {},
+    "This persona is gone." : {},
+    "This replaces the identity of %@ in iCloud Keychain. An iPhone still using it keeps working." : {},
+    "This was made by a newer Hatband. Update the app to read it." : {},
+    "Title" : {},
+    "Title or role" : {},
+    "Title: %@" : {},
+    "Too big for any QR code." : {},
+    "Too long." : {},
+    "Too many Live Activities are running. End one and try again." : {},
+    "Too short." : {},
+    "Trust new key" : {},
+    "Try again" : {},
+    "Type it in" : {},
+    "Undo" : {},
+    "Unknown persona" : {},
+    "Unlock" : {},
+    "Unlock first." : {},
+    "Unlock the people you have scanned." : {},
+    "Unlock this iPhone and try again." : {},
+    "Unlock your iPhone to open Hatband." : {},
+    "Unnamed" : {
+      "comment" : "A card with no name on it"
+    },
+    "Unsigned card" : {},
+    "Until you end it, every card you save has this event as the place you met and the tag on the person. You can change either before saving. A blank tag is the event's name." : {},
+    "Up to %lld fields, labels to 24 bytes. A QR code carries values to 128 bytes; files and links to 1024." : {},
+    "Update card" : {},
+    "Use" : {},
+    "Use my own" : {},
+    "Username link" : {},
+    "Valid, made on this iPhone." : {},
+    "Value" : {},
+    "Verify" : {},
+    "Website" : {},
+    "Website %lld" : {},
+    "What leaves your phone" : {},
+    "What's in this QR" : {},
+    "When you change phones" : {},
+    "Where" : {},
+    "Where (a place or an event)" : {},
+    "Wire format, in the README" : {},
+    "Write it down. The export opens only with this passphrase; there is no other way in, and no one to ask." : {},
+    "Wrong key length: %lld bytes." : {},
+    "Wrong length: %lld." : {},
+    "Wrong passphrase, or the file was changed. Check the words and try again." : {},
+    "You tap %@ on a person whose card carries a GPG fingerprint and an email address. The two are separate buttons; neither falls back to the other." : {},
+    "You tap %@ on a person whose card carries a GPG fingerprint." : {},
+    "You tap %@ on a person whose card carries a GitHub username and a GPG fingerprint." : {},
+    "You tap %@ on a person whose card carries a GitHub username and an SSH key, or beside your own GitHub username while you edit your profile." : {},
+    "You tap %@ on a person whose card carries a Mastodon address and a website, or beside your own address while you edit your profile." : {},
+    "You tap a link on someone's card. Safari opens it; Hatband itself fetches nothing." : {},
+    "You tap the Where tab. The map asks Apple for tiles around the coarse positions Hatband kept, nothing finer; the timeline under it needs nothing from anywhere." : {},
+    "Your card" : {},
+    "Your card and the people you have scanned are here, but the seed that signs your card stayed on the iPhone they came from. Without it Hatband cannot show or share your card." : {},
+    "Your card as a QR code" : {},
+    "Your card is on your iPhone" : {},
+    "Your card on the Home Screen. The widget keeps a compact copy of it, readable once this iPhone has been unlocked since restart." : {},
+    "Your card, personas and every person you have scanned leave this iPhone. This cannot be undone." : {},
+    "Your card, personas and signing seed from iCloud Keychain, with the same keys, so the people who have your card see no change. The people you had scanned come only from a backup or an export." : {},
+    "Your card, personas, signing seed and every person you have scanned leave this iPhone. People who scanned you keep their copy. There is no way back but an export made first." : {},
+    "Your card, your personas and your signing seed are kept in iCloud Keychain, end-to-end encrypted, so a new iPhone signed in to your Apple Account can continue as you with the same keys. The people you have scanned never go there. This is the one thing Hatband sends off this iPhone without you tapping a button each time." : {},
+    "Your card, your signing seed, the people you have scanned and the key that opens them go into iCloud and computer backups, and come back when one is restored to a new iPhone or moved with Quick Start. A computer backup has to be encrypted for the keys to come along. Apple can read an iCloud backup unless Advanced Data Protection is on for your account. Off, all of it exists on this iPhone alone." : {},
+    "Your identity here stays. Personas and people from the export are added; a newer copy of a person replaces an older one, and meetings are combined." : {},
+    "Your name is always on the Lock Screen card. Channels that do not fit are dropped, last first." : {},
+    "Your personas keep their names and fields but are signed with new keys. Everyone who has your card will see a warning that your key changed the next time they scan it." : {},
+    "Your pronouns, %@, go with your name on this card." : {},
+    "Your signing identity is missing" : {},
+    "cannot build" : {},
+    "github.com did not return a key." : {},
+    "github.com does not list this SSH key." : {},
+    "github.com lists this SSH key." : {},
+    "github.com serves a key with a different fingerprint." : {},
+    "github.com serves a key with this fingerprint." : {},
+    "hatband.link" : {},
+    "iCloud Keychain holds another Hatband identity, %@, from another iPhone. This iPhone's identity is not kept there." : {},
+    "iCloud Keychain holds another Hatband identity, from another iPhone. This iPhone's identity is not kept there." : {},
+    "iCloud Keychain holds another identity, from another iPhone. That iPhone keeps working, but it can no longer be restored from iCloud Keychain." : {},
+    "iCloud Keychain holds the identity of %@, from another iPhone. That iPhone keeps working, but it can no longer be restored from iCloud Keychain." : {},
+    "more than %lld extra fields" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "more than %lld extra field"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "more than %lld extra fields"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "no location" : {},
+    "not encrypted" : {},
+    "openpgpkey.<their email domain>" : {},
+    "share as a file" : {},
+    "too big for the Lock Screen" : {},
+    "your card" : {}
+  },
+  "version" : "1.0"
+}

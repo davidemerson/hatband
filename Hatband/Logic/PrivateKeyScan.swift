@@ -22,5 +22,5 @@ nonisolated enum PrivateKeyScan {
         return first.contains("PRIVATE KEY")
     }
 
-    static let refusal = "That is a private key. Paste the public one; a private key would go out on your card."
+    static let refusal = String(localized: "That is a private key. Paste the public one; a private key would go out on your card.")
 }

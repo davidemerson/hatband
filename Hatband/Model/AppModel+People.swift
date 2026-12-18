@@ -106,9 +106,9 @@ extension AppModel {
     /// `people`: an answer that arrives after a Forget must not put the
     /// record back.
     func update(_ person: Person) throws {
-        guard let key = dbKey else { throw AppError.storage("Unlock first.") }
+        guard let key = dbKey else { throw AppError.storage(String(localized: "Unlock first.")) }
         guard people.contains(where: { $0.personaID == person.personaID }) else {
-            throw AppError.storage("This person is no longer on your phone.")
+            throw AppError.storage(String(localized: "This person is no longer on your phone."))
         }
         var updated = person
         updated.updatedAt = AppModel.wholeSecondsNow()
@@ -144,7 +144,7 @@ extension AppModel {
     /// holds a newer meeting that the old copy would overwrite.
     func restoreForgotten() throws {
         guard let person = undo else { return }
-        guard let key = dbKey else { throw AppError.storage("Unlock first.") }
+        guard let key = dbKey else { throw AppError.storage(String(localized: "Unlock first.")) }
         if people.contains(where: { $0.personaID == person.personaID }) {
             undo = nil
             undoGeneration += 1
@@ -218,7 +218,7 @@ extension AppModel {
     /// fingerprint and fits the file cap.
     func storeVerifiedGPGKey(_ bytes: [UInt8], for person: Person) throws {
         guard let fingerprint = person.card.gpgFingerprint, Verify.certificate(bytes, matches: fingerprint) else {
-            throw AppError.storage("The key does not match the card's fingerprint.")
+            throw AppError.storage(String(localized: "The key does not match the card's fingerprint."))
         }
         guard FieldValidator.gpgKey(byteCount: bytes.count, limits: .file).isAccepted else {
             throw AppError.tooLarge
@@ -358,7 +358,7 @@ extension AppModel {
     }
 
     private func openedStore() throws -> Store {
-        guard let store else { throw AppError.storage("The store is not open.") }
+        guard let store else { throw AppError.storage(String(localized: "The store is not open.")) }
         return store
     }
 }

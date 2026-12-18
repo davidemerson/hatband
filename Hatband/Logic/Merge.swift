@@ -40,7 +40,7 @@ nonisolated enum Merge {
     /// so a Hatband card that names it is not theirs.
     static func outcome(existing: Person?, incoming: Card) -> Outcome {
         if incoming.publicKey != nil || incoming.signature != nil, !incoming.signatureIsValid {
-            return .rejected("The signature does not verify.")
+            return .rejected(String(localized: "The signature does not verify."))
         }
         guard let existing else { return .new }
         if existing.trust == .unverified {

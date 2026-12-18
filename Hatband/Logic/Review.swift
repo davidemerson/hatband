@@ -80,30 +80,30 @@ nonisolated enum CardFields {
     /// name and a title precedes the company, where a card reads them.
     static func present(in card: Card) -> [CardField] {
         var fields: [CardField] = []
-        if let value = card.name { fields.append(CardField(id: name, label: "Name", value: value)) }
-        if let value = card.pronouns { fields.append(CardField(id: pronouns, label: "Pronouns", value: value)) }
-        if let value = card.title { fields.append(CardField(id: title, label: "Title", value: value)) }
-        if let value = card.company { fields.append(CardField(id: company, label: "Company", value: value)) }
-        if let value = card.phone { fields.append(CardField(id: phone, label: "Phone", value: value)) }
-        if let value = card.email { fields.append(CardField(id: email, label: "Email", value: value)) }
+        if let value = card.name { fields.append(CardField(id: name, label: String(localized: "Name"), value: value)) }
+        if let value = card.pronouns { fields.append(CardField(id: pronouns, label: String(localized: "Pronouns"), value: value)) }
+        if let value = card.title { fields.append(CardField(id: title, label: String(localized: "Title"), value: value)) }
+        if let value = card.company { fields.append(CardField(id: company, label: String(localized: "Company"), value: value)) }
+        if let value = card.phone { fields.append(CardField(id: phone, label: String(localized: "Phone"), value: value)) }
+        if let value = card.email { fields.append(CardField(id: email, label: String(localized: "Email"), value: value)) }
         if let value = card.website {
-            fields.append(CardField(id: website, label: "Website",
+            fields.append(CardField(id: website, label: String(localized: "Website"),
                                     value: CanonicalURI.website(value.address, insecure: value.insecure)))
         }
-        if let value = card.github { fields.append(CardField(id: github, label: "GitHub", value: value)) }
-        if let value = card.linkedin { fields.append(CardField(id: linkedin, label: "LinkedIn", value: value)) }
-        if let value = card.mastodon { fields.append(CardField(id: mastodon, label: "Mastodon", value: value)) }
-        if let value = card.signal { fields.append(CardField(id: signal, label: "Signal", value: display(signal: value))) }
-        if let value = card.calendly { fields.append(CardField(id: calendly, label: "Calendly", value: value)) }
-        if let value = card.ssh { fields.append(CardField(id: ssh, label: "SSH key", value: display(ssh: value))) }
+        if let value = card.github { fields.append(CardField(id: github, label: String(localized: "GitHub"), value: value)) }
+        if let value = card.linkedin { fields.append(CardField(id: linkedin, label: String(localized: "LinkedIn"), value: value)) }
+        if let value = card.mastodon { fields.append(CardField(id: mastodon, label: String(localized: "Mastodon"), value: value)) }
+        if let value = card.signal { fields.append(CardField(id: signal, label: String(localized: "Signal"), value: display(signal: value))) }
+        if let value = card.calendly { fields.append(CardField(id: calendly, label: String(localized: "Calendly"), value: value)) }
+        if let value = card.ssh { fields.append(CardField(id: ssh, label: String(localized: "SSH key"), value: display(ssh: value))) }
         if let value = card.gpgFingerprint {
-            fields.append(CardField(id: gpgFingerprint, label: "GPG fingerprint", value: display(gpgFingerprint: value)))
+            fields.append(CardField(id: gpgFingerprint, label: String(localized: "GPG fingerprint"), value: display(gpgFingerprint: value)))
         }
         for field in card.custom {
             fields.append(CardField(id: customID(field.label), label: field.label, value: field.value))
         }
-        if let value = card.photo { fields.append(CardField(id: photo, label: "Photo", value: "\(value.count) bytes")) }
-        if let value = card.gpgKey { fields.append(CardField(id: gpgKey, label: "GPG key", value: "\(value.count) bytes")) }
+        if let value = card.photo { fields.append(CardField(id: photo, label: String(localized: "Photo"), value: Int64(value.count).formatted(.byteCount(style: .file)))) }
+        if let value = card.gpgKey { fields.append(CardField(id: gpgKey, label: String(localized: "GPG key"), value: Int64(value.count).formatted(.byteCount(style: .file)))) }
         return fields
     }
 
@@ -234,7 +234,7 @@ nonisolated struct Review: Identifiable, Equatable, Sendable {
             }
             switch verdict {
             case .reject(let reason):
-                dropped.append(field.label + ": " + reason)
+                dropped.append(String(localized: "\(field.label): \(reason)", comment: "A field left off the card, and why"))
             case .ok, .warning:
                 items.append(Item(id: field.id, label: field.label, value: field.value, verdict: verdict, included: true))
                 if field.id == CardFields.gpgKey {

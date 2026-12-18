@@ -12,9 +12,9 @@ import SwiftUI
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("\(budget.bytes) B")
+            Text(ByteMeter.bytesText(budget))
             if !compact {
-                Text("\(budget.characters) chars")
+                Text(ByteMeter.charactersText(budget))
             }
             Text(ByteMeter.versionText(budget, form: form))
         }
@@ -28,27 +28,41 @@ import SwiftUI
         form == .lockScreen ? Budget.lockScreenMaxVersion : Budget.fullQRMaxVersion
     }
 
+    /// The size in the locale's own words for bytes, never rounded to
+    /// kilobytes: a QR code's capacity is counted byte by byte.
+    nonisolated static func bytesText(_ budget: Budget) -> String {
+        Int64(budget.bytes).formatted(.byteCount(style: .memory, allowedUnits: .bytes))
+    }
+
+    nonisolated static func charactersText(_ budget: Budget) -> String {
+        String(localized: "\(budget.characters) characters", comment: "The length of a card's link")
+    }
+
     /// The version, and whether it is close to the limit. "Near the limit" is
     /// the part the colour used to carry on its own.
     nonisolated static func versionText(_ budget: Budget, form: CardForm) -> String {
         guard let version = budget.version, version <= limit(form) else {
-            return form == .lockScreen ? "too big for the Lock Screen" : "share as a file"
+            return form == .lockScreen
+                ? String(localized: "too big for the Lock Screen") : String(localized: "share as a file")
         }
-        return near(version, form: form) ? "QR v\(version), near the limit" : "QR v\(version)"
+        return near(version, form: form)
+            ? String(localized: "QR v\(version), near the limit", comment: "QR code version")
+            : String(localized: "QR v\(version)", comment: "QR code version")
     }
 
     /// Read aloud as a sentence rather than three numbers run together: the
     /// combined form said "412 B 88 chars QR v8".
     nonisolated static func spoken(_ budget: Budget, form: CardForm) -> String {
-        let size = "\(budget.bytes) bytes, \(budget.characters) characters"
+        let bytes = bytesText(budget)
+        let characters = charactersText(budget)
         guard let version = budget.version, version <= limit(form) else {
             return form == .lockScreen
-                ? "\(size). Too big for the Lock Screen."
-                : "\(size). Too big for a QR code; share it as a file."
+                ? String(localized: "\(bytes), \(characters). Too big for the Lock Screen.")
+                : String(localized: "\(bytes), \(characters). Too big for a QR code; share it as a file.")
         }
         return near(version, form: form)
-            ? "\(size). QR version \(version), near the limit."
-            : "\(size). QR version \(version)."
+            ? String(localized: "\(bytes), \(characters). QR version \(version), near the limit.")
+            : String(localized: "\(bytes), \(characters). QR version \(version).")
     }
 
     /// Colour is reinforcement now, not the message.
@@ -129,11 +143,11 @@ import SwiftUI
 /// A passphrase entry that can be shown in the clear: generated
 /// passphrases are read off paper, so the words must be checkable.
 @MainActor struct PassphraseField: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var text: String
     @State private var revealed = false
 
-    init(_ title: String, text: Binding<String>) {
+    init(_ title: LocalizedStringKey, text: Binding<String>) {
         self.title = title
         _text = text
     }
@@ -162,7 +176,7 @@ import SwiftUI
 
     /// The reveal button's VoiceOver label.
     nonisolated static func toggleLabel(revealed: Bool) -> String {
-        revealed ? "Hide passphrase" : "Show passphrase"
+        revealed ? String(localized: "Hide passphrase") : String(localized: "Show passphrase")
     }
 }
 
@@ -252,7 +266,7 @@ extension CopyButton where Content == CopyButtonFace {
 
     var body: some View {
         if let title {
-            Text(copied ? "Copied" : title)
+            copied ? Text("Copied") : Text(title)
         } else {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
         }
@@ -282,7 +296,7 @@ extension CopyButton where Content == CopyButtonFace {
                     Image(systemName: "xmark.circle")
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("Remove \(tag)")
+                .accessibilityLabel(Text("Remove \(tag)", comment: "Removes a tag"))
             }
         }
         TextField("Add a tag", text: $text)
@@ -299,11 +313,14 @@ extension CopyButton where Content == CopyButtonFace {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(offered, id: \.self) { name in
-                        Button("+ " + name) {
+                        Button {
                             tags.append(name)
                             onChange()
+                        } label: {
+                            Label(name, systemImage: "plus")
                         }
                         .buttonStyle(.bordered)
+                        .accessibilityLabel(Text("Add the tag \(name)"))
                     }
                 }
             }
@@ -319,15 +336,44 @@ extension CopyButton where Content == CopyButtonFace {
     }
 }
 
-/// A card's `issuedDay` as yyyy-mm-dd.
-nonisolated enum CivilDay {
-    static func text(_ issuedDay: UInt32) -> String {
-        let day = Day.civil(Int(issuedDay))
-        return "\(day.year)-\(twoDigits(day.month))-\(twoDigits(day.day))"
+nonisolated extension Card {
+    /// The name, or "Unnamed": the one word for a card without one, wherever
+    /// a name would go.
+    var displayName: String {
+        name ?? String(localized: "Unnamed", comment: "A card with no name on it")
+    }
+}
+
+/// The two ways the app writes a day, one per context: how long ago, for
+/// when you last met someone, and the abbreviated date everywhere else. The
+/// locale decides the words and the order.
+nonisolated enum DayText {
+    /// "yesterday", "3 weeks ago", for the middle of a sentence.
+    static func relative(_ date: Date, now: Date = Date()) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.dateTimeStyle = .named
+        formatter.unitsStyle = .full
+        formatter.formattingContext = .middleOfSentence
+        return formatter.localizedString(for: date, relativeTo: now)
     }
 
-    private static func twoDigits(_ value: Int) -> String {
-        value < 10 ? "0\(value)" : "\(value)"
+    /// "17 Dec 2026", "Dec 17, 2026".
+    static func abbreviated(_ date: Date) -> String {
+        date.formatted(date: .abbreviated, time: .omitted)
+    }
+
+    /// A card's `issuedDay`, a civil day with no time zone, as an
+    /// abbreviated date. Formatted in UTC so no zone moves it a day.
+    static func issued(_ issuedDay: UInt32) -> String {
+        let day = Day.civil(Int(issuedDay))
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        guard let date = utc.date(from: DateComponents(year: day.year, month: day.month, day: day.day)) else {
+            return "\(day.year)-\(day.month)-\(day.day)"
+        }
+        var style = Date.FormatStyle(date: .abbreviated, time: .omitted)
+        style.timeZone = utc.timeZone
+        return date.formatted(style)
     }
 }
 

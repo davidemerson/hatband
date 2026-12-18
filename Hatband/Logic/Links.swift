@@ -16,35 +16,35 @@ nonisolated enum Links {
     static func rows(for card: Card) -> [Row] {
         var rows: [Row] = []
         if let phone = card.phone {
-            rows.append(row("phone", "Phone", phone, url: CanonicalURI.phone(phone)))
+            rows.append(row("phone", String(localized: "Phone"), phone, url: CanonicalURI.phone(phone)))
         }
         if let email = card.email {
-            rows.append(row("email", "Email", email, url: CanonicalURI.email(email)))
+            rows.append(row("email", String(localized: "Email"), email, url: CanonicalURI.email(email)))
         }
         if let website = card.website {
             let url = CanonicalURI.website(website.address, insecure: website.insecure)
-            rows.append(row("website", "Website", website.address, url: url))
+            rows.append(row("website", String(localized: "Website"), website.address, url: url))
         }
         if let github = card.github {
-            rows.append(row("github", "GitHub", github, url: CanonicalURI.github(github)))
+            rows.append(row("github", String(localized: "GitHub"), github, url: CanonicalURI.github(github)))
         }
         if let linkedin = card.linkedin {
-            rows.append(row("linkedin", "LinkedIn", linkedin, url: CanonicalURI.linkedin(linkedin)))
+            rows.append(row("linkedin", String(localized: "LinkedIn"), linkedin, url: CanonicalURI.linkedin(linkedin)))
         }
         if let mastodon = card.mastodon {
-            rows.append(row("mastodon", "Mastodon", mastodon, url: CanonicalURI.mastodon(mastodon)?.profile))
+            rows.append(row("mastodon", String(localized: "Mastodon"), mastodon, url: CanonicalURI.mastodon(mastodon)?.profile))
         }
         if let signal = card.signal {
             rows.append(signalRow(signal))
         }
         if let calendly = card.calendly {
-            rows.append(row("calendly", "Calendly", calendly, url: CanonicalURI.calendly(calendly)))
+            rows.append(row("calendly", String(localized: "Calendly"), calendly, url: CanonicalURI.calendly(calendly)))
         }
         if let ssh = card.ssh {
-            rows.append(Row(id: "ssh", label: "SSH", text: sshText(ssh), url: nil, domain: nil, mono: true))
+            rows.append(Row(id: "ssh", label: String(localized: "SSH"), text: sshText(ssh), url: nil, domain: nil, mono: true))
         }
         if let fingerprint = card.gpgFingerprint {
-            rows.append(Row(id: "gpg", label: "GPG", text: gpgText(fingerprint), url: nil, domain: nil, mono: true))
+            rows.append(Row(id: "gpg", label: String(localized: "GPG"), text: gpgText(fingerprint), url: nil, domain: nil, mono: true))
         }
         for (index, field) in card.custom.enumerated() {
             rows.append(customRow(field, index: index))
@@ -163,16 +163,16 @@ nonisolated enum Links {
     /// What the editors and inspector call a channel.
     static func label(for key: FieldKey) -> String {
         switch key {
-        case .phone: return "Phone"
-        case .email: return "Email"
-        case .website: return "Website"
-        case .github: return "GitHub"
-        case .linkedin: return "LinkedIn"
-        case .mastodon: return "Mastodon"
-        case .signal: return "Signal"
-        case .calendly: return "Calendly"
-        case .ssh: return "SSH key"
-        case .gpgFingerprint: return "GPG fingerprint"
+        case .phone: return String(localized: "Phone")
+        case .email: return String(localized: "Email")
+        case .website: return String(localized: "Website")
+        case .github: return String(localized: "GitHub")
+        case .linkedin: return String(localized: "LinkedIn")
+        case .mastodon: return String(localized: "Mastodon")
+        case .signal: return String(localized: "Signal")
+        case .calendly: return String(localized: "Calendly")
+        case .ssh: return String(localized: "SSH key")
+        case .gpgFingerprint: return String(localized: "GPG fingerprint")
         default: return String(describing: key)
         }
     }
@@ -217,10 +217,10 @@ nonisolated enum Links {
         switch signal {
         case .username(let bytes):
             let link = try? SignalLink(username: bytes)
-            return row("signal", "Signal", "Username link", url: link?.url)
+            return row("signal", String(localized: "Signal"), String(localized: "Username link"), url: link?.url)
         case .phone(let number):
             let link = try? SignalLink(phone: number)
-            return row("signal", "Signal", number, url: link?.url)
+            return row("signal", String(localized: "Signal"), number, url: link?.url)
         }
     }
 

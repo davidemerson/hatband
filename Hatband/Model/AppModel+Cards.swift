@@ -31,7 +31,7 @@ extension AppModel {
     /// been added after onboarding. Read once by `load()` and held; throws
     /// while that read has not succeeded.
     func storedPersonaIndex() throws -> UInt32? {
-        guard personaIndexKnown else { throw AppError.storage("The persona counter could not be read. Try again.") }
+        guard personaIndexKnown else { throw AppError.storage(String(localized: "The persona counter could not be read. Try again.")) }
         return personaIndexCounter
     }
 
@@ -176,7 +176,7 @@ extension AppModel {
     /// cards changes: a new label rides in no card and leaves it alone.
     func update(_ persona: Persona) async throws {
         guard let index = personas.firstIndex(where: { $0.id == persona.id }) else {
-            throw AppError.storage("Unknown persona")
+            throw AppError.storage(String(localized: "Unknown persona"))
         }
         let existing = personas[index]
         var updated = persona

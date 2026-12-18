@@ -75,14 +75,14 @@ import SwiftUI
             }
             Section("Envelope") {
                 row("Persona id", Hex.string(card.personaID), mono: true)
-                row("Issued", CivilDay.text(card.issuedDay), mono: true)
-                row("Sequence", String(card.seq))
+                row("Issued", DayText.issued(card.issuedDay), mono: true)
+                row("Sequence", card.seq.formatted())
                 row("Colour", Palette.color(at: card.color).name)
                 if card.flags.contains(.alias) {
-                    row("Alias", "This card belongs to an alias persona.")
+                    row("Alias", String(localized: "This card belongs to an alias persona."))
                 }
                 if card.flags.contains(.photoAvailable) {
-                    row("Photo", "Not in the code; carried by file and link shares.")
+                    row("Photo", String(localized: "Not in the code; carried by file and link shares."))
                 }
                 if let key = card.publicKey {
                     VStack(alignment: .leading, spacing: 2) {
@@ -92,22 +92,23 @@ import SwiftUI
                         FingerprintText(bytes: KeyFingerprint(publicKey: key)?.full ?? key)
                     }
                 }
-                row("Signature", card.signatureIsValid ? "Valid, made on this iPhone." : "None.")
+                row("Signature", card.signatureIsValid
+                    ? String(localized: "Valid, made on this iPhone.") : String(localized: "None."))
             }
             Section("Size") {
                 if let budget = shown.budget {
-                    row("Bytes", String(budget.bytes))
-                    row("Characters in the link", String(budget.characters))
-                    row("QR version", budget.version.map { String($0) } ?? "Too big for any QR code.")
+                    row("Size", ByteMeter.bytesText(budget))
+                    row("Characters in the link", budget.characters.formatted())
+                    row("QR version", budget.version.map { String($0) } ?? String(localized: "Too big for any QR code."))
                     ByteMeter(budget: budget, form: .fullQR)
                 }
             }
         } else {
-            Text(shown.problem?.message ?? "No card.")
+            Text(shown.problem?.message ?? String(localized: "No card."))
         }
     }
 
-    private func row(_ label: String, _ value: String, mono: Bool = false) -> some View {
+    private func row(_ label: LocalizedStringKey, _ value: String, mono: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
                 .font(.caption)

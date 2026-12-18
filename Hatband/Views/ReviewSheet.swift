@@ -124,7 +124,7 @@ import SwiftUI
             HStack {
                 Text("Issued")
                 Spacer()
-                Text(CivilDay.text(review.card.issuedDay))
+                Text(DayText.issued(review.card.issuedDay))
                     .font(Theme.mono)
                     .foregroundStyle(Theme.tertiary)
             }
@@ -345,7 +345,11 @@ import SwiftUI
                     .strikethrough()
                     .foregroundStyle(.secondary)
             }
-            Text(change.new ?? "Removed")
+            if let new = change.new {
+                Text(new)
+            } else {
+                Text("Removed")
+            }
         }
     }
 
@@ -387,17 +391,17 @@ import SwiftUI
     }
 
     private var title: String {
-        guard review.foreign != nil else { return review.card.name ?? "Card" }
+        guard review.foreign != nil else { return review.card.displayName }
         let name = ForeignDraft.trim(draft.name)
-        return name.isEmpty ? String(localized: "Card") : name
+        return name.isEmpty ? String(localized: "Unnamed", comment: "A card with no name on it") : name
     }
 
     private var signatureText: String {
         switch review.signature {
-        case .valid: return "Signed by the card's key"
-        case .invalid: return "The signature does not verify"
-        case .unsigned: return "Unsigned card"
-        case .compact: return "Lock Screen card"
+        case .valid: return String(localized: "Signed by the card's key")
+        case .invalid: return String(localized: "The signature does not verify")
+        case .unsigned: return String(localized: "Unsigned card")
+        case .compact: return String(localized: "Lock Screen card")
         }
     }
 
@@ -498,11 +502,15 @@ import SwiftUI
         return false
     }
 
-    /// Hundredths of a degree and a kilometre radius.
-    nonisolated static func coordinateText(_ fix: Fix) -> String {
-        let latitude = Double(fix.latitudeHundredths) / 100
-        let longitude = Double(fix.longitudeHundredths) / 100
-        let kilometres = max(1, (fix.accuracyMetres + 500) / 1000)
-        return "\(latitude), \(longitude) (±\(kilometres) km)"
+    /// Hundredths of a degree, and the radius in the reader's own units:
+    /// kilometres or miles, as the locale measures a road.
+    nonisolated static func coordinateText(_ fix: Fix, locale: Locale = .current) -> String {
+        let degrees = FloatingPointFormatStyle<Double>(locale: locale).precision(.fractionLength(2))
+        let latitude = (Double(fix.latitudeHundredths) / 100).formatted(degrees)
+        let longitude = (Double(fix.longitudeHundredths) / 100).formatted(degrees)
+        let kilometres = Double(max(1, (fix.accuracyMetres + 500) / 1000))
+        let radius = Measurement(value: kilometres, unit: UnitLength.kilometers)
+            .formatted(.measurement(width: .abbreviated, usage: .road).locale(locale))
+        return String(localized: "\(latitude), \(longitude) (±\(radius))", comment: "Latitude, longitude and how far off they may be")
     }
 }

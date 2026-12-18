@@ -18,13 +18,13 @@ nonisolated enum FetchTarget: Equatable, Sendable {
         func title(host: String) -> String {
             switch self {
             case .wkdAdvanced, .wkdDirect, .keysOpenPGP:
-                return "Fetch key from \(host)"
+                return String(localized: "Fetch key from \(host)", comment: "A button; the host is a domain name")
             case .githubKeys:
-                return "Check \(host) for this SSH key"
+                return String(localized: "Check \(host) for this SSH key", comment: "A button; the host is a domain name")
             case .githubGPG:
-                return "Check \(host) for this GPG key"
+                return String(localized: "Check \(host) for this GPG key", comment: "A button; the host is a domain name")
             case .mastodonLookup:
-                return "Check \(host) for a verified link"
+                return String(localized: "Check \(host) for a verified link", comment: "A button; the host is a domain name")
             }
         }
     }

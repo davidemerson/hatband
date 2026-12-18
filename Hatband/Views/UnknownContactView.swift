@@ -34,7 +34,7 @@ import UIKit
         // the left reads as a save, and the buttons that actually file the
         // contact are further down the card.
         controller.navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: "Close", style: .plain, target: context.coordinator, action: #selector(Coordinator.finish))
+            title: String(localized: "Close"), style: .plain, target: context.coordinator, action: #selector(Coordinator.finish))
         return UINavigationController(rootViewController: controller)
     }
 

@@ -25,7 +25,7 @@ import SwiftUI
                         }
                     }
                     LabeledContent("In the file") {
-                        Text("^[\(chosen.count) person](inflect: true)")
+                        Text("\(chosen.count) people", comment: "Plural: how many people go in the vCard file")
                     }
                 } footer: {
                     Text("Each card carries what the person put on it, the day you met and your note. Never where you were.")
@@ -44,7 +44,7 @@ import SwiftUI
                 Section {
                     ShareLink(item: file, preview: SharePreview(file.name)) {
                         Label {
-                            Text("Export ^[\(chosen.count) person](inflect: true) as an unencrypted vCard")
+                            Text("Export \(chosen.count) people as an unencrypted vCard", comment: "Plural: how many people go in the vCard file")
                         } icon: {
                             Image(systemName: "square.and.arrow.up")
                         }

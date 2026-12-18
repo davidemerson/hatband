@@ -23,7 +23,7 @@ import UniformTypeIdentifiers
                         .font(.title2.bold())
                     Text("Your card and the people you have scanned are here, but the seed that signs your card stayed on the iPhone they came from. Without it Hatband cannot show or share your card.")
                         .foregroundStyle(.secondary)
-                    Button(working ? "Checking…" : "Check again") {
+                    Button(working ? LocalizedStringKey("Checking…") : LocalizedStringKey("Check again")) {
                         run { await model.checkRecoveryAgain() }
                     }
                     .disabled(working)
@@ -37,7 +37,7 @@ import UniformTypeIdentifiers
                         }
                     } else {
                         PassphraseField("The words you were given", text: $passphrase)
-                        Button(working ? "Opening…" : "Restore") {
+                        Button(working ? LocalizedStringKey("Opening…") : LocalizedStringKey("Restore")) {
                             restore()
                         }
                         .disabled(working || passphrase.isEmpty)

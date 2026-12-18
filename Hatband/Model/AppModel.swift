@@ -377,7 +377,7 @@ import UIKit
     private func performUnlock() async -> Bool {
         let generation = lockGeneration
         do {
-            guard let data = try await keys.read(KeyName.database, prompt: "Unlock the people you have scanned.") else {
+            guard let data = try await keys.read(KeyName.database, prompt: String(localized: "Unlock the people you have scanned.")) else {
                 guard generation == lockGeneration else { return false }
                 databaseKeyMissing = true
                 throw AppError.storage(String(localized: "The key that opens the people you have scanned is not on this iPhone. Restore them from an export, or remove them in Settings."))
@@ -445,7 +445,7 @@ import UIKit
         try keys.write(KeyName.database, keyData, access: .database(appLock: appLock, includeInBackup: includeInBackup))
         signingIdentity = identity
         seedAbsent = false
-        let persona = Persona(id: AppModel.randomPersonaID(), label: "Personal", keyIndex: 0, color: 1,
+        let persona = Persona(id: AppModel.randomPersonaID(), label: String(localized: "Personal", comment: "The first persona's label"), keyIndex: 0, color: 1,
                               channels: profile.presentChannels)
         var settings = Settings()
         settings.appLock = appLock
@@ -508,7 +508,7 @@ import UIKit
     /// The identity `load()` read, or onboarding or a restore set. Throws
     /// until then.
     func identity() throws -> Identity {
-        guard let signingIdentity else { throw AppError.storage("No identity") }
+        guard let signingIdentity else { throw AppError.storage(String(localized: "No identity")) }
         return signingIdentity
     }
 

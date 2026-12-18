@@ -249,7 +249,7 @@ nonisolated enum LastExport {
                     PassphraseField("At least \(ExportView.minimumLength) characters", text: $own)
                 } else {
                     MonoText(generated)
-                    CopyButton(text: generated, label: "Copy the words", title: "Copy")
+                    CopyButton(text: generated, label: String(localized: "Copy the words"), title: String(localized: "Copy"))
                     Button("Other words") {
                         generated = Passphrase.generate()
                     }
@@ -266,7 +266,7 @@ nonisolated enum LastExport {
                         Label("Save or send the export", systemImage: "square.and.arrow.up")
                     }
                 } else {
-                    Button(working ? "Sealing…" : "Create export") {
+                    Button(working ? LocalizedStringKey("Sealing…") : LocalizedStringKey("Create export")) {
                         create()
                     }
                     .disabled(!ready || working)
@@ -301,6 +301,7 @@ nonisolated enum LastExport {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        return "Hatband-" + formatter.string(from: date) + ".hatband-export"
+        // A file name, the same in every language, like the card's own.
+        return "Hatband-\(formatter.string(from: date)).hatband-export"
     }
 }

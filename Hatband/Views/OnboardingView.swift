@@ -155,7 +155,7 @@ import UniformTypeIdentifiers
         var result = profile
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty, FieldValidator.name(trimmedName, limits: .file).isAccepted else {
-            problem = "A name is needed, up to 64 bytes."
+            problem = String(localized: "A name is needed, up to 64 bytes.")
             return nil
         }
         result.name = trimmedName
@@ -164,7 +164,7 @@ import UniformTypeIdentifiers
             result.company = nil
         } else {
             guard FieldValidator.company(trimmedCompany, limits: .file).isAccepted else {
-                problem = "The company name is too long."
+                problem = String(localized: "The company name is too long.")
                 return nil
             }
             result.company = trimmedCompany
@@ -173,7 +173,7 @@ import UniformTypeIdentifiers
             result.phone = nil
         } else {
             guard let normalized = try? Normalize.phone(phone) else {
-                problem = "Check the phone number. Use the international form, starting with +."
+                problem = String(localized: "Check the phone number. Use the international form, starting with +.")
                 return nil
             }
             result.phone = normalized
@@ -182,7 +182,7 @@ import UniformTypeIdentifiers
             result.email = nil
         } else {
             guard let normalized = try? Normalize.email(email) else {
-                problem = "Check the email address."
+                problem = String(localized: "Check the email address.")
                 return nil
             }
             result.email = normalized

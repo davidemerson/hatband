@@ -107,7 +107,7 @@ nonisolated struct ProfileDraft: Equatable {
 
         let trimmedName = ProfileDraft.trim(name)
         if trimmedName.isEmpty {
-            problems["name"] = "A name is needed."
+            problems["name"] = String(localized: "A name is needed.")
         } else if apply(FieldValidator.name(trimmedName, limits: .file), "name") {
             profile.name = trimmedName
         }
@@ -151,7 +151,7 @@ nonisolated struct ProfileDraft: Equatable {
                 if apply(FieldValidator.website(site.address, limits: .file), "website") {
                     profile.website = Website(address: site.address, insecure: site.insecure)
                     if site.insecure {
-                        warnings["website"] = "Reachable only over http; the card says so."
+                        warnings["website"] = String(localized: "Reachable only over http; the card says so.")
                     }
                 }
             } catch {
@@ -244,7 +244,7 @@ nonisolated struct ProfileDraft: Equatable {
             } else {
                 certificate = OpenPGP.dearmor(gpgKey)
                 if certificate == nil {
-                    problems["gpgKey"] = "Not an armored OpenPGP public key."
+                    problems["gpgKey"] = String(localized: "Not an armored OpenPGP public key.")
                 }
             }
         }
@@ -254,10 +254,10 @@ nonisolated struct ProfileDraft: Equatable {
                 if OpenPGP.fingerprint(ofCertificate: certificate) == fingerprint {
                     profile.gpgKey = certificate
                 } else {
-                    problems["gpgKey"] = "This key does not hash to the fingerprint above."
+                    problems["gpgKey"] = String(localized: "This key does not hash to the fingerprint above.")
                 }
             } else {
-                problems["gpgKey"] = "Enter the key's fingerprint first."
+                problems["gpgKey"] = String(localized: "Enter the key's fingerprint first.")
             }
         }
 
@@ -386,40 +386,40 @@ nonisolated struct ProfileDraft: Equatable {
     static func describe(_ error: any Error) -> String {
         guard let error = error as? Normalize.Error else { return String(describing: error) }
         switch error {
-        case .empty: return "Empty."
-        case .invalidCharacter(let character): return "Cannot contain “\(character)”."
-        case .missingPlus: return "Start with + and the country code."
-        case .invalidCountryCode: return "The country code cannot start with 0."
-        case .tooShort: return "Too short."
-        case .tooLong: return "Too long."
-        case .missingAt: return "Needs an @."
-        case .multipleAt: return "Only one @."
-        case .invalidLocalPart: return "The part before the @ is not valid."
-        case .invalidHost: return "Not a valid host name."
-        case .unsupportedScheme(let scheme): return "\(scheme): links are not allowed."
-        case .userinfo: return "No user name or password in a link."
-        case .wrongHost(let host): return "Not the site expected here: \(host)."
-        case .invalidUsername: return "Not a valid user name."
-        case .invalidPath: return "Not a valid path."
-        case .invalidHex: return "Hex digits only, an even number of them."
-        case .wrongLength(let count): return "Wrong length: \(count)."
+        case .empty: return String(localized: "Empty.")
+        case .invalidCharacter(let character): return String(localized: "Cannot contain “\(String(character))”.")
+        case .missingPlus: return String(localized: "Start with + and the country code.")
+        case .invalidCountryCode: return String(localized: "The country code cannot start with 0.")
+        case .tooShort: return String(localized: "Too short.")
+        case .tooLong: return String(localized: "Too long.")
+        case .missingAt: return String(localized: "Needs an @.")
+        case .multipleAt: return String(localized: "Only one @.")
+        case .invalidLocalPart: return String(localized: "The part before the @ is not valid.")
+        case .invalidHost: return String(localized: "Not a valid host name.")
+        case .unsupportedScheme(let scheme): return String(localized: "\(scheme): links are not allowed.")
+        case .userinfo: return String(localized: "No user name or password in a link.")
+        case .wrongHost(let host): return String(localized: "Not the site expected here: \(host).")
+        case .invalidUsername: return String(localized: "Not a valid user name.")
+        case .invalidPath: return String(localized: "Not a valid path.")
+        case .invalidHex: return String(localized: "Hex digits only, an even number of them.")
+        case .wrongLength(let count): return String(localized: "Wrong length: \(count).")
         }
     }
 
     static func describeSSH(_ error: any Error) -> String {
         guard let error = error as? SSHPublicKey.Error else { return String(describing: error) }
         switch error {
-        case .malformedLine: return "Paste the whole line: type, base64 and comment."
-        case .invalidBase64: return "The key data is not valid base64."
-        case .optionsNotSupported: return "Remove the options before the key type."
-        case .unsupportedType(let type): return "\(type) keys are not supported."
-        case .securityKey: return "Security-key (FIDO) keys cannot be carried on a card."
-        case .typeMismatch: return "The type does not match the key data."
-        case .malformedBlob: return "The key data is malformed."
-        case .wrongKeyLength(let count): return "Wrong key length: \(count) bytes."
-        case .invalidPoint: return "The key is not a point on its curve."
-        case .trailingBytes: return "The key data has trailing bytes."
-        case .notInlinable: return "RSA keys travel as a fingerprint only."
+        case .malformedLine: return String(localized: "Paste the whole line: type, base64 and comment.")
+        case .invalidBase64: return String(localized: "The key data is not valid base64.")
+        case .optionsNotSupported: return String(localized: "Remove the options before the key type.")
+        case .unsupportedType(let type): return String(localized: "\(type) keys are not supported.")
+        case .securityKey: return String(localized: "Security-key (FIDO) keys cannot be carried on a card.")
+        case .typeMismatch: return String(localized: "The type does not match the key data.")
+        case .malformedBlob: return String(localized: "The key data is malformed.")
+        case .wrongKeyLength(let count): return String(localized: "Wrong key length: \(count) bytes.")
+        case .invalidPoint: return String(localized: "The key is not a point on its curve.")
+        case .trailingBytes: return String(localized: "The key data has trailing bytes.")
+        case .notInlinable: return String(localized: "RSA keys travel as a fingerprint only.")
         }
     }
 }

@@ -21,7 +21,7 @@ extension AppModel {
     /// Test hook: PBKDF2 rounds for exports; the container's default in production.
     static var exportIterations = ExportContainer.defaultIterations
 
-    static let protectionPrompt = "Confirm the change to how the people you have scanned are protected."
+    static let protectionPrompt = String(localized: "Confirm the change to how the people you have scanned are protected.")
 
     /// An export picked in Files, from Settings or onboarding: the
     /// passphrase sheet comes up for it, or the alert says why it could not
@@ -40,7 +40,7 @@ extension AppModel {
     /// sealed under the passphrase off the main actor. Unlocks first, so
     /// app lock prompts. Settings shows when this last ran.
     func exportData(passphrase: String) async throws -> Data {
-        guard phase == .ready else { throw AppError.storage("Nothing to export yet.") }
+        guard phase == .ready else { throw AppError.storage(String(localized: "Nothing to export yet.")) }
         _ = try await requireKey()
         // Recorded inside the export as well, so a phone restored from it says
         // when the copy it came from was made. Put back if sealing fails.
@@ -115,7 +115,7 @@ extension AppModel {
     func restore(seed: [UInt8], owner: (profile: Profile, personas: [Persona], settings: Settings),
                  people imported: [Person], nextKeyIndex: UInt32?) throws -> ImportSummary {
         guard phase == .onboarding else {
-            throw AppError.storage("Restore only into a fresh Hatband. Erase everything first, or merge instead.")
+            throw AppError.storage(String(localized: "Restore only into a fresh Hatband. Erase everything first, or merge instead."))
         }
         let identity = try Identity(seed: seed)
         let key = SymmetricKey(size: .bits256)
@@ -182,7 +182,7 @@ extension AppModel {
     /// under this one, and one may be an index a deleted persona held here.
     func mergeImported(seed: [UInt8], owner: (profile: Profile, personas: [Persona], settings: Settings),
                        people imported: [Person], nextKeyIndex: UInt32?) async throws -> ImportSummary {
-        guard phase == .ready else { throw AppError.storage("Set up Hatband before merging an export.") }
+        guard phase == .ready else { throw AppError.storage(String(localized: "Set up Hatband before merging an export.")) }
         let key = try await requireKey()
         let ownCounter = try nextPersonaIndex()
         let counter = max(ownCounter, nextKeyIndex ?? BackupMerge.nextKeyIndex(after: owner.personas))
@@ -344,13 +344,13 @@ extension AppModel {
 
     private func readDatabaseKeyWithPrompt() async throws -> Data {
         guard let data = try await keys.read(KeyName.database, prompt: AppModel.protectionPrompt) else {
-            throw AppError.storage("No database key")
+            throw AppError.storage(String(localized: "No database key"))
         }
         return data
     }
 
     private func openedStore() throws -> Store {
-        guard let store else { throw AppError.storage("The store is not open") }
+        guard let store else { throw AppError.storage(String(localized: "The store is not open")) }
         return store
     }
 
